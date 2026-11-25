@@ -1,10 +1,10 @@
 ---
-import { taxTariffs, taxRules as r, taxSource, taxNotice, separateTax } from '../../data/visitor-tax.mjs';
+import { tariffForDate, taxRules as r, taxSource, taxNotice, separateTax } from '../../data/visitor-tax.mjs';
 import { euro } from '../../data/booking-policy.mjs';
-const rates = taxTariffs[2026];
+const rates = tariffForDate(new Date().toISOString().slice(0, 10));
 ---
 <section aria-labelledby="tax-info-title">
-<h2 id="tax-info-title">Kurabgabe in Büsum</h2><p class="as-of">Stand 2026</p>
+<h2 id="tax-info-title">Kurabgabe in Büsum</h2><p class="as-of">Tarife gültig ab {rates.validFrom.split('-').reverse().join('.')}</p>
 <div class="seasons">
 <section><h3>Hauptsaison</h3><p class="rate"><strong>{euro(rates.high.regular)}</strong> pro Person/Tag</p><p>1. April bis 31. Oktober sowie 25. Dezember bis 7. Januar</p><p><strong>Ermäßigt: {euro(rates.high.reduced)}</strong> pro Person/Tag</p></section>
 <section><h3>Nebensaison</h3><p class="rate"><strong>{euro(rates.low.regular)}</strong> pro Person/Tag</p><p>8. Januar bis 31. März sowie 1. November bis 24. Dezember</p><p><strong>Ermäßigt: {euro(rates.low.reduced)}</strong> pro Person/Tag</p></section>

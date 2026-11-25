@@ -1,4 +1,5 @@
 ---
+import { wifi } from '../../data/amenities';
 import Layout from '../../layouts/ApartmentLayout.astro';
 import Header from '../../components/ApartmentHeader.astro';
 import Footer from '../../components/ApartmentFooter.astro';
@@ -63,7 +64,7 @@ const previewIndexes = [0, 1, 7, 8, 10, 11];
 <section><h3>Küche</h3><ul><li>Offene <strong>Einbauküche</strong> im Wohn- und Essbereich</li><li><strong>Induktionskochfeld</strong></li><li><strong>Backofen mit Mikrowellenfunktion</strong></li><li><strong>Geschirrspüler</strong></li><li><strong>Kühlschrank mit Gefrierfach</strong></li><li><strong>Kaffeemaschine, Wasserkocher und Toaster</strong></li></ul></section>
 <section><h3>Schlafen</h3><ul><li>Schlafzimmer mit <strong>Doppelbett (180 cm)</strong> und <strong>zwei Matratzen à 90 cm</strong></li><li>Zweites Schlafzimmer mit <strong>Etagenbett (2 Schlafplätze)</strong></li><li><strong>Kopfkissen und Bettdecken</strong> für alle Betten vorhanden</li></ul><p>Bezüge und Handtücher können optional hinzugebucht oder selbst mitgebracht werden.</p></section>
 <section><h3>Badezimmer</h3><ul><li>Kleines <strong>Duschbad</strong></li><li><strong>Haartrockner</strong> vorhanden</li></ul></section>
-<section><h3>Unterhaltung &amp; WLAN</h3><ul><li>Kostenloses <strong>WLAN / WiFi</strong></li><li><strong>Flachbild-TV mit SAT-Anschluss</strong></li><li><strong>Grundig Digitalradio (DAB+)</strong></li></ul></section>
+<section><h3>Unterhaltung &amp; WLAN</h3><ul><li><strong>{wifi.title}</strong> – {wifi.description}</li><li><strong>Flachbild-TV mit SAT-Anschluss</strong></li><li><strong>Grundig Digitalradio (DAB+)</strong></li></ul></section>
 </div>
 </div></section>
 <section class="section" aria-label="Buchungsinformationen und Kurabgabe"><div class="container information-grid"><BookingInformation /><VisitorTaxInformation /></div></section>

@@ -104,8 +104,8 @@ assert.equal($('[data-extra=linen]').value,'1','Bedding limited after smaller pa
 assert.match(text('[data-extras-note]'),/angepasst/);
 fill('[name=arrival]','2027-01-05');fill('[name=departure]','2027-01-09');search();
 reply(pending.at(-1),{status:'available',baseCents:42000,currency:'EUR'});await tick();
-assert.match(text('[data-sum-label]'),/ohne Kurabgabe/,'No total when future tax tariff is unknown');
-assert.match(text('[data-tax-price]'),/nicht berechenbar/);assertTotal();assert.match(text('[data-stay-status]'),/ohne Kurabgabe/);
+assert.doesNotMatch(text('[data-sum-label]'),/ohne Kurabgabe/,'2027 includes centrally calculated tax');
+assert.match(text('[data-tax-price]'),/17,60/);assertTotal();assert.doesNotMatch(text('[data-stay-status]'),/ohne Kurabgabe/);
 $('[data-booking] summary').click();await tick();assert.equal($('[data-booking]').open,true);
 $('[data-booking] summary').click();await tick();assert.equal($('[data-booking]').open,false);
 // Reload/BFCache journey contains only explicitly provided age bands.

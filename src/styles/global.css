@@ -28,3 +28,7 @@ dialog{padding:0;width:min(650px,calc(100% - 32px));max-height:85dvh;border:1px 
 @media(max-width:1280px){.site-header nav{display:none;position:absolute;left:0;right:0;top:100%;background:white;padding:20px 24px 28px;box-shadow:var(--shadow);flex-direction:column;align-items:stretch;max-height:calc(100dvh - 74px);overflow:auto}.site-header nav.open{display:flex}.site-header nav>a:not(.button),.site-header nav>.nav-link{font-size:17px;padding-block:9px;min-height:44px}.site-header nav>a.header-contact{flex-direction:row;justify-content:flex-start;gap:10px;font-size:16px}.menu-toggle{display:grid;place-items:center;width:48px;height:48px}.languages>div{position:static;width:100%;box-shadow:none;border:0;padding:10px 0}.header-book{font-size:16px}}
 @media(max-width:900px){.review-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.review-grid{grid-template-columns:1fr}.feature-capsules{gap:8px}.feature-capsules li{font-size:14px;padding:6px 10px}}
+/* Sechs Vorteile im vorhandenen Raster; auf Mobilgeräten zwei Spalten. */
+.benefits{grid-template-columns:repeat(3,minmax(0,1fr))}.benefits>div:nth-child(3n){border-right:0}
+.hero-copy>.text-link{color:white;min-height:44px;display:inline-flex;align-items:center}
+@media(max-width:700px){.benefits{grid-template-columns:repeat(2,minmax(0,1fr))}.benefits>div:nth-child(odd){border-right:1px solid var(--line)}.benefits>div:nth-child(even){border-right:0}}
