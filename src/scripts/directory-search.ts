@@ -18,12 +18,10 @@ let timer:ReturnType<typeof setTimeout>|undefined;
 let observed="";
 const fingerprint=()=>JSON.stringify([...new FormData(form)]);
 const currentTravel=()=>readSearchTravel(new URLSearchParams(new FormData(form) as any)) as Travel|null;
-function cardState(card:HTMLElement,message:string,label='Apartment ansehen') {
+function cardState(card:HTMLElement,message:string) {
   card.querySelector<HTMLElement>('[data-card-status]')!.textContent=message;
   card.querySelector<HTMLElement>('[data-card-status]')!.hidden=false;
   for(const selector of ['[data-card-price]','[data-card-fee]','[data-card-tax]','[data-card-contact]']) card.querySelector<HTMLElement>(selector)!.hidden=true;
-  card.querySelector<HTMLElement>('[data-button-label]')!.textContent=label;
-  card.querySelector<HTMLAnchorElement>('[data-travel-link]')!.setAttribute('aria-label',`${card.querySelector('h3')!.textContent}: ${label}`);
   card.classList.remove('capacity-mismatch','is-unavailable');
 }
 function updateLinks(travel:Travel|null) {links.forEach(link=>link.href=searchTravelURL(link.href,travel,location.origin).href);}
@@ -38,12 +36,12 @@ function invalidate() {
   const travel=currentTravel(); updateLinks(travel);
   history.replaceState(null,'',searchTravelURL(location.href,travel,location.origin));
   status.textContent=travel?'Preise und Verfügbarkeit werden aktualisiert …':'Wähle deinen Reisezeitraum und deine Reisegruppe.';
-  cards.forEach(card=>cardState(card,'Preis & Verfügbarkeit nach Reisedatum','Ansehen & buchen'));
+  cards.forEach(card=>cardState(card,'Preis & Verfügbarkeit nach Reisedatum'));
 }
 function render(card:HTMLElement,item:Result,travel:Travel) {
   if(item.status==='available') {
     const quote=accommodationQuote(item.baseCents,travel);
-    cardState(card,'','Ansehen & buchen');
+    cardState(card,'');
     card.querySelector<HTMLElement>('[data-card-status]')!.hidden=true;
     const price=card.querySelector<HTMLElement>('[data-card-price]')!;
     price.textContent=`${quote.nights} ${quote.nights===1?'Nacht':'Nächte'} · ${euro.format(quote.totalCents/100)}`;

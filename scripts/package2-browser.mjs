@@ -8,7 +8,7 @@ import binary from '@sparticuz/chromium';
 
 const root = resolve(process.argv[2] || 'dist');
 const mode = process.argv[3] || 'review';
-const output = 'docs/package2-review';
+const output = process.argv[4] || 'docs/package3-review';
 const prefix = '/borck-webseite-neu/';
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'};
 const server = createServer(async (req,res) => {
@@ -95,7 +95,13 @@ async function review(name,width,height) {
     const links=await p.locator('[data-apartment] a.button').evaluateAll(els=>els.map(x=>x.href));
     assert.equal(new Set(links).size,7); assert.ok(links.every(x=>x.startsWith(home+'apartments/')));
     for(const href of links){assert.equal((await ctx.request.get(href)).status(),200);}
-    await p.locator('[data-filter=zwei]').click();assert.equal(await p.locator('[data-apartment]:visible').count(),2);
+    for (const [filter,count] of [['zwei',7],['vier',5],['fuenf',1]]) {
+      const button=p.locator('[data-filter='+filter+']');
+      await button.focus();await p.keyboard.press('Enter');
+      assert.equal(await button.getAttribute('aria-pressed'),'true');
+      assert.equal(await p.locator('[data-apartment]:visible').count(),count);
+    }
+    await p.locator('#apartments .filters').scrollIntoViewIfNeeded();await shot('filter');
     await p.locator('[data-filter=alle]').click();assert.equal(await p.locator('[data-apartment]:visible').count(),7);
     await p.locator('#iris').evaluate(async el=>{el.scrollIntoView({block:'start'}); await el.querySelector('img').decode();});
     if(name==='desktop') await p.locator('#iris .container').screenshot({path:output+'/desktop-iris.jpg',quality:80,type:'jpeg'});
@@ -152,19 +158,25 @@ async function testMedia(p,external,shot) {
   assert.equal(asset.status(),200);assert.equal(asset.headers()['content-type'],'image/jpeg');
   assert.ok(!await p.locator('#route-result iframe').count());
   const before=external.length;
-  if(mode==='fixture'){
+  if(await p.locator('#prepare-route').count()){
     await p.locator('#prepare-route').click();
     assert.equal(external.length,before,'Erste Freigabe lädt Google noch nicht');
     await p.locator('#route-start').fill('Lokaler Testort');
-    await p.locator('#route-mode').selectOption('bicycling');
-    const requested=p.waitForRequest(r=>new URL(r.url()).hostname==='www.google.com');
-    await p.locator('#route-input button').click();
-    const u=new URL((await requested).url());
-    assert.equal(u.pathname,'/maps/embed/v1/directions');
-    assert.equal(u.searchParams.get('origin'),'Lokaler Testort');
-    assert.equal(u.searchParams.get('mode'),'bicycling');
-    assert.match(u.searchParams.get('destination'),/Große Tiefe 31/);
-    assert.ok(await p.locator('#route-result iframe').count());
+    assert.ok(await p.getByLabel('Auto',{exact:true}).isChecked());
+    await p.locator('#route-input').scrollIntoViewIfNeeded();await shot('route');
+    for(const mode of ['driving','transit','bicycling']){
+      await p.locator('input[value="'+mode+'"]').check();
+      const requested=p.waitForRequest(r=>new URL(r.url()).hostname==='www.google.com');
+      await p.locator('#route-input button').click();
+      const u=new URL((await requested).url());
+      assert.equal(u.pathname,'/maps/embed/v1/directions');
+      assert.equal(u.searchParams.get('origin'),'Lokaler Testort');
+      assert.equal(u.searchParams.get('mode'),mode);
+      assert.equal(u.searchParams.get('destination'),'Haus Aquamarin, Große Tiefe 31, 25761 Büsum');
+    }
+    await p.locator('#prepare-route').click();
+    assert.equal(await p.locator('#route-result iframe').count(),0);
+    assert.equal(await p.locator('#route-start').inputValue(),'');
   }else {
     const fallback=p.locator('#lage a[href*="google.com/maps"]');
     assert.ok(await fallback.count()>0,'Fallback für fehlenden Maps-Schlüssel');

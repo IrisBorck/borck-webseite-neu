@@ -44,6 +44,12 @@ for(const file of findPages('')){
   const find=type=>graph.find(x=>x['@type']===type);
   if(route==='/'){
     const h=find('LodgingBusiness'); assert.equal(h.address.streetAddress,house.street); assert.equal(h.containsPlace.length,7);
+    const person=find('Person');
+    assert.equal(person.worksFor['@id'],h['@id']);
+    assert.equal(person.name,'Iris Borck');
+    assert.equal(person.image,origin+'/images/iris-mia-1024.webp');
+    assert.equal(h.geo.longitude,house.longitude);
+    assert.equal(h.geo.latitude,house.latitude);
   } else {assert.equal(find('BreadcrumbList').itemListElement.at(-1).item,canonical);}
   if(/^\/apartments\/[^/]+\/$/.test(route)){
     const a=find('VacationRental'), room=a.containsPlace;

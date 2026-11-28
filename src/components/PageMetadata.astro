@@ -31,6 +31,11 @@ const ref = (x:string)=>({'@id':x});
 const address = {'@type':'PostalAddress',streetAddress:house.street,postalCode:house.postalCode,addressLocality:house.city,addressCountry:house.country};
 const geo = {'@type':'GeoCoordinates',latitude:house.latitude,longitude:house.longitude};
 const aptId = (slug:string)=>publicOrigin+'/apartments/'+slug+'/#ferienwohnung';
+const host = {
+ '@type':'Person','@id':publicOrigin+'/#iris-borck',name:'Iris Borck',
+ jobTitle:'Gastgeberin und Ferienwohnungsvermieterin',worksFor:ref(id),
+ url:origin+'/#iris',image:origin+'/images/iris-mia-1024.webp'
+};
 const lodgings = {
  '@type':'LodgingBusiness','@id':id, name:house.name, url:origin+'/', address, geo, telephone:house.telephone, email:house.email,
  image:origin+'/images/haus-aquamarin-aussenansicht.jpeg',checkinTime:house.checkIn,checkoutTime:house.checkOut,
@@ -48,7 +53,7 @@ const crumbs = [{name:'Startseite',item:origin+'/'},...(apartment ? [{name:'Apar
 const bread = {'@type':'BreadcrumbList','@id':canonical+'#navigation',itemListElement:crumbs.map((c,i)=>({'@type':'ListItem',position:i+1,...c}))};
 const page = {'@type':path==='/kontakt/'?'ContactPage':path==='/apartments/'?'CollectionPage':'WebPage','@id':canonical+'#seite',url:canonical,inLanguage:'de',name:title,description,
  ...(apartment ? {mainEntity:ref(aptId(apartment.id))}:path==='/' ? {mainEntity:ref(id)}:{}),...(path!=='/'?{breadcrumb:ref(canonical+'#navigation')}:{})};
-const graph = {'@context':'https://schema.org','@graph':[page,...(path==='/'?[lodgings]:[]),...(vacation?[vacation]:[]),...(path!=='/'?[bread]:[])]};
+const graph = {'@context':'https://schema.org','@graph':[page,...(path==='/'?[lodgings,host]:[]),...(vacation?[vacation]:[]),...(path!=='/'?[bread]:[])]};
 ---
 <meta name="robots" content={prod && !missing ? 'index, follow' : 'noindex, nofollow, noarchive'} />
 <meta name="description" content={description} />

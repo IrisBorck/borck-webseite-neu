@@ -1,10 +1,11 @@
 ---
+import NewTabHint from "./NewTabHint.astro";
 import Photo from './Photo.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <section class="section host" id="iris" aria-labelledby="host-title">
   <div class="container split portrait">
-    <Photo stem="iris-mia" alt="Iris mit ihrer Hündin Mia" class="host-photo" />
+    <Photo stem="iris-mia" alt="Iris, Gastgeberin im Haus Aquamarin in Büsum, mit ihrer Hündin Mia." class="host-photo" />
     <div>
       <p class="eyebrow">Deine Gastgeberin</p>
       <h2 id="host-title">Moin, ich bin Iris.</h2>
@@ -25,9 +26,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <p>Als Gastgeberin an der Nordsee liegt mir der Schutz unserer Meere besonders am Herzen.</p>
   <p>Ich möchte dir nicht nur ein schönes Zuhause auf Zeit bieten, sondern auch den Blick für die Schönheit und Zerbrechlichkeit unserer Ozeane schärfen.</p>
   <div class="recommend-grid">
-    <article><h3><a href="https://missionerde.de/">Mission Erde – Robert Marc Lehmann</a></h3><p>Aufklärung und Einsatz für den Schutz unserer Natur und ihrer Bewohner – direkt vor unserer Küste und weltweit.</p></article>
-    <article><h3><a href="https://www.heroesofthesea.com/">Heroes of the Sea – York Hovest</a></h3><p>Ein Projekt, das Menschen vorstellt, die sich für den Schutz unserer Ozeane einsetzen und zeigen, dass jeder Einzelne etwas bewirken kann.</p></article>
-    <article><h3><a href="https://www.cpwf.de/">Captain Paul Watson Foundation Germany</a></h3><p>Engagement für den Schutz der Meere und ihrer Bewohner vor illegaler Ausbeutung.</p></article>
+    <article><h3><a target="_blank" rel="noopener noreferrer" href="https://missionerde.de/">Mission Erde – Robert Marc Lehmann <NewTabHint /></a></h3><p>Aufklärung und Einsatz für den Schutz unserer Natur und ihrer Bewohner – direkt vor unserer Küste und weltweit.</p></article>
+    <article><h3><a target="_blank" rel="noopener noreferrer" href="https://www.heroesofthesea.com/">Heroes of the Sea – York Hovest <NewTabHint /></a></h3><p>Expeditionen, Bildbände und starke Geschichten von Menschen, die sich aktiv für den Schutz unserer Ozeane einsetzen.</p></article>
+    <article><h3><a target="_blank" rel="noopener noreferrer" href="https://www.cpwf.de/">Captain Paul Watson Foundation Germany <NewTabHint /></a></h3><p>Engagement für den Schutz der Meere und ihrer Bewohner vor illegaler Ausbeutung.</p></article>
   </div><p>Schau gerne bei diesen Organisationen vorbei – vielleicht nimmst du nach deinem Urlaub in Büsum nicht nur Sand in den Schuhen, sondern auch ein neues Bewusstsein für unsere Weltmeere mit nach Hause.</p>
 </div></section>
 <style>

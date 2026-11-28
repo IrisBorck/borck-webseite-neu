@@ -25,7 +25,7 @@ if (endpoint) {
       <p>Hast du Fragen oder möchtest du deinen Urlaub direkt hinterm Deich planen?</p>
       <p>Egal, ob du allein oder mit der ganzen Familie anreist – ich bin für dich da.</p>
       <p>Ob du eines meiner Apartments im Haus Aquamarin buchen möchtest oder Tipps für deinen Besuch in Büsum brauchst – melde dich einfach bei mir.</p>
-      <div class="contact-direct"><a href={'tel:'+house.telephone}>Anrufen: {house.phoneDisplay}</a><a href={house.whatsapp}>Nachricht per WhatsApp</a><a href={'mailto:'+house.email}>{house.email}</a></div>
+      <div class="contact-direct"><a href={'tel:'+house.telephone}>Anrufen: {house.phoneDisplay}</a><a href={house.whatsapp} aria-label={house.whatsappLabel} target="_blank" rel="noopener noreferrer">Nachricht per WhatsApp</a><a href={'mailto:'+house.email}>{house.email}</a></div>
     </section>
     <section class="contact-paper" aria-labelledby="write"><p class="eyebrow">Dein direkter Draht</p><h2 id="write">Schreib mir gerne.</h2>
       <form id="contact-form" method="post" data-endpoint={endpoint}>

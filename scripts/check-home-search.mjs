@@ -70,7 +70,10 @@ for(const opener of w.document.querySelectorAll('[data-open]')) {
   opener.click();const dialog=w.document.getElementById(opener.dataset.open);assert.equal(dialog.open,true);
   dialog.querySelector('.dialog-close').click();assert.equal(dialog.open,false);assert.equal(w.document.activeElement,opener);
 }
-$('[data-filter=zwei]').click();assert.match($('#filter-status').textContent,/2 Apartments/);
+for (const [filter,count] of [['zwei',7],['vier',5],['fuenf',1]]) {
+  $(`[data-filter=${filter}]`).click();
+  assert.equal($('#filter-status').textContent, count+' '+(count===1?'Apartment':'Apartments')+' zur Auswahl');
+}
 $('[data-filter=alle]').click();assert.match($('#filter-status').textContent,/7 Apartments/);
 w.close();
 

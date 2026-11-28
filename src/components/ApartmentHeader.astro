@@ -12,7 +12,7 @@ const { availabilityHref = `${base}/#verfuegbarkeit` } = Astro.props;
         <a href={`${base}/apartments/`}>Apartments</a><a href={`${base}/#lage`}>Lage &amp; Anfahrt</a><a href={base+"/reisefuehrer/"}>Reiseführer</a><a href={`${base}/#iris`}>Über mich</a><a href={base+"/kontakt/"}>Kontakt</a>
         <details class="languages"><summary aria-label="Sprache: Deutsch">DE <Icon name="chevron" /></summary><div><strong>Deutsch ✓</strong><span>English · folgt</span><span>Nederlands · folgt</span><span>Dansk · folgt</span></div></details>
         <a class="button header-book" href={availabilityHref}>Verfügbarkeit</a>
-        <a class="header-contact" href={"tel:"+house.telephone}><Icon name="phone" /><span>Anrufen</span></a><a class="header-contact" href={house.whatsapp} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /><span>WhatsApp</span></a>
+        <a class="header-contact" href={"tel:"+house.telephone}><Icon name="phone" /><span>Anrufen</span></a><a class="header-contact" href={house.whatsapp} aria-label={house.whatsappLabel} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /><span>WhatsApp</span></a>
       </nav>
     </div>
   </header>

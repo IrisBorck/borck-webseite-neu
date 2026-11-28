@@ -16,7 +16,7 @@ function filterApartments(filter: string) {
   let count = 0;
   cards.forEach(card => {
     const guests = Number(card.dataset.guests);
-    const fits = filter === 'zwei' ? guests <= 2 : filter === 'vier' ? guests <= 4 : filter === 'fuenf' ? guests <= 5 : ['terrasse', 'balkon'].includes(filter) ? card.dataset.type === filter : true;
+    const fits = filter === 'zwei' ? guests >= 2 : filter === 'vier' ? guests >= 4 : filter === 'fuenf' ? guests >= 5 : ['terrasse', 'balkon'].includes(filter) ? card.dataset.type === filter : true;
     card.hidden = !fits; if (fits) count++;
   });
   filterButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
