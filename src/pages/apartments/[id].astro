@@ -1,0 +1,32 @@
+---
+import Layout from '../../layouts/ApartmentLayout.astro';
+import Header from '../../components/ApartmentHeader.astro';
+import Footer from '../../components/ApartmentFooter.astro';
+import Dialogs from '../../components/ApartmentDialogs.astro';
+import Photo from '../../components/Photo.astro';
+import {apartments} from '../../data/home';
+import alts from '../../data/apartment-image-alts.json';
+import {wifi} from '../../data/amenities';
+export function getStaticPaths() {
+  return apartments.filter(a=>a.id!=='saphir').map(a=>({params:{id:a.id},props:{a}}));
+}
+const {a} = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/,'');
+---
+<Layout title={`Ferienwohnung ${a.name} in Büsum | Haus Aquamarin`} description={`${a.name} im Haus Aquamarin: ${a.size}, bis zu ${a.guests} Personen. ${a.note}`}>
+<a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a><div class="preview-banner">Neue Website · Vorschau</div><Header />
+<main id="inhalt" class="section sand"><div class="container split">
+<Photo stem={a.image} alt={alts[a.id as keyof typeof alts]} eager />
+<div><nav aria-label="Brotkrumen"><a href={base+'/'}>Startseite</a> / <a href={base+'/apartments/'}>Apartments</a> / {a.name}</nav>
+<p class="eyebrow">Dein Apartment im Haus Aquamarin</p><h1>{a.name}</h1>
+<p class="lead"><strong>{a.lead}</strong> – {a.line}</p><p>{a.size} · bis {a.guests} Personen · {a.floor}</p><p>{a.note}</p><p>{a.outdoor}</p>
+<p>{wifi.title} · Hunde willkommen.</p>
+<div class="actions"><a class="button" data-existing-booking href={`https://www.nordsee-buesum-fewo.de/${a.id}`}>Zur bestehenden Detailseite &amp; Buchung</a><a class="text-link" href={base+'/kontakt/'}>Frage an Iris</a></div></div></div></main>
+<Footer /><Dialogs /><script src="../../scripts/apartment-shell.ts"></script>
+<script>
+  import { readSearchTravel, searchTravelURL } from '../../lib/search-party.mjs';
+  const link = document.querySelector<HTMLAnchorElement>('[data-existing-booking]');
+  const travel = readSearchTravel(new URLSearchParams(location.search));
+  if (link && travel) link.href = searchTravelURL(link.href, travel, location.origin).href;
+</script>
+</Layout>

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "astro dev --host 0.0.0.0",
-    "build": "astro build && node scripts/check-build.mjs && node scripts/check-home-search.mjs && node scripts/check-saphir.mjs && node scripts/check-visitor-tax.mjs && node scripts/check-saphir-interactions.mjs",
+    "build": "astro build && node scripts/check-build.mjs && node scripts/check-home-search.mjs && node scripts/check-saphir.mjs && node scripts/check-visitor-tax.mjs && node scripts/check-saphir-interactions.mjs && node scripts/check-seo.mjs",
     "preview": "astro preview --host 0.0.0.0",
     "test:apartments": "node scripts/check-apartment-quotes.mjs && node scripts/check-availability-server.mjs && node scripts/check-travel-search.mjs && node scripts/check-saphir-travel.mjs && node scripts/check-search-party.mjs",
     "start:availability": "node server/start.mjs",
@@ -16,7 +16,8 @@
     "test:booking": "node --test scripts/booking/*.test.mjs",
     "booking:migrate": "node scripts/booking/admin.mjs migrate",
     "booking:preflight": "node scripts/booking/admin.mjs preflight",
-    "test:booking:browser": "node scripts/booking/browser.mjs"
+    "test:booking:browser": "node scripts/booking/browser.mjs",
+    "build:production:check": "AQUAMARIN_SITE_TARGET=production astro build --outDir dist-production && node scripts/check-seo.mjs dist-production production"
   },
   "dependencies": {
     "astro": "7.3.5",

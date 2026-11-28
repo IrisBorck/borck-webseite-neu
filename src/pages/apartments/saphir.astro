@@ -1,4 +1,6 @@
 ---
+import { distances, formatDistance } from '../../data/distances.mjs';
+import { house } from '../../data/house.mjs';
 import { wifi } from '../../data/amenities';
 import Layout from '../../layouts/ApartmentLayout.astro';
 import Header from '../../components/ApartmentHeader.astro';
@@ -19,9 +21,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const photos = images.filter(p => p.file.includes('Saphir'));
 const maps = images.filter(p => !p.file.includes('Saphir'));
 const imgUrl = (file: string) => `${base}/images/saphir/${file}`;
-const distances = [['Familienlagune Perlebucht','0,4 km'],['Restaurant','0,4 km'],['Adventure Golf','0,5 km'],['Beach Bar','0,7 km'],['Surfschule','0,8 km'],['Tretboot-Verleih','0,8 km'],['Kurpark','0,8 km'],['Hundestrand','1,3 km'],['Ärztezentrum','1,5 km'],['Supermarkt','1,5 km'],['Fußgängerzone Alleestraße','1,7 km'],['Bahnhof','1,9 km'],['Golfplatz','10,4 km'],['Flugplatz Heide/Büsum','10,4 km'],['Flughafen Hamburg','124,0 km']];
-const mainDistances = [['Deich','350 m'],['Familienlagune Perlebucht','400 m'],['Hundestrand','1,3 km'],['Supermarkt','1,5 km'],['Fußgängerzone / Zentrum','1,7 km'],['Bahnhof Büsum','1,9 km']];
-const otherDistances = distances.filter(([name]) => !['Familienlagune Perlebucht','Hundestrand','Supermarkt','Fußgängerzone Alleestraße','Bahnhof'].includes(name));
+const mainDistances = distances.filter(d => d.home);
+const otherDistances = distances.filter(d => !d.home);
+function routeText(route: {meters:number|null, minutes:number|null}) {
+  return [formatDistance(route.meters), route.minutes == null ? null : route.minutes+' Min.'].filter(Boolean).join(' · ');
+}
 const previewIndexes = [0, 1, 7, 8, 10, 11];
 ---
 <Layout bookingEnabled searchEndpoint={endpoint} title="Saphir · Terrasse & Gartenblick · Haus Aquamarin Büsum" description="Saphir im Haus Aquamarin: 60 m² im Erdgeschoss, bis zu vier Personen, zwei Schlafzimmer und Terrasse mit Gartenblick. Alle Fotos, Ausstattung, Belegungskalender, Kurabgaben-Rechner und direkte Buchung.">
@@ -68,9 +72,9 @@ const previewIndexes = [0, 1, 7, 8, 10, 11];
 </div>
 </div></section>
 <section class="section" aria-label="Buchungsinformationen und Kurabgabe"><div class="container information-grid"><BookingInformation /><VisitorTaxInformation /></div></section>
-<section class="section location" aria-labelledby="location-title"><div class="container"><h2 id="location-title">Lage &amp; Entfernungen</h2><p class="location-address"><strong>Haus Aquamarin · Große Tiefe 31 · 25761 Büsum</strong><br />Ruhig gelegen, nahe Deich und Familienlagune Perlebucht.</p>
-<div class="location-grid"><div>{maps.filter(p=>p.file.includes('Familienlagune')).map(p=><img class="location-map" src={imgUrl(p.file)} alt={p.alt} width={p.width} height={p.height} loading="lazy" />)}</div><div><dl class="distances">{mainDistances.map(([name,distance])=><div><dt>{name}</dt><dd>ca. {distance}</dd></div>)}</dl>
-<details class="more-distances"><summary>Weitere Entfernungen anzeigen</summary><dl class="distances">{otherDistances.map(([name,distance])=><div><dt>{name}</dt><dd>ca. {distance}</dd></div>)}</dl></details>
+<section class="section location" aria-labelledby="location-title"><div class="container"><h2 id="location-title">Lage &amp; Entfernungen</h2><p class="location-address"><strong>{house.name} · {house.addressLine}</strong><br />Ruhig gelegen, nahe Deich und Familienlagune Perlebucht. Alle Wegstrecken und Zeiten sind ungefähre Angaben.</p>
+<div class="location-grid"><div>{maps.filter(p=>p.file.includes('Familienlagune')).map(p=><img class="location-map" src={imgUrl(p.file)} alt={p.alt} width={p.width} height={p.height} loading="lazy" />)}</div><div><dl class="distances">{mainDistances.map(d=><div><dt>{d.label}</dt><dd>{d.walk.minutes != null && <span>Zu Fuß: {routeText(d.walk)}</span>}{d.drive.minutes != null && <span>Auto: {routeText(d.drive)}</span>}</dd></div>)}</dl>
+<details class="more-distances"><summary>Weitere Entfernungen anzeigen</summary><dl class="distances">{otherDistances.map(d=><div><dt>{d.label}</dt><dd>{d.walk.minutes != null && <span>Zu Fuß: {routeText(d.walk)}</span>}{d.drive.minutes != null && <span>Auto: {routeText(d.drive)}</span>}</dd></div>)}</dl></details>
 <div class="location-links"><a class="text-link" href={`${base}/#lage`}>Mehr zu Lage &amp; Anfahrt <Icon name="arrow" /></a></div></div></div>
 </div></section>
 </main>
@@ -92,4 +96,8 @@ const previewIndexes = [0, 1, 7, 8, 10, 11];
 @media(max-width:1100px){.photos-calendar{grid-template-columns:1fr;gap:22px}.gallery{max-width:none}.gallery-main img{aspect-ratio:1.9}.calendar-panel{padding:20px}.equipment-grid{columns:2}.information-grid{gap:28px}.gallery-thumbnails img{aspect-ratio:1.8}}
 @media(max-width:760px){.information-grid,.location-grid{grid-template-columns:1fr;gap:28px}.detail-top{padding:26px 0 22px}.key-facts{gap:8px 16px;font-size:15px}.gallery-main img{aspect-ratio:1.45}.gallery-thumbnails{grid-template-columns:repeat(3,minmax(0,1fr))}.gallery-thumbnails img{aspect-ratio:1.8}.calendar-panel{padding:16px 10px}.equipment-grid{columns:1}.equipment-grid section{padding-bottom:18px;margin-bottom:18px}.optional-prices{grid-template-columns:1fr}.saphir-detail>.section{padding-block:34px}.gallery-dialog>img{height:58vh}.viewer-caption{padding:14px}.calendar-panel h2{font-size:23px}.location-address{margin-bottom:20px}}
 @media(prefers-reduced-motion:reduce){:global(html.saphir-page){scroll-behavior:auto}}
+</style>
+
+<style>
+.distances dd span{display:block}.distances dd{white-space:normal}
 </style>

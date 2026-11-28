@@ -43,7 +43,7 @@ assert.equal([...$('.hero-google').children].map(el=>el.textContent.trim()).join
 assert.equal($('.hero-google').href,'https://www.google.com/maps?cid=18045129901455022857');
 assert.equal($('[data-apartment=saphir] a.button').href,base+'apartments/saphir/');
 assert.equal($('#apartment-saphir'),null);
-assert.equal(w.document.querySelectorAll('dialog[id^="apartment-"]').length,6);
+for (const card of w.document.querySelectorAll('[data-apartment]')) assert.equal(card.querySelector('a.button').href,base+'apartments/'+card.dataset.apartment+'/');
 assert.match($('[type=submit]').textContent,/Preise & Verfügbarkeit prüfen/);
 for(const obsolete of ['keine Live-Verfügbarkeit','Buchungen sind hier noch nicht möglich','Zur Freigabe:','keine Buchungen oder Zahlungen möglich','Sie bietet keinen Buchungsabschluss','Deine Datumsauswahl bleibt im Browser','24/7 anreisen'])assert.ok(!w.document.body.textContent.includes(obsolete),obsolete);
 const payment=[...w.document.querySelectorAll('.faq-list details')].find(el=>el.querySelector('summary').textContent.includes('Wie und wann'));

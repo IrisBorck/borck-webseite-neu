@@ -1,3 +1,5 @@
+import { extraLines } from '../../src/data/extras.mjs';
+import { bookingPolicy } from '../../src/data/booking-policy.mjs';
 import {randomUUID} from 'node:crypto';
 import {accommodationQuote} from '../../src/lib/apartment-quotes.mjs';
 import {calculateVisitorTax} from '../../src/lib/visitor-tax.mjs';
@@ -31,9 +33,9 @@ const addDays=(date,days)=>new Date(Date.parse(date+'T00:00:00Z')+days*86400000)
 export function paymentPlan(total,arrival,now=new Date()){
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
  const booked=['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
- const balance=addDays(arrival,-30);
+ const balance=addDays(arrival,-bookingPolicy.balanceDays);
  if(booked>=balance)return [{kind:'full',cents:total,due:booked}];
- const deposit=Math.min(5000,total),usual=addDays(booked,7);
+ const deposit=Math.min(bookingPolicy.depositCents,total),usual=addDays(booked,bookingPolicy.depositDays);
  return [{kind:'deposit',cents:deposit,due:usual<balance?usual:balance},{kind:'balance',cents:total-deposit,due:balance}].filter(x=>x.cents>0);
 }
 export function priceSnapshot(selection,baseCents,now=new Date()){
@@ -42,10 +44,7 @@ export function priceSnapshot(selection,baseCents,now=new Date()){
  const tax=calculateVisitorTax({arrival:selection.arrival,departure:selection.departure,categories:['regular','regular'],children:0});
  requireThat(Number.isSafeInteger(tax.cents),'tax_unavailable');
  const lines=[{key:'accommodation',label:'Übernachtungspreis',quantity:1,cents:baseCents},{key:'shortStay',label:'Kurzreisezuschlag',quantity:1,cents:accommodation.shortStayCents}];
- for(const [key,label,unit] of [['linen','Bettwäsche',1200],['towels','Handtuchpakete',900],['cot','Babybett',500],['chair','Hochstuhl',500]]){
-  if(selection.extras[key])lines.push({key,label,quantity:selection.extras[key],cents:selection.extras[key]*unit});
- }
- if(selection.extras.dogs)lines.push({key:'dogs',label:'Hundepauschale',quantity:selection.extras.dogs,cents:4600+(selection.extras.dogs===2?2300:0)});
+ lines.push(...extraLines(selection.extras));
  lines.push({key:'visitorTax',label:`Kurabgabe · 2 Erwachsene / ${tax.days} Tage`,quantity:2,cents:tax.cents});
  const totalCents=lines.reduce((sum,x)=>sum+x.cents,0);
  requireThat(Number.isSafeInteger(totalCents),'invalid_total');

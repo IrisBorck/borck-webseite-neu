@@ -1,3 +1,6 @@
+import { extraLines } from '../data/extras.mjs';
+import { searchApartments } from '../data/apartment-search.mjs';
+const saphir = searchApartments.find(a => a.id === 'saphir');
 import { readTravel, todayISO } from './travel-search.mjs';
 import { readSearchTravel } from './search-party.mjs';
 import { accommodationQuote } from './apartment-quotes.mjs';
@@ -5,7 +8,7 @@ import { accommodationQuote } from './apartment-quotes.mjs';
 // Only public journey data is shared. Age, disability and eligibility stay in the calculator.
 export function saphirTravel(params, today = todayISO()) {
   const travel = readTravel(params, today);
-  return travel && travel.guests <= 4 ? travel : null;
+  return travel && travel.guests <= saphir.guests ? travel : null;
 }
 export const sameTravel = (a, b) => Boolean(a && b && a.arrival === b.arrival && a.departure === b.departure && a.guests === b.guests);
 export function saphirResult(data, travel) {
@@ -29,7 +32,7 @@ export function compatibleTax(tax, travel) {
 export function readSaphirJourney(params, today = todayISO()) {
   const journey = readSearchTravel(params, today);
   // children15 is derived only for the unchanged local tax rules, never guessed.
-  return journey && journey.guests <= 4
+  return journey && journey.guests <= saphir.guests
     ? {...journey, children15: journey.children3to15 + journey.infants2} : null;
 }
 export const emptyExtras = () => ({linen:0,towels:0,cot:0,chair:0,dogs:0});
@@ -38,5 +41,5 @@ export function selectedExtras(values, guests) {
   return Object.fromEntries(Object.entries(limits).map(([key,max]) => [key,Number.isSafeInteger(values[key]) ? Math.max(0,Math.min(max,values[key])) : 0]));
 }
 export function extrasCents(e) {
-  return e.linen*1200 + e.towels*900 + e.cot*500 + e.chair*500 + (e.dogs>=1 ? 4600 : 0) + (e.dogs===2 ? 2300 : 0);
+  return extraLines(e).reduce((sum, line) => sum + line.cents, 0);
 }

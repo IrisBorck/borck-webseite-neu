@@ -1,7 +1,13 @@
+---
+import {extraPrices as prices} from '../../data/extras.mjs';
+import {euro} from '../../data/booking-policy.mjs';
+import {searchApartments} from '../../data/apartment-search.mjs';
+const capacity = searchApartments.find(a=>a.id==='saphir').guests;
+---
 <section class="optional" aria-labelledby="optional-title"><h3 id="optional-title">Optionale Leistungen</h3>
 <p>Eigene Bettwäsche und Handtücher kannst du gerne mitbringen. Deine Vorauswahl fließt hier in die Kostenübersicht ein.</p>
 <div class="extras-fields">
-{[{id:'linen',label:'Bett- und Kissenbezüge',price:'12,00 € pro Person',max:4},{id:'towels',label:'Handtuchpaket',price:'9,00 € pro Paket (1 Handtuch + 1 Duschtuch)',max:8},{id:'cot',label:'Babybett',price:'5,00 € einmalig',max:1},{id:'chair',label:'Hochstuhl',price:'5,00 € einmalig',max:1},{id:'dogs',label:'Hunde',price:'Erster Hund: 46,00 € · Zweiter Hund: 23,00 € pro Aufenthalt',max:2}].map(e=><label><span><strong>{e.label}</strong><small>{e.price}</small></span><select data-extra={e.id} aria-label={`Anzahl: ${e.label}`} disabled>{Array.from({length:e.max+1},(_,i)=><option value={i}>{i}</option>)}</select></label>)}
+{[{id:'linen',label:'Bett- und Kissenbezüge',price:`${euro(prices.linen)} pro Person`,max:capacity},{id:'towels',label:'Handtuchpaket',price:`${euro(prices.towels)} pro Paket (1 Handtuch + 1 Duschtuch)`,max:8},{id:'cot',label:'Babybett',price:`${euro(prices.cot)} einmalig`,max:1},{id:'chair',label:'Hochstuhl',price:`${euro(prices.chair)} einmalig`,max:1},{id:'dogs',label:'Hunde',price:`Erster Hund: ${euro(prices.firstDog)} · Zweiter Hund: ${euro(prices.secondDog)} pro Aufenthalt`,max:2}].map(e=><label><span><strong>{e.label}</strong><small>{e.price}</small></span><select data-extra={e.id} aria-label={`Anzahl: ${e.label}`} disabled>{Array.from({length:e.max+1},(_,i)=><option value={i}>{i}</option>)}</select></label>)}
 </div>
 <p class="extras-note" data-extras-note role="status">Bitte zuerst oben deine Reisegruppe angeben. Bis zu acht Handtuchpakete sind auswählbar.</p>
 <p class="extras-note">Deine Vorauswahl wird derzeit noch nicht automatisch in das anschließende Buchungsformular übernommen. Bitte wähle die gewünschten optionalen Leistungen dort erneut aus.</p>

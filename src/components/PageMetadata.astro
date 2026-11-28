@@ -1,0 +1,65 @@
+---
+import { house } from '../data/house.mjs';
+import { publicOrigin } from '../data/site.mjs';
+import { apartments } from '../data/home';
+import { wifi } from '../data/amenities';
+import photos from '../data/saphir-images.json';
+
+const {title,description: customDescription} = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const path = Astro.url.pathname.slice(base.length).replace(/\/$/, '') + '/';
+const missing = /^\/404(?:[./]|$)/.test(path);
+const site = Astro.site!.origin;
+const origin = site + base;
+const canonical = origin + path;
+const prod = site === publicOrigin;
+const apartment = apartments.find(a => path === '/apartments/' + a.id + '/');
+const documents: Record<string,[string,string]> = {
+ '/': ['Startseite','Entdecke sieben individuelle Ferienwohnungen nahe der Familienlagune Perlebucht: direkt bei Iris im Haus Aquamarin in Büsum.'],
+ '/apartments/': ['Apartments','Vergleiche alle sieben Ferienwohnungen in Büsum und prüfe Reisezeit, Belegung und Unterkunftspreise.'],
+ '/kontakt/': ['Kontakt','Fragen zur Ferienwohnung oder zur Anreise? Schreibe Iris im Haus Aquamarin in Büsum oder kontaktiere sie per Telefon, WhatsApp oder E-Mail.'],
+ '/reisefuehrer/': ['Büsum-Reiseführer','Ein erster Blick auf Büsum und die Perlebucht mit persönlichen Anregungen für deinen Nordseeurlaub.'],
+ '/datenschutz/': ['Datenschutz','Hinweise zur Verarbeitung deiner Daten bei Kontaktanfragen und bei der Nutzung der Website von Haus Aquamarin.'],
+ '/langzeitaufenthalte/': ['Langzeitaufenthalte','Für mehrere Wochen oder Monate in Büsum wohnen: Frage Iris nach deiner Ferienwohnung und passenden Konditionen.'],
+};
+const label = apartment?.name ?? documents[path]?.[0] ?? title.split(' | ')[0];
+const description = customDescription ?? documents[path]?.[1] ?? (apartment ? apartment.lead + ' – ' + apartment.line : title);
+const imagePaths = apartment?.id === 'saphir' ? photos.filter(p=>p.file.includes('Saphir')).map(p=>'/images/saphir/'+encodeURIComponent(p.file)) : [apartment ? '/images/'+apartment.image+'-1024.webp' : '/images/haus-aquamarin-aussenansicht.jpeg'];
+const images = imagePaths.map(p=>origin+p);
+const id = publicOrigin + '/#haus';
+const ref = (x:string)=>({'@id':x});
+const address = {'@type':'PostalAddress',streetAddress:house.street,postalCode:house.postalCode,addressLocality:house.city,addressCountry:house.country};
+const geo = {'@type':'GeoCoordinates',latitude:house.latitude,longitude:house.longitude};
+const aptId = (slug:string)=>publicOrigin+'/apartments/'+slug+'/#ferienwohnung';
+const lodgings = {
+ '@type':'LodgingBusiness','@id':id, name:house.name, url:origin+'/', address, geo, telephone:house.telephone, email:house.email,
+ image:origin+'/images/haus-aquamarin-aussenansicht.jpeg',checkinTime:house.checkIn,checkoutTime:house.checkOut,
+ containsPlace: apartments.map(a=>ref(aptId(a.id)))
+};
+const vacation = apartment && {
+ '@type':'VacationRental','@id':aptId(apartment.id), identifier:apartment.id, url:canonical, name:'Ferienwohnung '+apartment.name+' · '+house.name,
+ description, image:images, address, geo, latitude:house.latitude,longitude:house.longitude, containedInPlace:ref(id),
+ checkinTime:house.checkIn, checkoutTime:house.checkOut, petsAllowed:true,
+ containsPlace:{'@type':'Accommodation','@id':aptId(apartment.id)+'-raum',name:apartment.name,
+ occupancy:{'@type':'QuantitativeValue',value:apartment.guests},floorSize:{'@type':'QuantitativeValue',value:Number(apartment.size.match(/\d+/)?.[0]),unitCode:'MTK'},
+ amenityFeature:[wifi.title,apartment.outdoorLabel].map(name=>({'@type':'LocationFeatureSpecification',name,value:true}))}
+};
+const crumbs = [{name:'Startseite',item:origin+'/'},...(apartment ? [{name:'Apartments',item:origin+'/apartments/'}]:[]),{name:label,item:canonical}];
+const bread = {'@type':'BreadcrumbList','@id':canonical+'#navigation',itemListElement:crumbs.map((c,i)=>({'@type':'ListItem',position:i+1,...c}))};
+const page = {'@type':path==='/kontakt/'?'ContactPage':path==='/apartments/'?'CollectionPage':'WebPage','@id':canonical+'#seite',url:canonical,inLanguage:'de',name:title,description,
+ ...(apartment ? {mainEntity:ref(aptId(apartment.id))}:path==='/' ? {mainEntity:ref(id)}:{}),...(path!=='/'?{breadcrumb:ref(canonical+'#navigation')}:{})};
+const graph = {'@context':'https://schema.org','@graph':[page,...(path==='/'?[lodgings]:[]),...(vacation?[vacation]:[]),...(path!=='/'?[bread]:[])]};
+---
+<meta name="robots" content={prod && !missing ? 'index, follow' : 'noindex, nofollow, noarchive'} />
+<meta name="description" content={description} />
+{!missing && <Fragment>
+<link rel="canonical" href={canonical} />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="de_DE" />
+<meta property="og:site_name" content={house.name} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={images[0]} />
+<script type="application/ld+json" set:html={JSON.stringify(graph).replace(/</g,'\\u003c')} />
+</Fragment>}

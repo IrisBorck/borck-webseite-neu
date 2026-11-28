@@ -10,7 +10,7 @@ const partyField=(key:string)=>form.elements.namedItem(key) as HTMLInputElement;
 const status=document.querySelector<HTMLElement>('#travel-status')!;
 const results=document.querySelector<HTMLElement>('#search-results')!;
 const cards=[...document.querySelectorAll<HTMLElement>('[data-directory-apartment]')];
-const links=[...document.querySelectorAll<HTMLAnchorElement>('[data-travel-link]')];
+const links=[...document.querySelectorAll<HTMLAnchorElement>('[data-travel-link], [data-info-link]')];
 const euro=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
 let controller:AbortController|null=null;
 let generation=0;
@@ -50,7 +50,7 @@ function render(card:HTMLElement,item:Result,travel:Travel) {
     price.hidden=false;
     if(quote.shortStayCents) {
       const note=card.querySelector<HTMLElement>('[data-card-fee]')!;
-      note.textContent='inkl. 85 € Kurzreisezuschlag'; note.hidden=false;
+      note.textContent=`inkl. ${euro.format(quote.shortStayCents / 100)} Kurzreisezuschlag`; note.hidden=false;
     }
     card.querySelector<HTMLElement>('[data-card-tax]')!.hidden=false;
   } else if(item.status==='unavailable') {

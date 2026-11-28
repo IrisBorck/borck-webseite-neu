@@ -1,5 +1,6 @@
 ---
 import { bookingPolicy as p, euro } from '../../data/booking-policy.mjs';
+import { house } from '../../data/house.mjs';
 import { separateTax } from '../../data/visitor-tax.mjs';
 ---
 <section class="info" aria-labelledby="prices-title">
@@ -13,7 +14,7 @@ import { separateTax } from '../../data/visitor-tax.mjs';
     <li><strong>Restzahlung: {p.balanceDays} Tage vor Anreise.</strong> Bei Buchungen weniger als {p.balanceDays} Tage vor der Anreise wird der <strong>Gesamtbetrag direkt fällig.</strong></li>
   </ol>
   <p><strong>{separateTax}</strong></p>
-  <p><strong>Anreise:</strong> ab 15:00 Uhr, auch spät am Abend möglich.<br /><strong>Abreise:</strong> bis 10:00 Uhr.</p>
+  <p><strong>Anreise:</strong> ab {house.checkIn} Uhr, auch spät am Abend möglich.<br /><strong>Abreise:</strong> bis {house.checkOut} Uhr.</p>
 </section>
 <style>
 .info{min-width:0}.info h2{margin-bottom:26px}.info ol{padding-left:24px;margin:24px 0}.info li{padding:0 0 16px 8px}.short-stay{background:var(--aqua);border-left:3px solid var(--green);padding:20px;border-radius:0 12px 12px 0}

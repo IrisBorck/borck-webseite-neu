@@ -2,7 +2,7 @@ import { todayISO, travelURL, validDate, smoobuApartmentURL } from '../lib/trave
 import { saphirTravel, readSaphirJourney, saphirResult, compatibleTax, emptyExtras, selectedExtras, extrasCents } from '../lib/saphir-travel.mjs';
 import { partyKeys, searchTravelURL } from '../lib/search-party.mjs';
 import { minimumStayMessage } from '../lib/apartment-quotes.mjs';
-import { euro } from '../data/booking-policy.mjs';
+import { euro, apartmentBooking } from '../data/booking-policy.mjs';
 
 type Journey = {arrival:string;departure:string;guests:number;adults16:number;children15:number;children3to15:number;infants2:number;totalPeople:number};
 const bar = document.querySelector<HTMLElement>('[data-saphir-booking]')!;
@@ -92,7 +92,7 @@ function applyForm() {
   const unchanged=JSON.stringify(next)===JSON.stringify(travel) && [...accepted].every(([k,v])=>field(k).value===v);
   if(unchanged)return true;
   const frame=document.querySelector<HTMLIFrameElement>('[data-booking-frame]')!;
-  const newURL=smoobuApartmentURL('133655',next).href;
+  const newURL=smoobuApartmentURL(apartmentBooking.saphir.apartmentId,next).href;
   if(frame.hasAttribute('src') && frame.src!==newURL && !window.confirm('Reisedaten ändern? Angaben, die du bereits im Buchungsformular gemacht hast, gehen dabei verloren.')) {
     for(const [key,value] of accepted)field(key).value=value;
     validate();return false;
@@ -118,7 +118,7 @@ async function checkPrice() {
     checked=true;
     if(item.status==='available') {
       quote=item.quote;
-      showState(euro(quote.totalCents),`Verfügbar · ${quote.nights} Nächte · Unterkunft${quote.shortStayCents ? ' inkl. 85 € Zuschlag' : ''} · zzgl. Extras / Kurabgabe`);
+      showState(euro(quote.totalCents),`Verfügbar · ${quote.nights} Nächte · Unterkunft${quote.shortStayCents ? ` inkl. ${euro(quote.shortStayCents)} Zuschlag` : ''} · zzgl. Extras / Kurabgabe`);
       automatic=true;submit.hidden=true;editor.open=false;action.textContent='Zur Buchung';
     } else {
       showState(item.status==='minimum_stay'?minimumStayMessage(item.minimumNights,selected):item.status==='unavailable'?'Zeitraum nicht verfügbar':item.status==='restriction'?'Nicht direkt buchbar':'Preis derzeit nicht abrufbar',item.status==='minimum_stay'?'Frag Iris, ob eine kürzere Buchung möglich ist.':'Prüfe einen anderen Zeitraum.');
