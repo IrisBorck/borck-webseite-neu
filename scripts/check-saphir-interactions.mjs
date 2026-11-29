@@ -161,7 +161,7 @@ const family=await incoming(familyQuery), f=family.q;
 assert.equal(family.requests.length,1);
 family.w.dispatchEvent(new family.w.PageTransitionEvent('pageshow'));await debounce();assert.equal(family.requests.length,1);
 assert.equal(f('[data-journey-editor]').open,false);
-assert.equal(f('#saphir-travel-form [type=submit]').hidden,true);
+assert.equal(f('button[form=saphir-travel-form]').hidden,true);
 for(const [key,value] of Object.entries({adults16:'2',children3to15:'2',infants2:'1'}))assert.equal(f(`[name=${key}]`).value,value);
 assert.match(f('[data-group-note]').textContent,/5 Personen insgesamt · 4 reguläre Schlafplätze/);
 assert.equal(family.requests[0].url.searchParams.get('guests'),'4');

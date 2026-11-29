@@ -1,4 +1,5 @@
 ---
+import DepartureDate from "../components/DepartureDate.astro";
 import ShortInquiry from "../components/ShortInquiry.astro";
 import {house} from '../data/house.mjs';
 import Header from '../components/ApartmentHeader.astro';
@@ -43,13 +44,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <section class="booking-section" id="verfuegbarkeit" aria-labelledby="booking-title">
       <div class="container booking-box">
         <div class="booking-heading"><div><p class="eyebrow">Wann zieht es dich ans Meer?</p><h2 id="booking-title">Deine Auszeit beginnt hier.</h2></div></div>
-        <ShortInquiry formId="availability-form" />
-<form id="availability-form" action={`${base}/apartments/`} method="get">
+        <form id="availability-form" action={`${base}/apartments/`} method="get">
           <div class="field"><label for="arrival">Anreise</label><input type="date" id="arrival" name="arrival" required /></div>
-          <div class="field"><label for="departure">Abreise</label><input type="date" id="departure" name="departure" required /></div>
+          <div class="field"><label for="departure">Abreise</label><DepartureDate id="departure" required /></div>
 <SearchPartyFields prefix="home" />
-          <button class="button" type="submit">Preise &amp; Verfügbarkeit prüfen <Icon name="arrow" /></button>
         </form>
+        <div class="availability-actions">
+          <ShortInquiry formId="availability-form" />
+          <button class="button" type="submit" form="availability-form">Preise &amp; Verfügbarkeit prüfen <Icon name="arrow" /></button>
+        </div>
         <noscript><p>Deine Reisedaten werden an die Apartments-Übersicht übergeben. Für die aktuelle Preis- und Verfügbarkeitsprüfung dort benötigst du JavaScript.</p></noscript>
       </div>
     </section>
@@ -113,8 +116,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <style>
   #availability-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  #availability-form > .button { grid-column:1/-1; justify-self:end; min-width: 0; white-space: normal; }
-  @media (max-width: 700px) { #availability-form > .button { grid-column: 1 / -1; } }
+  .availability-actions {display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:.65rem}
+  @media (max-width:700px){.availability-actions{flex-direction:column;align-items:stretch;gap:.65rem}}
   @media (max-width: 480px) { #availability-form { grid-template-columns: minmax(0, 1fr); } }
   .hero-google { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: fit-content; max-width: 100%; }
   .hero-rating-stars { font-size: 21px; line-height: 1; white-space: nowrap; background: linear-gradient(to right, #c9a24b 92%, rgba(255,255,255,.45) 92%); background-clip: text; -webkit-background-clip: text; color: transparent; }

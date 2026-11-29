@@ -1,4 +1,5 @@
 ---
+import DepartureDate from "../components/DepartureDate.astro";
 import ShortInquiry from "../components/ShortInquiry.astro";
 import { house } from '../data/house.mjs';
 import Layout from '../layouts/ApartmentLayout.astro';
@@ -32,13 +33,13 @@ const outdoor: Record<string,string> = {
 <p class="intro-copy">Vergleiche die Apartments und finde deine Auszeit in Büsum – ca. 400 m von der Familienlagune entfernt.</p>
 <section class="travel-search" aria-labelledby="travel-title">
 <div class="search-heading"><h2 id="travel-title">Preis &amp; Verfügbarkeit</h2></div>
-<ShortInquiry formId="directory-search" />
 <form id="directory-search" data-endpoint={endpoint}>
 <div class="field"><label for="travel-arrival">Anreise</label><input id="travel-arrival" type="date" name="arrival" required /></div>
-<div class="field"><label for="travel-departure">Abreise</label><input id="travel-departure" type="date" name="departure" required /></div>
+<div class="field"><label for="travel-departure">Abreise</label><DepartureDate id="travel-departure" required /></div>
 <SearchPartyFields prefix="travel" />
 
 </form>
+<ShortInquiry formId="directory-search" />
 <div class="search-foot"><p id="travel-status" role="status">Wähle deinen Reisezeitraum und deine Reisegruppe.</p><button type="button" id="clear-search">Auswahl löschen</button></div>
 <noscript><p>Für die Suche bitte JavaScript aktivieren. Du erreichst Iris auch unter <a href={'tel:'+house.telephone}>0172 7952082</a>.</p></noscript>
 </section>

@@ -1,4 +1,4 @@
-import {arrivalStatus} from '../lib/booking-window.mjs';
+import {addDays,arrivalStatus} from '../lib/booking-window.mjs';
 import { partyKeys, readParty, readSearchTravel, searchTravelURL, partySummary } from '../lib/search-party.mjs';
 import { readTravel, todayISO, travelURL } from '../lib/travel-search.mjs';
 import { accommodationQuote, minimumStayMessage, stayNights } from '../lib/apartment-quotes.mjs';
@@ -44,7 +44,7 @@ function updateLinks(travel:Travel|null) {
 function invalidate() {
   clearTimeout(timer); generation++; controller?.abort(); controller=null;
   results.removeAttribute('aria-busy');
-  arrival.min=todayISO(); departure.min=arrival.value||arrival.min;
+  arrival.min=todayISO(); departure.min=addDays(arrival.value||arrival.min,1);
   departure.setCustomValidity(arrival.value&&departure.value&&departure.value<=arrival.value?'Die Abreise muss nach der Anreise liegen.':'');
   const party=readParty(new URLSearchParams(new FormData(form) as any));
   partyField('children3to15').setCustomValidity(party ? '' : 'Bitte gib ganze, nicht negative Zahlen und insgesamt eine bis fünf Personen ab 3 Jahren an.');
@@ -125,7 +125,7 @@ async function search() {
     if(run===generation) {controller=null;results.removeAttribute('aria-busy');}
   }
 }
-arrival.min=todayISO(); departure.min=arrival.min;
+arrival.min=todayISO(); departure.min=addDays(arrival.min,1);
 function changed() {
   const key=fingerprint(); if(key===observed)return;
   observed=key; invalidate();

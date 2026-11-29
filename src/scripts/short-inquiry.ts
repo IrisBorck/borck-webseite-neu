@@ -16,10 +16,18 @@ let suggested='';
 let previousArrival=arrival.value;
 let timer:ReturnType<typeof setTimeout>;
 function field(key:string){return fields.find(f=>f.dataset.value===key)!;}
+function showDateHint(input:HTMLInputElement){
+  input.parentElement?.toggleAttribute('data-empty',!input.value);
+}
 function refreshLinks(){
+  showDateHint(field('departure') as HTMLInputElement);
   const data=Object.fromEntries(fields.filter(f=>f.value!=='').map(f=>[f.dataset.value!,f.value]));
-  (field('departure') as HTMLInputElement).min=addDays(arrival.value,1);
-  const valid=fields.every(f=>f.validity.valid) && arrivalStatus(arrival.value)==='request';
+  const day=field('arrival') as HTMLInputElement;
+  const windowNow=bookingWindow();
+  day.min=windowNow.today;
+  day.max=addDays(windowNow.first,-1);
+  (field('departure') as HTMLInputElement).min=addDays(day.value||windowNow.today,1);
+  const valid=fields.every(f=>f.validity.valid) && (!day.value || arrivalStatus(day.value)==='request');
   const links=inquiryLinks(data);
   const invalid=fields.find(f=>!f.validity.valid);
   dialog.querySelector('[data-input-error]')!.textContent=invalid ? invalid.validationMessage : '';
@@ -40,7 +48,11 @@ function openInquiry(trigger:HTMLElement){
       key==='dogs'?(document.querySelector<HTMLSelectElement>('[data-extra=dogs]:not(:disabled)')?.value??''):
       source?.value??'';
   }
-  dialog.querySelector('details')!.open=false;
+  if(trigger.hasAttribute('data-open-inquiry') && arrivalStatus(arrival.value)!=='request'){
+    field('arrival').value='';
+    field('departure').value='';
+  }
+  dialog.querySelector('details')!.open=trigger.hasAttribute('data-open-inquiry');
   refreshLinks();dialog.showModal();dialog.querySelector<HTMLElement>('h2')!.focus();
 }
 function focusArrival(){
@@ -54,15 +66,16 @@ dialog.querySelector('[data-change]')!.addEventListener('click',()=>{opener=arri
 function setDay(day:string){
   const nights=previousArrival && departure.value?(Date.parse(departure.value)-Date.parse(previousArrival))/86400000:0;
   arrival.value=day;
-  if(nights>0)departure.value=addDays(day,nights);
+  if(day && nights>0)departure.value=addDays(day,nights);
   previousArrival=day;
   arrival.dispatchEvent(new Event('input',{bubbles:true}));
 }
-entry.querySelectorAll<HTMLButtonElement>('[data-offset]').forEach(button=>button.addEventListener('click',()=>{
-  const day=addDays(bookingWindow().today,Number(button.dataset.offset));
-  if(arrivalStatus(day)!=='request'){refresh();return;}
-  suggested='';setDay(day);refresh();openInquiry(button);
-}));
+const inquiryLink=entry.querySelector<HTMLAnchorElement>('[data-open-inquiry]')!;
+inquiryLink.setAttribute('aria-haspopup','dialog');
+inquiryLink.addEventListener('click',event=>{
+  event.preventDefault();
+  openInquiry(inquiryLink);
+});
 form.addEventListener('input',event=>{if(event.isTrusted)suggested='';});
 arrival.addEventListener('change',()=>{
   suggested='';
@@ -81,7 +94,10 @@ document.addEventListener('click',event=>{
   const target=(event.target as Element).closest<HTMLElement>('[data-existing-booking],[data-travel-link],[data-book-saphir],[data-booking] summary,[data-booking-window]');
   if(target)guard(event,target);
 },true);
+form.addEventListener('input',()=>showDateHint(departure));
+form.addEventListener('reset',()=>queueMicrotask(()=>showDateHint(departure)));
 function refresh(){
+  showDateHint(departure);
   const windowNow=bookingWindow();
   arrival.min=windowNow.today;
   if(departure && form.id==='detail-travel')departure.min=addDays(arrival.value||windowNow.first,1);
@@ -91,7 +107,6 @@ function refresh(){
   }
   const state=arrivalStatus(arrival.value);
   status.textContent=state==='request'?'Gewählte Anreise: Auf Anfrage.':state==='past'?'Dieser Anreisetag ist vergangen. Bitte wähle einen neuen Zeitraum.':'';
-  entry.querySelectorAll<HTMLButtonElement>('[data-offset]').forEach(b=>b.hidden=arrivalStatus(addDays(windowNow.today,Number(b.dataset.offset)))!=='request');
   if(state==='request'||state==='past'){
     const booking=document.querySelector<HTMLDetailsElement>('[data-booking]');
     if(booking)booking.open=false;

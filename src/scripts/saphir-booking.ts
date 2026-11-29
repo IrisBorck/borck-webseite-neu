@@ -1,4 +1,4 @@
-import {arrivalStatus} from '../lib/booking-window.mjs';
+import {addDays,arrivalStatus} from '../lib/booking-window.mjs';
 import { todayISO, travelURL, validDate, smoobuApartmentURL } from '../lib/travel-search.mjs';
 import { saphirTravel, readSaphirJourney, saphirResult, compatibleTax, emptyExtras, selectedExtras, extrasCents } from '../lib/saphir-travel.mjs';
 import { partyKeys, searchTravelURL } from '../lib/search-party.mjs';
@@ -11,15 +11,15 @@ const form = document.querySelector<HTMLFormElement>('#saphir-travel-form')!;
 const field = (name:string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
 const arrival = field('arrival') as HTMLInputElement, departure = field('departure') as HTMLInputElement;
 const action = bar.querySelector<HTMLButtonElement>('[data-book-saphir]')!;
-const submit = form.querySelector<HTMLButtonElement>('[type=submit]')!;
+const submit = document.querySelector<HTMLButtonElement>('button[form=saphir-travel-form]')!;
 const editor = form.querySelector<HTMLDetailsElement>('[data-journey-editor]')!;
-const back = form.querySelector<HTMLAnchorElement>('[data-back-apartments]')!;
+const back = document.querySelector<HTMLAnchorElement>('[data-back-apartments]')!;
 let automatic=false;
 let timer:ReturnType<typeof setTimeout>|undefined;
 const summary = bar.querySelector<HTMLElement>('[data-travel-summary]')!;
 const price = bar.querySelector<HTMLElement>('[data-stay-price]')!;
 const status = bar.querySelector<HTMLElement>('[data-stay-status]')!;
-const primary = form.querySelector<HTMLElement>('[data-primary-status]')!;
+const primary = document.querySelector<HTMLElement>('[data-primary-status]')!;
 const groupNote = form.querySelector<HTMLElement>('[data-group-note]')!;
 const breakdown = document.querySelector<HTMLElement>('[data-price-breakdown]')!;
 const flow = document.querySelector<HTMLElement>('[data-booking-flow]')!;
@@ -81,7 +81,7 @@ function acceptJourney(next:Journey|null) {
   updateURL(next);updateExtras();renderPrice();emitTravel();
 }
 function validate() {
-  arrival.min=todayISO();departure.min=arrival.value || arrival.min;
+  arrival.min=todayISO();departure.min=addDays(arrival.value||arrival.min,1);
   departure.setCustomValidity(arrival.value && departure.value && departure.value<=arrival.value?'Die Abreise muss nach der Anreise liegen.':'');
   const a=field('adults16'),c=field('children3to15');
   const sum=Number(a.value)+Number(c.value);

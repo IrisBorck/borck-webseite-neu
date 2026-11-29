@@ -1,4 +1,5 @@
 ---
+import DepartureDate from "./DepartureDate.astro";
 import {house} from '../data/house.mjs';
 import {bookingPolicy} from '../data/booking-policy.mjs';
 import {apartments} from '../data/home';
@@ -6,8 +7,8 @@ const {apartment='', formId}=Astro.props;
 const base=import.meta.env.BASE_URL.replace(/\/$/,'');
 ---
 <section class="inquiry-entry" data-inquiry data-apartment-name={apartment} data-form={formId}>
-<p>Online buchen kannst du bei Verfügbarkeit bis {bookingPolicy.cutoffHour} Uhr am Vortag deiner Anreise. Kurzfristiger? Frag gerne persönlich an.</p>
-<div class="quick" aria-label="Kurzfristige Anreise"><button type="button" data-offset="0" hidden>Heute · Auf Anfrage</button><button type="button" data-offset="1" hidden>Morgen · Auf Anfrage</button></div>
+<p>Online buchbar bis {bookingPolicy.cutoffHour} Uhr am Vortag.</p>
+<a href={base+'/kontakt/'} data-open-inquiry>Kurzfristig anreisen? Frag gerne persönlich an.</a>
 <p data-window-status role="status"></p>
 <dialog class="inquiry" aria-labelledby="inquiry-title" aria-describedby="inquiry-intro">
 <button type="button" class="dismiss" data-dismiss>Schließen</button>
@@ -17,7 +18,7 @@ const base=import.meta.env.BASE_URL.replace(/\/$/,'');
 <p>Ich freue mich auf deine Anfrage!</p><p>Maritime Grüße, Iris 💙</p>
 <details><summary>Reisedaten ansehen und ergänzen</summary>
 <div class="inquiry-fields">
-<label>Anreise<input type="date" data-value="arrival" readonly /></label><label>Abreise<input type="date" data-value="departure" /></label>
+<label>Anreise<input type="date" data-value="arrival" /></label><label>Abreise<DepartureDate inquiry /></label>
 {[['adults16','Erwachsene ab 16 Jahren'],['children3to15','Kinder von 3 bis 15 Jahren'],['infants2','Kleinkinder bis 2 Jahre'],['dogs','Hunde']].map(([key,label])=><label>{label}<input type="number" data-value={key} min="0" step="1" inputmode="numeric" /></label>)}
 <label>Wunsch-Apartment<select data-value="apartment"><option value="">Keine Präferenz</option>{apartments.map(a=><option>{a.name}</option>)}</select></label></div><p data-input-error role="status"></p></details>
 <div class="inquiry-links">
@@ -29,7 +30,7 @@ const base=import.meta.env.BASE_URL.replace(/\/$/,'');
 </dialog></section>
 <script src="../scripts/short-inquiry.ts"></script>
 <style>
-.inquiry-entry{margin:1rem 0;color:var(--navy)}.inquiry-entry>p{font-size:1rem}.quick,.inquiry-links{display:flex;flex-wrap:wrap;gap:.5rem .9rem;margin:.6rem 0}.quick button,.inquiry button{border:1px solid currentColor;border-radius:.65rem;background:white;color:var(--navy);padding:.5rem .8rem;font:inherit;cursor:pointer}
+.inquiry-entry{color:var(--navy);font-size:1rem}.inquiry-entry>p{margin:0}.inquiry-entry>a{color:var(--navy);text-decoration:underline;text-underline-offset:.15em}.inquiry-links{display:flex;flex-wrap:wrap;gap:.5rem .9rem;margin:.6rem 0}.inquiry button{border:1px solid currentColor;border-radius:.65rem;background:white;color:var(--navy);padding:.5rem .8rem;font:inherit;cursor:pointer}
 .inquiry {color:var(--navy);width:min(37rem,calc(100% - 1.5rem));max-height:90dvh;padding:clamp(1rem,3vw,2rem);border:0;border-top:6px solid var(--green);border-radius:1rem;background:var(--sand,#faf7f1);margin:auto;overflow:auto}
-.inquiry::backdrop{background:rgba(20,40,60,.64)}.inquiry .dismiss{display:block;margin-left:auto}#inquiry-title{color:#1e375a;font-size:clamp(1.65rem,4vw,2.3rem);margin:.5rem 0}.inquiry p{margin:.65rem 0}.inquiry details{padding:.7rem;border-radius:.5rem;background:white}.inquiry summary{cursor:pointer;font-weight:700}.inquiry-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.5rem}.inquiry-fields label{display:grid}.inquiry-fields input,.inquiry-fields select{width:100%;min-width:0;font:inherit;padding:.4rem}.inquiry-links a{color:#145c64;text-decoration:underline;padding:.35rem 0}
+.inquiry::backdrop{background:rgba(20,40,60,.64)}.inquiry .dismiss{display:block;margin-left:auto}#inquiry-title{color:#1e375a;font-size:clamp(1.65rem,4vw,2.3rem);margin:.5rem 0}.inquiry p{margin:.65rem 0}.inquiry details{padding:.7rem;border-radius:.5rem;background:white}.inquiry summary{cursor:pointer;font-weight:700}.inquiry-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.5rem}.inquiry-fields label{display:grid}.inquiry-fields :global(input),.inquiry-fields select{width:100%;min-width:0;font:inherit;padding:.4rem}.inquiry-links a{color:#145c64;text-decoration:underline;padding:.35rem 0}
 </style>
