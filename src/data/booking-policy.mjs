@@ -1,6 +1,7 @@
 import { searchApartments } from './apartment-search.mjs';
 const saphir = searchApartments.find(a => a.id === 'saphir');
 export const bookingPolicy = {
+  cutoffHour: 16,
   shortStayCents: 8500,
   shortStayBelowNights: 5,
   depositCents: 5000,

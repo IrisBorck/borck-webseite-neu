@@ -1,3 +1,12 @@
+import {inquiryMessage} from '../lib/short-inquiry.mjs';
+import {apartments} from '../data/home';
+if(location.hash.startsWith('#kurzanfrage=')){
+  const params=new URLSearchParams(location.hash.slice('#kurzanfrage='.length));
+  const data=Object.fromEntries(params);
+  if(!apartments.some(a=>a.name===data.apartment))delete data.apartment;
+  document.querySelector<HTMLTextAreaElement>('#contact-message')!.value=inquiryMessage(data);
+  history.replaceState(history.state,'',location.pathname+location.search);
+}
 const form = document.querySelector<HTMLFormElement>('#contact-form')!;
 const status = document.querySelector<HTMLElement>('#contact-status')!;
 const success = document.querySelector<HTMLElement>('#contact-success')!;

@@ -1,4 +1,5 @@
 ---
+import ShortInquiry from "../../components/ShortInquiry.astro";
 import Layout from '../../layouts/ApartmentLayout.astro';
 import Header from '../../components/ApartmentHeader.astro';
 import Footer from '../../components/ApartmentFooter.astro';
@@ -21,12 +22,41 @@ const base = import.meta.env.BASE_URL.replace(/\/$/,'');
 <p class="eyebrow">Dein Apartment im Haus Aquamarin</p><h1>{a.name}</h1>
 <p class="lead"><strong>{a.lead}</strong> – {a.line}</p><p>{a.size} · bis {a.guests} Personen · {a.floor}</p><p>{a.note}</p><p>{a.outdoor}</p>
 <p>{wifi.title} · Hunde willkommen.</p>
+<ShortInquiry formId="detail-travel" apartment={a.name} />
+<form id="detail-travel"><div class="field"><label>Anreise<input name="arrival" type="date" /></label></div><div class="field"><label>Abreise<input name="departure" type="date" /></label></div></form>
 <div class="actions"><a class="button" data-existing-booking href={`https://www.nordsee-buesum-fewo.de/${a.id}`}>Zur bestehenden Detailseite &amp; Buchung</a><a class="text-link" href={base+'/kontakt/'}>Frage an Iris</a></div></div></div></main>
 <Footer /><Dialogs /><script src="../../scripts/apartment-shell.ts"></script>
 <script>
+  import {addDays,arrivalStatus} from '../../lib/booking-window.mjs';
   import { readSearchTravel, searchTravelURL } from '../../lib/search-party.mjs';
   const link = document.querySelector<HTMLAnchorElement>('[data-existing-booking]');
   const travel = readSearchTravel(new URLSearchParams(location.search));
-  if (link && travel) link.href = searchTravelURL(link.href, travel, location.origin).href;
+  const form=document.querySelector<HTMLFormElement>('#detail-travel')!;
+  const params=new URLSearchParams(location.search);
+  for(const name of ['arrival','departure']){
+    const field=form.elements.namedItem(name) as HTMLInputElement;
+    if(params.has(name))field.value=params.get(name)!;
+  }
+  for(const name of ['adults16','children3to15','infants2']){
+    if(!travel)break;
+    const field=document.createElement('input');field.type='hidden';field.name=name;field.value=String(travel[name]);form.append(field);
+  }
+  const originalHref=link?.href;
+  function update(){
+    if(!link)return;
+    const data=new FormData(form);
+    const url=searchTravelURL(originalHref!,travel,location.origin);
+    for(const name of ['arrival','departure']){const value=String(data.get(name)||'');if(value)url.searchParams.set(name,value);else url.searchParams.delete(name);}
+    const state=arrivalStatus(data.get('arrival'));
+    const restricted=state==='request'||state==='past';
+    const arrival=form.elements.namedItem('arrival') as HTMLInputElement;
+    const departure=form.elements.namedItem('departure') as HTMLInputElement;
+    if(arrival.value)departure.min=addDays(arrival.value,1);
+    link.href=restricted?'#detail-travel':url.href;
+    link.textContent=restricted?'Persönlich anfragen':'Zur bestehenden Detailseite & Buchung';
+  }
+  link?.addEventListener('click',event=>{if(!form.reportValidity())event.preventDefault();});
+  form.addEventListener('submit',event=>event.preventDefault());
+  form.addEventListener('input',update);document.addEventListener('booking-window-closed',update);update();
 </script>
 </Layout>

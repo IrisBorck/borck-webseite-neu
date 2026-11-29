@@ -1,4 +1,5 @@
 ---
+import ShortInquiry from "../components/ShortInquiry.astro";
 import { house } from '../data/house.mjs';
 import Layout from '../layouts/ApartmentLayout.astro';
 import Header from '../components/ApartmentHeader.astro';
@@ -31,6 +32,7 @@ const outdoor: Record<string,string> = {
 <p class="intro-copy">Vergleiche die Apartments und finde deine Auszeit in Büsum – ca. 400 m von der Familienlagune entfernt.</p>
 <section class="travel-search" aria-labelledby="travel-title">
 <div class="search-heading"><h2 id="travel-title">Preis &amp; Verfügbarkeit</h2></div>
+<ShortInquiry formId="directory-search" />
 <form id="directory-search" data-endpoint={endpoint}>
 <div class="field"><label for="travel-arrival">Anreise</label><input id="travel-arrival" type="date" name="arrival" required /></div>
 <div class="field"><label for="travel-departure">Abreise</label><input id="travel-departure" type="date" name="departure" required /></div>
@@ -48,7 +50,7 @@ const outdoor: Record<string,string> = {
 {apartments.map((a,index) => <article class="directory-card" id={a.id} data-directory-apartment={a.id} data-guests={a.guests} aria-labelledby={`name-${a.id}`}>
 <div class="directory-photo"><Photo stem={a.image} alt={imageAlts[a.id as keyof typeof imageAlts]} eager={index===0} sizes="(max-width: 650px) 100vw, (max-width: 1000px) 38vw, 400px" /></div>
 <div class="directory-copy"><h3 id={`name-${a.id}`}><a href={`${base}/apartments/${a.id}/`} data-info-link>{a.name}</a></h3><ul class="directory-facts" aria-label={`Kernmerkmale von ${a.name}`}><li>{a.size}</li><li>bis {a.guests} Personen</li><li>{a.sleeping}</li></ul><p class="outdoor"><Icon name="arrow" />{outdoor[a.id]}</p>{a.id==='smaragd' && <p class="access-note">Zugang über eine offene Stahltreppe.</p>}</div>
-<div class="directory-action"><div class="card-result" data-card-result><p data-card-status>Preis &amp; Verfügbarkeit nach Reisedatum</p><p data-card-price class="card-price" hidden></p><p data-card-fee class="price-note" hidden></p><p data-card-tax class="price-note" hidden>zzgl. Kurabgabe</p><a data-card-contact class="price-note" href={'tel:'+house.telephone} hidden>Frag Iris, ob eine kürzere Buchung möglich ist.</a></div><a class="button" data-travel-link href={a.id==='saphir'?`${base}/apartments/saphir/`:`https://www.nordsee-buesum-fewo.de/${a.id}`}>Apartment {a.name} ansehen <Icon name="arrow" /></a>{a.id!=='saphir' && <span class="destination-note">Detailseite auf unserer bestehenden Website</span>}</div>
+<div class="directory-action"><div class="card-result" data-card-result><p data-card-status>Preis &amp; Verfügbarkeit nach Reisedatum</p><p data-card-price class="card-price" hidden></p><p data-card-fee class="price-note" hidden></p><p data-card-tax class="price-note" hidden>zzgl. Kurabgabe</p><a data-card-contact class="price-note" href={'tel:'+house.telephone} hidden>Frag Iris, ob eine kürzere Buchung möglich ist.</a></div><a class="button" data-travel-link href={a.id==='saphir'?`${base}/apartments/saphir/`:`https://www.nordsee-buesum-fewo.de/${a.id}`}><span data-directory-label>Apartment {a.name} ansehen</span> <Icon name="arrow" /></a>{a.id!=='saphir' && <span class="destination-note">Detailseite auf unserer bestehenden Website</span>}</div>
 </article>)}
 </div>
 <p class="directory-help">Du bist unsicher, welches Apartment zu dir passt? <a href={'tel:'+house.telephone}>Ruf Iris an: 0172 7952082</a>.</p>

@@ -29,9 +29,9 @@ export class PostgresStore {
    await db.query("INSERT INTO aq_booking_events(booking_id,state) VALUES ($1,'checking')",[id]);return {id,fresh:true};
   });
  }
- async transition(id,from,state,reason=null,reservationId=null,{release=false,attempt=false}={}){
+ async transition(id,from,state,reason=null,reservationId=null,{release=false,attempt=false,cancelDispatch=false}={}){
   return this.transaction(async db=>{
-   const r=await db.query('UPDATE aq_bookings SET state=$3,reason=$4,reservation_id=COALESCE($5,reservation_id),create_attempts=create_attempts+$6,updated_at=now() WHERE id=$1 AND state=ANY($2::text[]) RETURNING id',[id,from,state,reason,reservationId,attempt?1:0]);
+   const r=await db.query('UPDATE aq_bookings SET state=$3,reason=$4,reservation_id=COALESCE($5,reservation_id),create_attempts=create_attempts+$6,updated_at=now() WHERE id=$1 AND state=ANY($2::text[]) RETURNING id',[id,from,state,reason,reservationId,cancelDispatch?-1:Number(attempt)]);
    if(!r.rows.length)return false;
    await db.query('INSERT INTO aq_booking_events(booking_id,state,reason) VALUES ($1,$2,$3)',[id,state,reason]);
    if(release)await db.query('DELETE FROM aq_pilot_slots WHERE booking_id=$1',[id]);return true;

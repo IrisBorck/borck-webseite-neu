@@ -1,3 +1,4 @@
+import {arrivalStatus} from '../lib/booking-window.mjs';
 // Der bestehende Smoobu-Frame nutzt iframe-resizer. Gleiche Elternbibliothek wie
 // BookingToolIframe.js, lokal ausgeliefert und auf den Anbieter-Origin begrenzt.
 import iFrameResize from 'iframe-resizer/js/iframeResizer';
@@ -10,14 +11,22 @@ for (const details of document.querySelectorAll<HTMLDetailsElement>('[data-booki
     const url = smoobuApartmentURL(details.dataset.apartmentId, travel).href;
     const changed = frame.dataset.src !== url;
     frame.dataset.src = url;
-    if (changed && initialized) frame.src = url;
+    if (changed && initialized && arrivalStatus(travel?.arrival)==='regular') frame.src = url;
     windowLink.href = url;
   };
   let initialized = false;
   updateBookingURL();
   document.addEventListener('saphir-travel-change', updateBookingURL);
   window.addEventListener('pageshow', updateBookingURL);
+  const regular=()=>arrivalStatus(new URLSearchParams(location.search).get('arrival'))==='regular';
+  document.addEventListener('booking-window-closed',()=>{
+    details.open=false;
+    if(frame.hasAttribute('src')){
+      (frame as any).iFrameResizer?.removeListeners?.();frame.removeAttribute('src');initialized=false;
+    }
+  });
   details.addEventListener('toggle', () => {
+    if(!regular()){details.open=false;return;}
     if (!details.open) return;
     if (initialized) {
       (frame as any).iFrameResizer?.resize();

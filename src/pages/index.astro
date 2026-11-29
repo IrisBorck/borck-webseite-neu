@@ -1,4 +1,5 @@
 ---
+import ShortInquiry from "../components/ShortInquiry.astro";
 import {house} from '../data/house.mjs';
 import Header from '../components/ApartmentHeader.astro';
 import Footer from '../components/ApartmentFooter.astro';
@@ -42,7 +43,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <section class="booking-section" id="verfuegbarkeit" aria-labelledby="booking-title">
       <div class="container booking-box">
         <div class="booking-heading"><div><p class="eyebrow">Wann zieht es dich ans Meer?</p><h2 id="booking-title">Deine Auszeit beginnt hier.</h2></div></div>
-        <form id="availability-form" action={`${base}/apartments/`} method="get">
+        <ShortInquiry formId="availability-form" />
+<form id="availability-form" action={`${base}/apartments/`} method="get">
           <div class="field"><label for="arrival">Anreise</label><input type="date" id="arrival" name="arrival" required /></div>
           <div class="field"><label for="departure">Abreise</label><input type="date" id="departure" name="departure" required /></div>
 <SearchPartyFields prefix="home" />

@@ -1,3 +1,5 @@
+import {bookingDeadline} from '../../src/lib/booking-window.mjs';
+import {bookingPolicy} from '../../src/data/booking-policy.mjs';
 import {createServer} from 'node:http';
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
@@ -21,7 +23,7 @@ export async function createBookingServer({service,config}){
    const url=new URL(req.url,config.origin);
    if(url.search)throw new BookingError('query_not_allowed');
    if(req.method==='GET'&&files.has(url.pathname)){const f=files.get(url.pathname);return send(200,f.body,f.type);}
-   if(req.method==='GET'&&url.pathname==='/pilot/config')return send(200,{scope:SCOPE,mode:service.provider.mode,liveWriteEnabled:service.provider.mode==='live'&&service.env.BOOKING_ENABLE_LIVE_WRITE==='SAPHIR-09-14-NOV-2026'});
+   if(req.method==='GET'&&url.pathname==='/pilot/config')return send(200,{scope:SCOPE,serverTime:service.clock().getTime(),deadline:bookingDeadline(SCOPE.arrival),cutoffHour:bookingPolicy.cutoffHour,mode:service.provider.mode,liveWriteEnabled:service.provider.mode==='live'&&service.env.BOOKING_ENABLE_LIVE_WRITE==='SAPHIR-09-14-NOV-2026'});
    if(req.method==='GET'&&/^\/pilot\/attempts\/[0-9a-f-]{36}$/.test(url.pathname))return send(200,service.public(await service.store.byKey(url.pathname.split('/').at(-1))));
    if(req.method==='GET'&&/^\/pilot\/bookings\/[0-9a-f-]{36}$/.test(url.pathname))return send(200,await service.status(url.pathname.split('/').at(-1)));
    if(req.method!=='POST')throw new BookingError('method_not_allowed',405);

@@ -1,13 +1,19 @@
+import {arrivalStatus} from '../../src/lib/booking-window.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {createHash} from 'node:crypto';
 import {BookingError,SCOPE,RULE_VERSION,requireThat,validateSelection,validateGuest,newQuote,priceSnapshot,matchesReservation} from './domain.mjs';
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);
 export class BookingService {
  constructor({store,provider,env={},clock=()=>new Date()}){this.store=store;this.provider=provider;this.env=env;this.clock=clock;}
+ requireRegular(day){
+  requireThat(arrivalStatus(day,this.clock())==='regular','personal_request_required',409);
+ }
  async offer(input){
   const selection=validateSelection(input);
   requireThat(this.clock()<new Date(SCOPE.arrival+'T00:00:00+01:00'),'test_period_passed',409);
+  this.requireRegular(selection.arrival);
   const a=await this.provider.availability();requireThat(a?.status==='available'&&a.currency==='EUR','not_available',409);
+  this.requireRegular(selection.arrival);
   return this.store.saveQuote(newQuote(selection,a.baseCents,this.clock()));
  }
  async writable(){
@@ -33,6 +39,7 @@ export class BookingService {
   const b=await this.store.get(claim.id);
   try{
    requireThat(this.clock()<new Date(SCOPE.arrival+'T00:00:00+01:00'),'test_period_passed',409);
+   this.requireRegular(b.quote.selection.arrival);
    requireThat(b.quote.price.ruleVersion===RULE_VERSION,'price_changed',409);
    const a=await this.provider.availability();requireThat(a?.status==='available','not_available',409);
    const recomputed=priceSnapshot(b.quote.selection,a.baseCents,this.clock());
@@ -48,6 +55,10 @@ export class BookingService {
   }
   // Commit this before the network call. A restart NEVER re-sends this operation.
   if(!await this.store.transition(b.id,['checking'],'submitting',null,null,{attempt:true}))return this.public(await this.store.get(b.id));
+  if(arrivalStatus(b.quote.selection.arrival,this.clock())!=='regular'){
+   await this.store.transition(b.id,['submitting'],'rejected','personal_request_required',null,{release:true,cancelDispatch:true});
+   return this.public(await this.store.get(b.id));
+  }
   let id;
   try{id=await this.provider.create(b);}
   catch{

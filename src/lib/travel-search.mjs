@@ -1,10 +1,8 @@
 // Public travel data only. No guest identities, cookies or persistent storage.
 import { searchApartments } from '../data/apartment-search.mjs';
 export const travelKeys = ['arrival', 'departure', 'guests'];
-export function todayISO() {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year:'numeric', month:'2-digit', day:'2-digit' }).formatToParts(new Date());
-  return ['year','month','day'].map(k => parts.find(p => p.type === k).value).join('-');
-}
+import {bookingWindow} from './booking-window.mjs';
+export function todayISO() { return bookingWindow().today; }
 export function validDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
   const date = new Date(`${value}T12:00:00Z`);

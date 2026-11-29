@@ -62,7 +62,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-open]').forEach(button => bu
   if (!dialog) return;
   previousFocus = button; dialog.showModal(); document.body.style.overflow = 'hidden';
 }));
-document.querySelectorAll<HTMLDialogElement>('dialog').forEach(dialog => {
+document.querySelectorAll<HTMLDialogElement>('dialog:not(.inquiry)').forEach(dialog => {
   dialog.querySelector('.dialog-close')?.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) { const r = dialog.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close(); } });
   dialog.addEventListener('close', () => { document.body.style.overflow = ''; previousFocus?.focus({ preventScroll: true }); });

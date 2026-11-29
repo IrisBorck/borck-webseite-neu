@@ -146,3 +146,22 @@ test('live adapter refuses missing channel configuration before creating; read r
  const configured=new SmoobuProvider({SMOOBU_WEBSITE_CHANNEL_ID:'700070'});
  assert.equal(configured.reservationChannelId,700070);
 });
+
+test('cutoff during provider read and between quote and dispatch',async t=>{
+ const f=await fixture(t);
+ let time=new Date('2026-11-08T15:00:00.000Z');
+ f.service.clock=()=>time;
+ const available=f.provider.availability.bind(f.provider);
+ f.provider.availability=async()=>{const a=await available();time=new Date('2026-11-08T15:00:00.001Z');return a;};
+ await assert.rejects(()=>f.service.offer(selection()),/personal_request_required/);
+ f.provider.availability=available;time=new Date('2026-11-08T15:00:00.000Z');
+ const input=await submission(f);
+ const transition=f.store.transition.bind(f.store);
+ f.store.transition=async(...args)=>{
+   const result=await transition(...args);
+   if(args[2]==='submitting')time=new Date('2026-11-08T15:00:00.001Z');
+   return result;
+ };
+ const result=await f.service.submit(input);
+ assert.equal(result.state,'rejected');assert.equal(result.reason,'personal_request_required');assert.equal(result.attempts,0);assert.equal(f.provider.calls,0);
+});

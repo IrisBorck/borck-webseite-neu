@@ -6,6 +6,10 @@ const compactEuro = cents => (cents / 100).toLocaleString('de-DE') + ' €';
 const lagoon = distances.find(d=>d.id==='lagune');
 export default [
   {
+    '@type':'Question',name:'Kann ich auch kurzfristig eine Ferienwohnung buchen?',
+    acceptedAnswer:{'@type':'Answer',text:`Ja! Bei entsprechender Verfügbarkeit kannst du bis ${policy.cutoffHour} Uhr am Vortag deiner Anreise direkt online buchen. Möchtest du noch am selben Tag anreisen oder erst nach ${policy.cutoffHour} Uhr für den nächsten Tag buchen, melde dich gerne persönlich bei mir – <a href="tel:${house.telephone}">telefonisch</a>, <a href="${house.whatsapp}" target="_blank" rel="noopener noreferrer" aria-label="Per WhatsApp anfragen · Öffnet in einem neuen Tab">per WhatsApp</a> oder <a href="mailto:${house.email}">per E-Mail</a>. Vielleicht ist auch ganz spontan noch eine passende Ferienwohnung für dich frei.`}
+  },
+  {
     "@type": "Question",
     name: "Ist Direktbuchung möglich?",
     acceptedAnswer: {

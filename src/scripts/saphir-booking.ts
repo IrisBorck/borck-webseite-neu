@@ -1,3 +1,4 @@
+import {arrivalStatus} from '../lib/booking-window.mjs';
 import { todayISO, travelURL, validDate, smoobuApartmentURL } from '../lib/travel-search.mjs';
 import { saphirTravel, readSaphirJourney, saphirResult, compatibleTax, emptyExtras, selectedExtras, extrasCents } from '../lib/saphir-travel.mjs';
 import { partyKeys, searchTravelURL } from '../lib/search-party.mjs';
@@ -100,7 +101,7 @@ function applyForm() {
   acceptJourney(next);if(automatic && next)timer=setTimeout(()=>void checkPrice(),300);return true;
 }
 async function checkPrice() {
-  if(!travel || request || quote)return;
+  if(!travel || request || quote || arrivalStatus(travel.arrival)!=='regular')return;
   clearTimeout(timer);
   const selected=travel,run=++generation;
   request?.abort();const controller=new AbortController();request=controller;
@@ -131,6 +132,11 @@ async function checkPrice() {
     empty.textContent='Bitte versuche es erneut oder frag Iris.';action.textContent='Erneut prüfen';
   } finally {clearTimeout(timeout);if(run===generation){action.disabled=false;submit.disabled=false;request=null;}}
 }
+document.addEventListener('booking-window-closed',()=>{
+  clearTimeout(timer);generation++;request?.abort();request=null;quote=null;checked=false;renderPrice();
+  action.disabled=false;submit.disabled=false;action.textContent='Persönlich anfragen';
+  showState('Auf Anfrage','Für diese Anreise bitte persönlich melden.');
+});
 function editTravel(){editor.open=true;document.getElementById('saphir-price-entry')!.scrollIntoView({block:'start'});arrival.focus({preventScroll:true});}
 bar.querySelector('[data-edit-travel]')!.addEventListener('click',editTravel);
 form.addEventListener('input',()=>{validate();if(!document.querySelector<HTMLIFrameElement>('[data-booking-frame]')!.hasAttribute('src'))applyForm();});

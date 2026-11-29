@@ -1,3 +1,4 @@
+import {arrivalStatus} from '../lib/booking-window.mjs';
 import { partyKeys, readParty, readSearchTravel, searchTravelURL, partySummary } from '../lib/search-party.mjs';
 import { readTravel, todayISO, travelURL } from '../lib/travel-search.mjs';
 import { accommodationQuote, minimumStayMessage, stayNights } from '../lib/apartment-quotes.mjs';
@@ -24,7 +25,22 @@ function cardState(card:HTMLElement,message:string) {
   for(const selector of ['[data-card-price]','[data-card-fee]','[data-card-tax]','[data-card-contact]']) card.querySelector<HTMLElement>(selector)!.hidden=true;
   card.classList.remove('capacity-mismatch','is-unavailable');
 }
-function updateLinks(travel:Travel|null) {links.forEach(link=>link.href=searchTravelURL(link.href,travel,location.origin).href);}
+const originalTargets=new Map(links.map(link=>[link,link.href]));
+function updateLinks(travel:Travel|null) {
+  const restricted=['request','past'].includes(arrivalStatus(arrival.value));
+  links.forEach(link=>{
+    const url=searchTravelURL(originalTargets.get(link)!,travel,location.origin);
+    if(restricted && link.hasAttribute('data-travel-link')){
+      link.href='#directory-search';link.querySelector('[data-directory-label]')!.textContent='Persönlich anfragen';
+    }else{
+      link.href=url.href;
+      if(link.hasAttribute('data-travel-link')){
+        const name=link.closest('article')!.querySelector('h3')!.textContent;
+        link.querySelector('[data-directory-label]')!.textContent='Apartment '+name+' ansehen';
+      }
+    }
+  });
+}
 function invalidate() {
   clearTimeout(timer); generation++; controller?.abort(); controller=null;
   results.removeAttribute('aria-busy');
@@ -78,6 +94,10 @@ async function search() {
   arrival.min=todayISO();
   if(!form.checkValidity()) return;
   const travel=currentTravel(); if(!travel) return;
+  if(arrivalStatus(travel.arrival)!=='regular'){
+    status.textContent='Für diese Anreise bitte persönlich anfragen.';
+    cards.forEach(card=>cardState(card,'Auf Anfrage'));return;
+  }
   controller?.abort(); const request=new AbortController(); controller=request;
   const run=++generation;
   updateLinks(travel); history.replaceState(null,'',searchTravelURL(location.href,travel,location.origin));
@@ -124,6 +144,11 @@ function restoreSearch() {
   if(legacy) form.querySelector<HTMLElement>('[data-party-note]')!.textContent=`Übernommen: ${legacy.guests} Personen. Bitte ergänze die drei Altersgruppen; es wird keine Aufteilung angenommen.`;
   if(restored) void search();
 }
+document.addEventListener('booking-window-closed',()=>{
+  updateLinks(currentTravel());clearTimeout(timer);generation++;controller?.abort();controller=null;results.removeAttribute('aria-busy');
+  status.textContent='Für diese Anreise bitte persönlich anfragen.';
+  cards.forEach(card=>cardState(card,'Auf Anfrage'));
+});
 restoreSearch();
 window.addEventListener('pageshow',event=>{if(event.persisted) restoreSearch();else updateLinks(currentTravel());});
 window.addEventListener('pagehide',()=>{clearTimeout(timer);generation++;controller?.abort();controller=null;});
