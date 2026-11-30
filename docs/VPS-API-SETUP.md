@@ -1,5 +1,15 @@
 # VPS- und API-Setup – technischer Status
 
+## Abgeschlossene Serverwartung am 30.11.2026
+
+**Datensicherung.** Vor der Aktualisierung wurden die PostgreSQL-Datenbanken sowie die Serververzeichnisse `/etc` und `/opt` gesichert. Eine zusätzliche, mit AES-256 verschlüsselte Kopie liegt auf dem iMac. Die SHA-256-Prüfsummen von Original und Kopie stimmten überein. Die Entschlüsselung wurde erfolgreich geprüft. Eine vollständige Wiederherstellung wurde nicht getestet.
+
+**Systemstand.** 30 Softwarepakete wurden aktualisiert. Nach dem erfolgreichen kontrollierten Neustart lief der VPS weiterhin mit Ubuntu 24.04.5 LTS, Kernel `6.8.0-151-generic` und Node.js `22.23.5`.
+
+**Prüfungen nach dem Neustart.** Alle sechs relevanten Serverdienste waren aktiv. systemd meldete keine fehlgeschlagenen Dienste. Die nginx-Konfigurationsprüfung war erfolgreich. Das Kontaktformular und die lesende Smoobu-Verfügbarkeitsabfrage wurden erfolgreich live getestet.
+
+**Weitere Wartung.** Für den VPS ist eine monatliche Serverwartung vorgesehen. Automatische Sicherheitsupdates und die Automatisierung der Datensicherungen sind als getrennte Wartungsthemen vorgemerkt.
+
 ## Bestätigter Betriebsstand am 29.11.2026
 
 Die serverseitige 16-Uhr-Buchungsfrist ist auf dem bestehenden IONOS-Buchungsdienst installiert. Vorprüfung und abschließende Dienstprüfung waren erfolgreich. Sieben Programmdateien wurden aktualisiert. Die lesende Smoobu-Anbindung wurde erfolgreich geprüft. Die Schreibsperre für echte Buchungen ist weiterhin aktiv.
@@ -18,8 +28,6 @@ Das Installationspaket sichert die betroffenen Dateien vor dem Ersetzen getrennt
 | Kontakt | `python3 -EsB install-contact.py rollback` | Stellt die vorherige nginx-Konfiguration wieder her und entfernt den neu eingerichteten Kontaktdienst einschließlich seiner lokalen Passwortdatei. |
 
 Bei zwischenzeitlich geänderten Zieldateien bricht der Rückbau vor dem Überschreiben ab. Bei Rücknahme der Formularfreischaltung muss auch die Pages-Buildvariable separat auf ihren vorherigen Stand gesetzt und die Testseite neu gebaut werden.
-
-**Offene Wartung:** Die ausstehende Ubuntu-Wartung einschließlich des erforderlichen Serverneustarts in einem eigenen Wartungsfenster durchführen. Anschließend die Erreichbarkeit der API und den Zustand beider Dienste einschließlich der Buchungs-Schreibsperre kontrollieren.
 
 ---
 

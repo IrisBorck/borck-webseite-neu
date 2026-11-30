@@ -6,7 +6,11 @@ Der eigenständige Kontaktdienst läuft auf dem IONOS-VPS. Der HTTPS-Endpunkt `h
 
 Der Versand über `smtp.ionos.de` (TLS, Port 465) war erfolgreich. Iris hat den tatsächlichen Empfang der Testnachricht im IONOS-Postfach, die Weiterleitung an Apple Mail und die korrekte Antwortadresse über Reply-To bestätigt.
 
-**Offen:** Die ausdrückliche Bestätigung der sichtbaren Erfolgsmeldung im Formular steht aus. Die Produktivdomain ist für den Formularversand noch nicht freigeschaltet.
+## Abnahme nach dem Serverneustart am 30.11.2026
+
+Die am Vortag noch offene Prüfung der sichtbaren Erfolgsmeldung ist abgeschlossen. Iris hat anhand von Screenshots sowohl die Erfolgsmeldung auf der GitHub-Pages-Testseite als auch den tatsächlichen E-Mail-Empfang bestätigt.
+
+Die Produktivdomain ist für den Formularversand noch nicht freigeschaltet.
 
 ## Verhalten des Formulars
 
