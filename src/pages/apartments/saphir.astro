@@ -33,6 +33,7 @@ const previewIndexes = [0, 1, 2, 3, 5, 13];
 <div class="preview-banner">Neue Website · Vorschau <span>— Saphir direkt buchen.</span></div>
 <Header availabilityHref="#saphir-price-entry" />
 <main id="inhalt" class="saphir-detail">
+<SaphirBookingBar endpoint={endpoint}>
 <section class="detail-top"><div class="container">
 <h1>Saphir</h1>
 <ul class="key-facts" aria-label="Die wichtigsten Eckdaten"><li><strong>60 m²</strong> Wohnfläche</li><li>bis <strong>4 Personen</strong></li><li><strong>Erdgeschoss</strong></li><li><strong>2 Schlafzimmer</strong></li><li><strong>Terrasse</strong> mit Gartenblick</li></ul>
@@ -53,7 +54,7 @@ const previewIndexes = [0, 1, 2, 3, 5, 13];
 
 </aside>
 </div></div></section>
-<SaphirBookingBar endpoint={endpoint} />
+</SaphirBookingBar>
 <section class="booking-flow" data-booking-flow hidden aria-label="Dein Aufenthalt in Saphir">
 <div class="container flow-inner">
 <div class="flow-card"><SaphirExtras /></div>

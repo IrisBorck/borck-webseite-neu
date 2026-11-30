@@ -35,10 +35,18 @@ let accepted = new Map<string,string>();
 const date = (value:string) => new Date(`${value}T12:00:00Z`).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
 const emitTravel = () => document.dispatchEvent(new CustomEvent('saphir-travel-change',{detail:travel}));
 const readForm = () => readSaphirJourney(new URLSearchParams(Object.fromEntries(['arrival','departure',...partyKeys].map(k=>[k,field(k).value]))));
+let boxVisible=false;
+function updateBar(){
+  bar.toggleAttribute('data-box-visible',boxVisible && !quote && !bar.contains(document.activeElement));
+}
+bar.addEventListener('focusout',()=>queueMicrotask(updateBar));
 function showState(title:string,description:string) {
-  price.textContent=title; status.textContent=description; primary.textContent=`${title} · ${description}`;
+  price.textContent=title; status.textContent=description; primary.querySelector('[data-result-title]')!.textContent=title;
+  primary.querySelector('[data-result-description]')!.textContent=(quote?'':' · ')+description;
+  primary.toggleAttribute('data-available',Boolean(quote));
 }
 function renderPrice() {
+  updateBar();
   breakdown.hidden = !quote; empty.hidden = Boolean(quote);
   flow.hidden = !quote;
   if (!quote) { document.querySelector<HTMLDetailsElement>('[data-booking]')!.open = false; return; }
@@ -119,7 +127,7 @@ async function checkPrice() {
     checked=true;
     if(item.status==='available') {
       quote=item.quote;
-      showState(euro(quote.totalCents),`Verfügbar · ${quote.nights} Nächte · Unterkunft${quote.shortStayCents ? ` inkl. ${euro(quote.shortStayCents)} Zuschlag` : ''} · zzgl. Extras / Kurabgabe`);
+      showState(`Unterkunftspreis ${euro(quote.totalCents)}`,`Verfügbar · ${quote.nights} Nächte · Unterkunft${quote.shortStayCents ? ` inkl. ${euro(quote.shortStayCents)} Zuschlag` : ''} · zzgl. Extras / Kurabgabe`);
       automatic=true;submit.hidden=true;editor.open=false;action.textContent='Zur Buchung';
     } else {
       showState(item.status==='minimum_stay'?minimumStayMessage(item.minimumNights,selected):item.status==='unavailable'?'Zeitraum nicht verfügbar':item.status==='restriction'?'Nicht direkt buchbar':'Preis derzeit nicht abrufbar',item.status==='minimum_stay'?'Frag Iris, ob eine kürzere Buchung möglich ist.':'Prüfe einen anderen Zeitraum.');
@@ -153,15 +161,27 @@ document.addEventListener('saphir-journey-request',emitTravel);
 // Shared anchor and keyboard-focus clearance; no additional journey selector.
 document.documentElement.classList.add('saphir-page');
 const header=document.querySelector<HTMLElement>('.site-header')!;
+const box=document.querySelector<HTMLElement>('.travel-box')!;
+let observer:IntersectionObserver|undefined;
+let observedHeaderHeight=-1;
 const measure=()=>{
   const h=Math.ceil(header.getBoundingClientRect().height),b=getComputedStyle(bar).position==='sticky'?bar.getBoundingClientRect().height:0;
+  if('IntersectionObserver' in window && observedHeaderHeight!==h){
+    observedHeaderHeight=h;
+    observer?.disconnect();
+    observer=new IntersectionObserver(([entry])=>{
+      boxVisible=entry.isIntersecting;
+      updateBar();
+    },{rootMargin:`-${h}px 0px 0px 0px`});
+    observer.observe(box);
+  }
   document.documentElement.style.setProperty('--saphir-header-height',`${h}px`);
   document.documentElement.style.setProperty('--saphir-scroll-offset',`${Math.ceil(h+b+18)}px`);
 };
 new ResizeObserver(measure).observe(header);new ResizeObserver(measure).observe(bar);window.addEventListener('resize',measure);measure();
 document.addEventListener('focusin',event=>{
   const element=event.target as HTMLElement;if(element.closest('dialog,.site-header,[data-saphir-booking]'))return;
-  const limit=header.getBoundingClientRect().bottom+(getComputedStyle(bar).position==='sticky'?bar.getBoundingClientRect().height:0);
+  const limit=header.getBoundingClientRect().bottom+(getComputedStyle(bar).visibility==='visible' && getComputedStyle(bar).position==='sticky'?bar.getBoundingClientRect().height:0);
   const rect=element.getBoundingClientRect();if(rect.top<limit && rect.bottom>0)element.scrollIntoView({block:'center'});
 });
 function restore(){
