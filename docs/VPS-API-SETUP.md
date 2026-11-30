@@ -1,6 +1,29 @@
 # VPS- und API-Setup – technischer Status
 
-Stand: 28.09.2026
+## Bestätigter Betriebsstand am 29.11.2026
+
+Die serverseitige 16-Uhr-Buchungsfrist ist auf dem bestehenden IONOS-Buchungsdienst installiert. Vorprüfung und abschließende Dienstprüfung waren erfolgreich. Sieben Programmdateien wurden aktualisiert. Die lesende Smoobu-Anbindung wurde erfolgreich geprüft. Die Schreibsperre für echte Buchungen ist weiterhin aktiv.
+
+Der Buchungsdienst prüft die Frist bei der Angebotserstellung und unmittelbar vor der Übergabe einer verbindlichen Buchung. Maßgeblich ist Berliner Ortszeit. Bei Anreise heute ist eine persönliche Anfrage erforderlich. Für morgen ist die Online-Buchung bis einschließlich 16:00:00 Uhr möglich, danach nur die persönliche Anfrage. Für spätere Anreisen gelten die regulären Bedingungen. Verfügbarkeit und übrige Buchungsbedingungen gelten in allen Fällen.
+
+Kontakt- und Buchungsdienst laufen unabhängig auf demselben VPS. Der Kontaktdienst hat eine eigene Dienstidentität und SMTP-Konfiguration und benötigt weder Smoobu-Zugang noch Buchungsdatenbank. Die Abnahme des Mailversands ist im [Betriebsstand des Kontaktformulars](KONTAKTFORMULAR.md) dokumentiert.
+
+### Sicherung und Rückkehr zum vorherigen Stand
+
+Das Installationspaket sichert die betroffenen Dateien vor dem Ersetzen getrennt je Dienst. Die jeweilige Sicherung mit Manifest liegt unter `/var/backups/aquamarin-booking/` bzw. `/var/backups/aquamarin-contact/`. Für einen freigegebenen Rückbau auf dem VPS aus der geschützten Kopie des verwendeten Installationspakets nur den Befehl des betroffenen Dienstes ausführen:
+
+| Dienst | Befehl | Wirkung |
+|---|---|---|
+| Buchung | `python3 -EsB install-booking.py rollback` | Stellt die gesicherten Programmdateien wieder her und startet den Pilotdienst mit aktiver Schreibsperre. |
+| Kontakt | `python3 -EsB install-contact.py rollback` | Stellt die vorherige nginx-Konfiguration wieder her und entfernt den neu eingerichteten Kontaktdienst einschließlich seiner lokalen Passwortdatei. |
+
+Bei zwischenzeitlich geänderten Zieldateien bricht der Rückbau vor dem Überschreiben ab. Bei Rücknahme der Formularfreischaltung muss auch die Pages-Buildvariable separat auf ihren vorherigen Stand gesetzt und die Testseite neu gebaut werden.
+
+**Offene Wartung:** Die ausstehende Ubuntu-Wartung einschließlich des erforderlichen Serverneustarts in einem eigenen Wartungsfenster durchführen. Anschließend die Erreichbarkeit der API und den Zustand beider Dienste einschließlich der Buchungs-Schreibsperre kontrollieren.
+
+---
+
+**Historischer Stand vom 28.09.2026.** Die folgenden Abschnitte halten den damaligen Ausbauplan fest. HTTPS-API, lesender Smoobu-Betrieb und die oben dokumentierten Installationen sind inzwischen umgesetzt.
 
 ## Zweck
 

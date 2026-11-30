@@ -1,5 +1,7 @@
 # Kurzfristige Buchungsanfragen · lokale Abnahme vom 29.11.2026
 
+**Nachtrag zum Serverbetrieb, 29.11.2026:** Die lokal abgenommene Fristregel ist auf dem IONOS-Buchungsdienst installiert. Die Schreibsperre für echte Buchungen bleibt aktiv. Die folgenden Abschnitte dokumentieren die ursprüngliche lokale Abnahme. Dienstprüfung, Sicherung und Rückweg stehen im [VPS-Betriebsstand](VPS-API-SETUP.md).
+
 ## Regel und Wartung
 
 Die Berliner Ortszeit gilt unabhängig von der Zeitzone des Gasts. Der Grenzzeitpunkt am Vortag ist einschließlich der vollen Stunde zulässig (derzeit 16:00:00,000). Ab der nächsten Millisekunde ist eine persönliche Anfrage erforderlich. Bei Anreise heute gilt das den ganzen Tag. „Regulär“ bezeichnet ausschließlich die bestandene Fristprüfung. Die Anbieterprüfung, Mindestaufenthalt, Belegung und Preis bleiben eigenständige Voraussetzungen.
