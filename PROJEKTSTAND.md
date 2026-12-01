@@ -1,0 +1,59 @@
+# Projektstand – Haus Aquamarin
+
+Stand: 01.12.2026. Erste konsolidierte Übergabe. Siehe [Projekthandbuch](PROJEKTHANDBUCH.md), [Entscheidungen](ENTSCHEIDUNGEN.md), [AGENTS.md](AGENTS.md).
+
+## Aktueller Bezugspunkt
+
+- Arbeitsbranch: `work/apartments-direkt`.
+- Letzter funktionaler Änderungscommit: [8fd5907](https://github.com/IrisBorck/borck-webseite-neu/commit/8fd5907db7224b72cf834f5ac07cd9a3467b4302), Änderungspaket 5.6.
+- Dokumentationscommit 2df493b: abgestimmtes 404-Konzept; keine Implementierung.
+- Hauptbranch zuletzt geprüft am 01.12.2026: 4c67121, unverändert.
+- Aktuellen Branchkopf bei jedem neuen Auftrag lesen. Diese Dokumentation ist kein Nachweis des aktuellen Deployments.
+- Letzte belegte Pages-Veröffentlichung: Workflow #37, Commit 210dc24 (5.5), anhand Nutzer-Screenshot bestätigt. Für 5.6 liegt hier noch kein verifizierter Veröffentlichungsnachweis vor. Pages-Vorschau: https://irisborck.github.io/borck-webseite-neu/apartments/saphir/ . Keine Produktionsfreigabe.
+
+## Abgeschlossene Entwicklungsarbeiten
+
+| Paket | Commit | Inhalt |
+|---|---|---|
+| 1 | ef047e2 | Startseiten-/Inhaltsanpassungen, zentrale Tarifregeln |
+| 2 | c1ae368 | Übersicht, sieben crawlbare Detailseiten (sechs zunächst Kurzseiten), Kontakt, Reiseführer-Vorschau, Entfernungen |
+| 3 | e881d5c | Startseiten-H1, Karten/Orientierung und weitere Gestaltungsanpassungen |
+| 4 | 3732bd2 | Kurzfristige Anfrage und Fristregel |
+| 5.1 | b1b8cf0 | Saphir-Galerie |
+| 5.2 | 4d58b97 | Saphir-Belegungskalender |
+| 5.3 | b356cb5 | Preis-/Verfügbarkeitsbox, Sticky-Bar |
+| 5.4 | ac752de | Ausstattung, H2/H3, zentrale Ausstattungsdaten und JSON-LD |
+| 5.5 | 210dc24 | Doppelten Kurabgabe-Hinweis entfernt, Quellhinweis ohne externen Link, EDEKA-Entfernungen und Ausrichtung |
+| 5.6 | 8fd5907 | Abschließende Feinjustierung: Seitenanfang, Plus-Lupe, Preisfelder, ARIA-Preisbezüge, kompakte Kinderzeilen und Überschriftenfarbe |
+
+Work-Bericht 5.6: Build, Apartment-Prüfungen, 40 Kurabgabenprüfungen, 21 Buchungstests erfolgreich; lokale Chromium-Prüfung 1440/390 px, Tastatur/Fokus, Sticky-Bar, Preise, Sonderfälle, keine JavaScript-Fehler/Überläufe; Preisabfragen simuliert. Unabhängiger GitHub-Diff-Abgleich bestätigte sieben geänderte Dateien, den Commit und unveränderten main; Tests nicht unabhängig erneut ausgeführt. Abschließende Sichtkontrolle der veröffentlichten Version auf tatsächlichen Endgeräten noch bestätigen.
+
+## Funktionsstand
+
+- Startseite/Übersicht: Live-Verfügbarkeitsprüfung über bestehenden lesenden Dienst; reguläre Kapazität und getrennte Altersgruppen. Sechs Apartmentseiten sind noch keine vollständig abgenommenen Detailseiten.
+- Saphir: echte Fotos/Galerie, korrekt zugeordneter Smoobu-Kalender, eigene Reisegruppen-/Preisberechnung, Zusatzleistungen, individueller Kurabgabenrechner, Kostenübersicht und Sticky-Bar. Ausstattung semantisch als H2/H3 mit Listen, öffentlich sichtbare Angaben und JSON-LD aus gemeinsamer Quelle. Die eingebettete Smoobu-Maske ist noch der letzte verbindliche Buchungsschritt, Extras werden nicht übernommen. Keine fertige durchgängige eigene Direktbuchung behaupten.
+- Eigene Buchungsstrecke: geschützter Pilot mit PostgreSQL, serverseitigem Angebot, Gastformular, Wiederholungsschutz, Smoobu-Anlage und Rückprüfung vorhanden. Eine kontrollierte echte Reservierung im Oktober dokumentiert; Quellen-ID-Abweichung erkannt und korrigiert. Aktuellen Prüf-/Bereinigungsstatus und Serverversion vor Erweiterung gesondert abgleichen. Schreibzugang laut letztem dokumentiertem Stand deaktiviert; Pilot weiterhin eingeschränkt, nicht öffentlich verlinkt. Historische Live-Ergebnisse siehe [Pilotdokumentation](docs/SAPHIR-EIGENE-BUCHUNG-2026-10-02.md). Keine neue echte Reservierung ohne Freigabe.
+- Kontaktformular: eigenständiger IONOS-Dienst, Testseitenversand, Erfolgsmeldung, tatsächlicher E-Mail-Empfang/Weiterleitung und Reply-To am 29./30.11. bestätigt. Produktivdomain noch nicht freigegeben. Siehe [KONTAKTFORMULAR](docs/KONTAKTFORMULAR.md).
+- VPS: dokumentierte Wartung und Sicherung vom 30.11.2026, Datenbank- und Konfigurationssicherung; verschlüsselte Kopie und Prüfsumme geprüft. Vollständige Wiederherstellung dieser Sicherung nicht getestet. Betriebsstand vor Änderungen erneut prüfen. Siehe [VPS-API-SETUP](docs/VPS-API-SETUP.md).
+- Keine integrierte sevdesk-Rechnungserstellung, Stripe-Zahlungsstrecke, vollständige Gästekartei, eigene Statistik oder KI-Buchungsschnittstelle. Bestehende externe Zahlungs-/Nachrichtenfunktionen in Smoobu sind davon zu unterscheiden.
+- 404: Konzept gesichert, Originalbild noch nicht im Repository, Implementierung offen. [Dokumentation](docs/404-FEHLERSEITE.md).
+
+## Nächste Schritte – in Abstimmung, noch keine Umsetzungsfreigabe
+
+1. Sichtabnahme von 5.6 abschließen: bei bestätigtem Testdeployment nur betroffene Bereiche auf Mac und iPhone überprüfen. Saphir als gestalterische Referenz freigeben.
+2. Technische Bestandsaufnahme (lesend): aktuellen Pilot, gemeinsame Preisregeln, Datenmodell, Smoobu-Anbindung, Schutzmaßnahmen, Fehlerfälle, Gastdaten, vorhandene Nachrichten/Zahlungsarten und Produktionsgrenzen prüfen. Keine doppelte Entwicklung.
+3. Durchgängige technische Konzeption für Saphir verbindlich abstimmen; einzelne begrenzte Work-Aufträge mit klaren Tests. Bestehenden eigenen Checkout auf reguläre Zeiträume/Reisegruppen erweitern, Angebote und Zusatzleistungen sicher übernehmen, Kurabgaben-Sonderfälle und Datenschutz klären, Gastformular ohne redundante Eingaben integrieren. Smoobu-Frame erst nach sicherem Ersatz entfernen.
+4. Schnittstellen für Gästewiedererkennung und Kommunikation, sevdesk, Zahlungen und Statistik im Daten-/Ereignismodell berücksichtigen; getrennte Module erst bei Bedarf umsetzen. Rechnungen ausschließlich aus bestätigten Buchungen erzeugen; keine Doppelrechnungen, Steuerpositionen/Zahlungsplan und Storno-/Korrekturen prüfen. Stripe-Zahlungsstatus, Buchungsstatus und Rückabwicklung konsistent planen. Kosten und konkrete Tarifbedingungen privat prüfen, Testphase erst bei Bereitschaft starten.
+5. Nachrichtenvorlagen/Formulare nach Buchungskanal abstimmen; bestehende Check-in-/Portalprozesse nicht unkontrolliert verändern. Buchungsablauftexte aktualisieren, doppelte Zusatzleistungs-Hinweise entfernen, „Unterkunftspreis“ einheitlich verwenden, Gesamtpreis klar hervorheben, sobald der tatsächliche Ablauf passt.
+6. Machbarkeit Tagespreiskalender rein lesend prüfen, bestehende Belegungszuordnung erhalten. Eigene Statistik mit Datenschutzkonzept, Messpunkten ab Veröffentlichung, geschützt zugänglichen aggregierten Berichten. Private historische Vergleichsdaten getrennt halten.
+7. Consent-/Datenschutzprüfung, rechtliche Texte und Buchungsbedingungen, sichere Konfiguration, Endgeräte-/Barrierefreiheitstests und kontrollierte End-to-End-Abnahme einschließlich unklarer Buchungen/Fehlerfälle. 404-Seite inkl. Originalbild umsetzen. KI-Schnittstelle gemäß SEO-Roadmap konkretisieren, nicht als zweite Buchungsmaschine.
+8. Nach fachlich und technisch abgenommener Referenz gemeinsame Komponenten für sieben Apartments zentralisieren; restliche Detailseiten mit individuellen Daten/Fotos/Ausstattung und korrekten Zuordnungen fertigstellen. Priorisierung der Erweiterungen und öffentliche Freigabe ausdrücklich abstimmen.
+9. Produktionsprofil, URL-Migration, Search Console, Canonicals/Sitemap, endgültige Freigabe und Rückweg vor Umschaltung. Keine automatische Veröffentlichung.
+
+## Weitere Vorhaben
+
+Langzeitaufenthalte und Konditionen, Reiseführer/Ortsdatenbank, Gutscheine, Bildverwaltung, Satzungsüberwachung und Betriebswartungs-/Sicherungsautomatisierung bleiben auf der Planungsliste. Wirtschaftliche Rentabilitätsanalyse ist ein separates privates Thema. Keine vertraulichen Zahlen im Repository.
+
+## Fortschreibung
+
+Nach jedem freigegebenen Änderungspaket Datum, Commit, Umfang, tatsächliche Tests, Deploymentstand, offene Abnahmen und nächste Schritte aktualisieren. Referenzen auf Fachberichte pflegen. Neue Entscheidungen in ENTSCHEIDUNGEN.md, dauerhafte Standards im PROJEKTHANDBUCH.md, verbindliche Arbeitsgrenzen in AGENTS.md. Keine automatisch erteilte Freigabe aus einem Statusbericht ableiten.
