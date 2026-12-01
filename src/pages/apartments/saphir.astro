@@ -33,16 +33,17 @@ const previewIndexes = [0, 1, 2, 3, 5, 13];
 <div class="preview-banner">Neue Website · Vorschau <span>— Saphir direkt buchen.</span></div>
 <Header availabilityHref="#saphir-price-entry" />
 <main id="inhalt" class="saphir-detail">
-<SaphirBookingBar endpoint={endpoint}>
-<section class="detail-top"><div class="container">
+<div class="container apartment-intro">
 <h1>Saphir</h1>
 <ul class="key-facts" aria-label="Die wichtigsten Eckdaten"><li><strong>60 m²</strong> Wohnfläche</li><li>bis <strong>4 Personen</strong></li><li><strong>Erdgeschoss</strong></li><li><strong>2 Schlafzimmer</strong></li><li><strong>Terrasse</strong> mit Gartenblick</li></ul>
-<div class="photos-calendar">
+</div>
+<SaphirBookingBar endpoint={endpoint}>
+<section class="detail-top"><div class="container photos-calendar">
 <section class="gallery" aria-label="Fotos von Saphir" aria-roledescription="Bildergalerie">
 <button class="gallery-main" type="button" aria-label="Aktuelles Foto vergrößern" aria-describedby="gallery-description" data-gallery-open><img id="gallery-photo" src={imgUrl(photos[0].file)} alt={photos[0].alt} width={photos[0].width} height={photos[0].height} fetchpriority="high" /><span>Foto vergrößern <Icon name="zoomIn" /></span></button>
 <div class="gallery-controls"><button class="gallery-prev" type="button" aria-label="Vorheriges Foto">←</button><p id="gallery-status" role="status" aria-live="polite" aria-atomic="true"><span data-photo-count>1 / {photos.length}</span><span id="gallery-description" class="sr-only" data-photo-description>{photos[0].alt}</span></p><button class="gallery-next" type="button" aria-label="Nächstes Foto">→</button></div>
 <div class="gallery-thumbnails" aria-label="Sechs ausgewählte Fotos">{previewIndexes.map(i => <button type="button" data-photo={i} aria-label={`Bild ${i+1} vergrößern: ${photos[i].alt}`} aria-pressed={i===0 ? 'true' : 'false'}><img src={imgUrl(photos[i].thumb || photos[i].file)} alt="" width="160" height="110" loading="lazy" /></button>)}</div>
-<button class="all-photos text-link" type="button" data-gallery-all>Alle {photos.length} Fotos ansehen <span aria-hidden="true">↗</span></button>
+<button class="all-photos text-link" type="button" data-gallery-all>Alle {photos.length} Fotos ansehen <Icon name="zoomIn" /></button>
 <div hidden data-gallery-data>{photos.map(p => <span data-photo-entry data-src={imgUrl(p.file)} data-alt={p.alt} data-width={p.width} data-height={p.height}></span>)}</div>
 <noscript><p>Alle Bilder in Originalgröße: {photos.map((p,i) => <a href={imgUrl(p.file)}>Bild {i+1} · {p.alt} </a>)}</p></noscript>
 </section>
@@ -53,7 +54,7 @@ const previewIndexes = [0, 1, 2, 3, 5, 13];
 
 
 </aside>
-</div></div></section>
+</div></section>
 </SaphirBookingBar>
 <section class="booking-flow" data-booking-flow hidden aria-label="Dein Aufenthalt in Saphir">
 <div class="container flow-inner">
@@ -89,7 +90,7 @@ const previewIndexes = [0, 1, 2, 3, 5, 13];
 @media(max-width:600px){.booking-flow{padding-block:20px 26px}.flow-inner{gap:18px}.flow-card{padding:20px 16px}}
 
 :global(html.saphir-page){scroll-padding-top:var(--saphir-scroll-offset,190px)}
-.detail-top{padding:32px 0 30px}.key-facts{display:flex;flex-wrap:wrap;gap:8px 22px;list-style:none;padding:0;margin:18px 0 26px;font-size:16px}.key-facts li{padding-left:12px;border-left:2px solid var(--green)}
+.apartment-intro{padding-block:clamp(14px,2vw,22px) 12px}.detail-top{padding:16px 0 30px}.key-facts{display:flex;flex-wrap:wrap;gap:8px 22px;list-style:none;padding:0;margin:14px 0 0;font-size:16px}.key-facts li{padding-left:12px;border-left:2px solid var(--green)}
 .photos-calendar{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:28px;align-items:start}.gallery,.calendar-panel{min-width:0}.gallery-main{display:block;position:relative;width:100%;padding:0;border-radius:14px;overflow:hidden;background:var(--aqua)}.gallery-main img{width:100%;aspect-ratio:1.65;object-fit:cover}.gallery-main>span :global(.icon){width:1.2em;height:1.2em}.gallery-main>span{position:absolute;bottom:12px;right:12px;border-radius:6px;padding:6px 10px;background:white;font-size:12px;font-weight:600}.gallery-controls{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:6px 0}.gallery-controls button{width:44px;height:44px;border:1px solid var(--line);border-radius:9px;font-size:21px;background:white}.gallery-controls button:hover{background:var(--aqua)}.gallery-controls p{font-size:13px}.gallery-thumbnails{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.gallery-thumbnails button{padding:2px;border:2px solid transparent;border-radius:7px;overflow:hidden;min-height:44px}.gallery-thumbnails button[aria-pressed=true]{border-color:var(--green)}.gallery-thumbnails img{width:100%;height:auto;aspect-ratio:1.35;object-fit:cover;border-radius:4px}.all-photos{margin-top:5px;min-height:44px;font-size:14px}
 .calendar-panel{padding:20px 16px;background:var(--aqua);border:1px solid var(--line);border-radius:14px}.calendar-panel .eyebrow{font-size:10px;margin-bottom:6px}.calendar-panel h2{font-size:25px;color:var(--navy);margin-bottom:8px}.calendar-panel>p{font-size:14px;line-height:1.45}.calendar-panel iframe{display:block;width:100%;border:0;background:white;border-radius:10px;margin-top:14px}.calendar-note{font-size:12px!important;margin:8px 0}.calendar-panel .text-link{font-size:14px;min-height:44px}
 .saphir-detail>.section{padding-block:48px}.equipment h2,.location h2{margin-bottom:24px}.equipment-grid{columns:3;column-gap:36px}.equipment-grid section{break-inside:avoid;padding:0 0 22px;margin:0 0 18px;border-bottom:1px solid var(--line)}.equipment-grid h3{font-size:18px;margin-bottom:10px}.equipment-grid ul{padding-left:18px;margin:0;font-size:16px;line-height:1.5}.equipment-grid li{padding:3px 0}.equipment-grid p{font-size:15px;line-height:1.5;margin-top:8px}.equipment-grid strong{font-weight:650}.optional{margin-top:20px;padding-top:22px;border-top:2px solid var(--green)}.optional h3{font-size:20px;margin-bottom:8px}.optional p{font-size:15px;max-width:none}.optional-prices{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;margin:16px 0 0}.optional-prices>div,.distances>div{display:flex;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line);padding:8px 0;font-size:16px}.optional-prices dt{min-width:0}.optional-prices dd,.distances dd{margin:0;white-space:nowrap}.optional-prices strong{font-weight:650}
@@ -97,7 +98,7 @@ const previewIndexes = [0, 1, 2, 3, 5, 13];
 .gallery-dialog :focus-visible{outline-color:white}.gallery-dialog{width:min(1100px,94vw);max-width:none;background:var(--navy);color:white;padding:0}.gallery-dialog>img{width:100%;height:min(68vh,760px);object-fit:contain;background:var(--navy)}.viewer-caption{padding:8px 22px 16px}.viewer-caption .gallery-controls{max-width:320px;margin:auto}.viewer-caption button{color:var(--navy)}.gallery-dialog .dialog-close{z-index:1;color:var(--navy)}.gallery-dialog .dialog-close:focus-visible{outline-color:var(--green)}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:1101px){.equipment-grid section:nth-child(3),.equipment-grid section:nth-child(5){break-before:column}}
 @media(max-width:1100px){.photos-calendar{grid-template-columns:1fr;gap:22px}.gallery{max-width:none}.gallery-main img{aspect-ratio:1.9}.calendar-panel{padding:20px}.equipment-grid{columns:2}.information-grid{gap:28px}.gallery-thumbnails img{aspect-ratio:1.8}}
-@media(max-width:760px){.information-grid,.location-grid{grid-template-columns:1fr;gap:28px}.detail-top{padding:26px 0 22px}.key-facts{gap:8px 16px;font-size:15px}.gallery-main img{aspect-ratio:1.45}.gallery-thumbnails{grid-template-columns:repeat(3,minmax(0,1fr))}.gallery-thumbnails img{aspect-ratio:1.8}.calendar-panel{padding:16px 10px}.equipment-grid{columns:1}.equipment-grid section{padding-bottom:18px;margin-bottom:18px}.optional-prices{grid-template-columns:1fr}.saphir-detail>.section{padding-block:34px}.gallery-dialog>img{height:58vh}.viewer-caption{padding:14px}.calendar-panel h2{font-size:23px}.location-address{margin-bottom:20px}}
+@media(max-width:760px){.information-grid,.location-grid{grid-template-columns:1fr;gap:28px}.detail-top{padding:12px 0 22px}.key-facts{gap:8px 16px;font-size:15px}.gallery-main img{aspect-ratio:1.45}.gallery-thumbnails{grid-template-columns:repeat(3,minmax(0,1fr))}.gallery-thumbnails img{aspect-ratio:1.8}.calendar-panel{padding:16px 10px}.equipment-grid{columns:1}.equipment-grid section{padding-bottom:18px;margin-bottom:18px}.optional-prices{grid-template-columns:1fr}.saphir-detail>.section{padding-block:34px}.gallery-dialog>img{height:58vh}.viewer-caption{padding:14px}.calendar-panel h2{font-size:23px}.location-address{margin-bottom:20px}}
 @media(prefers-reduced-motion:reduce){:global(html.saphir-page){scroll-behavior:auto}}
 </style>
 

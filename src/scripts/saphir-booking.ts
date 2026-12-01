@@ -42,6 +42,9 @@ function updateBar(){
 bar.addEventListener('focusout',()=>queueMicrotask(updateBar));
 function showState(title:string,description:string) {
   price.textContent=title; status.textContent=description; primary.querySelector('[data-result-title]')!.textContent=title;
+  const amount = primary.querySelector<HTMLElement>('[data-result-amount]')!;
+  amount.hidden = !quote;
+  amount.textContent = quote ? euro(quote.totalCents) : '';
   primary.querySelector('[data-result-description]')!.textContent=(quote?'':' · ')+description;
   primary.toggleAttribute('data-available',Boolean(quote));
 }
@@ -127,7 +130,7 @@ async function checkPrice() {
     checked=true;
     if(item.status==='available') {
       quote=item.quote;
-      showState(`Unterkunftspreis ${euro(quote.totalCents)}`,`Verfügbar · ${quote.nights} Nächte · Unterkunft${quote.shortStayCents ? ` inkl. ${euro(quote.shortStayCents)} Zuschlag` : ''} · zzgl. Extras / Kurabgabe`);
+      showState('Unterkunftspreis',`Verfügbar · ${quote.nights} Nächte · Unterkunft${quote.shortStayCents ? ` inkl. ${euro(quote.shortStayCents)} Zuschlag` : ''} · zzgl. Extras / Kurabgabe`);
       automatic=true;submit.hidden=true;editor.open=false;action.textContent='Zur Buchung';
     } else {
       showState(item.status==='minimum_stay'?minimumStayMessage(item.minimumNights,selected):item.status==='unavailable'?'Zeitraum nicht verfügbar':item.status==='restriction'?'Nicht direkt buchbar':'Preis derzeit nicht abrufbar',item.status==='minimum_stay'?'Frag Iris, ob eine kürzere Buchung möglich ist.':'Prüfe einen anderen Zeitraum.');

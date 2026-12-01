@@ -48,6 +48,15 @@ search();hiddenFlow();assert.equal(pending.length,1);
 assert.deepEqual([...pending[0].url.searchParams.keys()].sort(),['arrival','departure','guests']);
 assert.equal(pending[0].url.searchParams.get('guests'),'2');
 reply(pending[0],{status:'available',baseCents:42000,currency:'EUR'});await tick();
+assert.equal(text('[data-result-title]'),'Unterkunftspreis');
+assert.equal(text('[data-result-amount]'),'505,00 €');
+assert.match(text('[data-result-description]'),/^Verfügbar · 4 Nächte/);
+assert.match(text('[data-tax-result]'),/1 Kind bis 15 Jahre · befreit: 0,00 €/);
+for (const select of w.document.querySelectorAll('[data-extra]')) {
+  const id = select.getAttribute('aria-describedby');
+  assert.equal(w.document.querySelectorAll(`[id="${id}"]`).length,1);
+  assert.equal(w.document.getElementById(id),select.closest('label').querySelector('small'));
+}
 assert.match(text('[data-stay-price]'),/525,00/);assert.match(text('[data-price-sum]'),/525,00/);
 assert.equal($('[data-booking-flow]').hidden,false);
 assert.equal($('[data-tax-details]').open,false);
@@ -167,7 +176,8 @@ assert.match(f('[data-group-note]').textContent,/5 Personen insgesamt · 4 regul
 assert.equal(family.requests[0].url.searchParams.get('guests'),'4');
 assert.deepEqual([...family.requests[0].url.searchParams.keys()].sort(),['arrival','departure','guests']);
 assert.match(f('[data-tax-amount]').textContent,/40,00/);
-assert.equal(f('[data-tax-result]').querySelectorAll('h4').length,5,'All five travellers retained in local tax');
+assert.equal(f('[data-tax-result]').querySelectorAll('h4').length,3,'Two individual adults and one group of children');
+assert.match(f('[data-tax-result] h4:last-of-type').textContent,/3 Kinder bis 15 Jahre · befreit: 0,00/);
 reply(family.requests[0],{status:'available',baseCents:42000,currency:'EUR'});await tick();
 assert.equal(f('[data-booking-flow]').hidden,false);
 assert.match(f('[data-price-sum]').textContent,/545,00/);

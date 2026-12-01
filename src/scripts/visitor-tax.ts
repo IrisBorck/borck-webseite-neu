@@ -42,12 +42,17 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-tax-calculator]
     const date = (s: string) => new Date(`${s}T00:00:00Z`).toLocaleDateString('de-DE', { timeZone: 'UTC' });
     const title = element('h3', `Voraussichtliche Kurabgabe: ${euro(calculation.cents)}`); title.id = 'tax-result-title';
     result.append(title, element('p', `${date(calculation.arrival)} – ${date(calculation.departure)} · ${calculation.nights} Übernachtungen · ${calculation.days} Kurabgabe-Tage`));
-    for (const person of calculation.people) {
+    for (const person of calculation.people.slice(0, journey.adults16)) {
       result.append(element('h4', `${person.label}: ${euro(person.cents)}`));
       const list = document.createElement('ul');
       for (const line of person.lines) list.append(element('li', `${line.days} Kurabgabe-Tage ${line.season === 'high' ? 'Hauptsaison' : 'Nebensaison'} ${line.year} × ${euro(line.rate)} = ${euro(line.cents)}`));
       for (const cap of person.caps) list.append(element('li', `Begrenzung auf die Jahreskurabgabe ${cap.year} (${euro(cap.cap)}): ${euro(cap.cents)}`));
       if (list.children.length) result.append(list);
+    }
+    const children = calculation.people.slice(journey.adults16);
+    if (children.length) {
+      const cents = children.reduce((sum, child) => sum + child.cents, 0);
+      result.append(element('h4', `${children.length} ${children.length === 1 ? 'Kind' : 'Kinder'} bis 15 Jahre · befreit: ${euro(cents)}`));
     }
     result.append(element('p', `Gesamt: ${euro(calculation.cents)}`, 'total'), element('p', 'Berechnung für diesen Aufenthalt. Bereits gezahlte Kurabgaben im selben Kalenderjahr oder weitere besondere Befreiungen bitte mit Iris klären.'));
     result.hidden = false; details.hidden = false; amount.textContent = euro(calculation.cents);
