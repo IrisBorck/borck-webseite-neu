@@ -61,3 +61,11 @@ Nach jedem freigegebenen Änderungspaket Datum, Commit, Umfang, tatsächliche Te
 ### Paket 6.1 – Entwicklungsstand nach dem gesicherten Saphir-Meilenstein
 
 Machbarkeitsprüfung und Live-Abgleich abgeschlossen. Kalender-Endpunkt und Saphir-Komponente sind lokal mit synthetischen Testdaten geprüft. Die Entwicklung erfolgt ausschließlich im Arbeitsbranch. Die Serverinstallation, öffentliche Testveröffentlichung und gestalterische Abnahme stehen aus. [Technischer Bericht und Ansichten](docs/TAGESPREISKALENDER.md).
+
+## 02.12.2026 – Saphir-Tagespreiskalender, Paket 6.2
+
+Iris hat die Veröffentlichung von 6.1 auf der Testseite und die erste gestalterische Prüfung am iMac bestätigt. Paket 6.2 reduziert die sichtbaren Hinweise. Lade- und Erfolgsmeldungen sowie die Legende bleiben im Accessibility Tree. Der Link zur konkreten Preisprüfung wird bei Tastaturfokus sichtbar. Datenlücken, veraltete Daten und Abruffehler werden weiterhin sichtbar gemeldet.
+
+Die Wochentage behalten Navy auf Aqua mit seegrüner Unterlinie. Für die kleinen Buchstaben erreicht originales Seegrün auf Aqua 2,29:1, Navy auf Aqua 11,09:1. Als mögliche Variante für seegrüne Schrift käme ein Navy-Hintergrund infrage (4,84:1).
+
+Vollständiger Vorschau-Build, Apartment-/Kalendertests und Buchungstests erfolgreich. Lokale Chromium-Prüfung mit synthetischen Monatsdaten bei 1440, 390 und 320 Pixeln einschließlich 200 % Schrift, Kalenderbreite, Tastaturnavigation, Accessibility Tree, Datenlücken, Fehlerzuständen und Öffnen der Rückfallansicht. Die manuelle Safari-/VoiceOver-Abnahme und die separate Veröffentlichung von 6.2 durch Iris stehen aus.

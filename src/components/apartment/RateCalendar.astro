@@ -16,15 +16,15 @@ const fee = (bookingPolicy.shortStayCents / 100).toLocaleString('de-DE');
     <button type="button" data-next aria-label="Nächster Monat">›</button>
   </div>
   <noscript><p>Für aktuelle Tagespreise aktiviere bitte JavaScript.</p></noscript>
-  <p role="status" data-calendar-message></p>
+  <p role="status" class="sr" data-calendar-message></p>
   <table hidden><caption class="sr">Nächte und Grundpreise für Apartment {name}</caption>
     <thead><tr>{['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'].map(day =>
       <th scope="col"><span aria-hidden="true">{day.slice(0,2)}</span><span class="sr">{day}</span></th>)}</tr></thead>
     <tbody></tbody>
   </table>
-  <p class="legend" hidden data-key>× Nicht verfügbar · ? Angabe fehlt · diagonale Fläche: Belegungsgrenze</p>
+  <p class="sr">× Nicht verfügbar · ? Angabe fehlt · diagonale Fläche: Belegungsgrenze</p>
   <p>Preise pro Nacht für {baseGuests} Personen. Für weitere Personen können Aufpreise anfallen. Bei weniger als {minimum === 5 ? 'fünf' : minimum} Nächten einmalig {fee} € Kurzreisezuschlag.</p>
-  <p>Den konkreten Preis findest du unter <a href={priceLink}>„Preis &amp; Verfügbarkeit“</a>.</p>
+  <p class="price-link">Den konkreten Preis findest du unter <a href={priceLink}>„Preis &amp; Verfügbarkeit“</a>.</p>
   <details data-fallback><summary>Bisherigen Belegungskalender öffnen</summary>
     <iframe id="saphir-calendar" data-src={fallback} title={'Belegungskalender für '+name} sandbox="allow-scripts" referrerpolicy="no-referrer" height="100"></iframe>
     <p id="calendar-status" role="status">Der bisherige Kalender wird geladen.</p>
@@ -43,7 +43,7 @@ tbody :global(td.day){vertical-align:top;text-align:center;background:#f9f9f9;bo
 tbody :global(td.unavailable){background:#e58b8b}tbody :global(td.start){background:linear-gradient(135deg,#f9f9f9 49%,#e58b8b 50%)}tbody :global(td.end){background:linear-gradient(135deg,#e58b8b 49%,#f9f9f9 50%)}
 tbody :global(td.past){background:transparent}tbody :global(td.past) :global(time){text-decoration:line-through}
 tbody :global(time){display:block;font-weight:700}tbody :global(small){display:block;font-size:.81rem}
-.sr,tbody :global(.sr){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.legend,[data-calendar-message]{font-size:.875rem;margin:6px 0}
+.sr,.price-link:not(:focus-within),tbody :global(.sr){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[data-calendar-message]:not(.sr){font-size:.875rem;margin:6px 0}
 iframe{width:100%;border:0}a{text-decoration:underline}
 </style>

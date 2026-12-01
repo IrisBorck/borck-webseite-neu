@@ -38,7 +38,8 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
     get('[data-month]').textContent = name;
     prev.setAttribute('aria-disabled',String(month === first));
     next.setAttribute('aria-disabled',String(month === shiftMonth(first,calendarMonths-1)));
-    table.hidden = get('[data-key]').hidden = true;
+    table.hidden = true;
+    message.classList.add('sr');
     message.textContent = name+' wird geladen …';
     const timeout = setTimeout(()=>controller.abort(),12000);
     try {
@@ -85,11 +86,13 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
       if(controller!==active)return;
       table.tBodies[0].replaceChildren(...Array.from(body.rows));
       table.caption!.textContent=name+' · Nächte und Grundpreise';
-      table.hidden=get('[data-key]').hidden=false;
+      table.hidden=false;
+      message.classList.toggle('sr', !incomplete);
       message.textContent=name+(incomplete?' · Einzelne Angaben fehlen.':' · Tagesdaten geladen.');
       timer=setTimeout(()=>void load(),Math.min(remaining,300_000));
     } catch (error) {
       if(controller!==active)return;
+      message.classList.remove('sr');
       message.textContent=(error instanceof Error && error.message==='calendar_stale'?'Kalenderdaten veraltet.':'Kalenderdaten momentan nicht verfügbar.')+' Bitte nutze den bisherigen Belegungskalender.';
     } finally {clearTimeout(timeout);}
   }
