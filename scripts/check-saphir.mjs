@@ -24,7 +24,7 @@ const local = fs.readFileSync('src/scripts/visitor-tax.ts','utf8') + fs.readFile
 assert.ok(!/\b(fetch|XMLHttpRequest|localStorage|sessionStorage|sendBeacon|postMessage)\s*[.(]/.test(local),'keine Übertragung/Speicherung aus dem Rechner');
 console.log('Saphir geprüft: 14 Bilder, sechs Vorschauen, Inhaltsabgleich, Buchungszuordnung, HTML, Anker, Assets, Datensparsamkeit.');
 
-assert.match(html,/Rot markierte Tage sind belegt/);
+assert.match(html,/Preise pro Nacht für 2 Personen/);
 assert.ok(!html.includes('Dein Reisezeitraum'));
 assert.ok(!html.includes('Freie Termine auf einen Blick'));
 assert.ok(!html.includes('saphir-travel-dialog'));

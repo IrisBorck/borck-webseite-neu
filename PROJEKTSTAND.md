@@ -57,3 +57,7 @@ Langzeitaufenthalte und Konditionen, Reiseführer/Ortsdatenbank, Gutscheine, Bil
 ## Fortschreibung
 
 Nach jedem freigegebenen Änderungspaket Datum, Commit, Umfang, tatsächliche Tests, Deploymentstand, offene Abnahmen und nächste Schritte aktualisieren. Referenzen auf Fachberichte pflegen. Neue Entscheidungen in ENTSCHEIDUNGEN.md, dauerhafte Standards im PROJEKTHANDBUCH.md, verbindliche Arbeitsgrenzen in AGENTS.md. Keine automatisch erteilte Freigabe aus einem Statusbericht ableiten.
+
+### Paket 6.1 – Entwicklungsstand nach dem gesicherten Saphir-Meilenstein
+
+Machbarkeitsprüfung und Live-Abgleich abgeschlossen. Kalender-Endpunkt und Saphir-Komponente sind lokal mit synthetischen Testdaten geprüft. Die Entwicklung erfolgt ausschließlich im Arbeitsbranch. Die Serverinstallation, öffentliche Testveröffentlichung und gestalterische Abnahme stehen aus. [Technischer Bericht und Ansichten](docs/TAGESPREISKALENDER.md).

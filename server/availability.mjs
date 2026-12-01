@@ -35,11 +35,11 @@ export function normalizeAvailability(raw, travel, priceUnit) {
     return {...item,status:'available',baseCents:cents,currency:'EUR'};
   });
 }
-export function signedHeaders(body,key,secret) {
+export function signedHeaders(body,key,secret,method='POST',url=new URL(upstream)) {
   const timestamp=new Date().toISOString();
   const nonce=randomUUID();
   const digest=createHash('sha256').update(body).digest('hex');
-  const canonical=['POST',new URL(upstream).pathname,'',timestamp,nonce,digest,key].join('\n');
+  const canonical=[method,url.pathname,url.search.slice(1),timestamp,nonce,digest,key].join('\n');
   return {'Content-Type':'application/json','X-API-Key':key,'X-Timestamp':timestamp,'X-Nonce':nonce,'X-Signature':createHmac('sha256',secret).update(canonical).digest('base64')};
 }
 export async function handleAvailability(request,env,fetchImpl=fetch) {

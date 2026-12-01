@@ -36,3 +36,5 @@ Status: **Entschieden** = fachlich vereinbart, keine pauschale Umsetzungsfreigab
 ## Entscheidungsänderungen und offene Abnahmen
 
 Neue Einträge mit Datum und Begründung ergänzen. Frühere Festlegungen bei Änderung als ersetzt kennzeichnen und Nachfolger nennen. Keine neue Implementierung oder Veröffentlichung allein aufgrund dieses Verzeichnisses. Details der vollständigen Buchungsstrecke einschließlich Steuerpositionen, Zahlungsfristen, Zahlungsarten, Ermäßigungen, Rechtsprüfung, Identitätsabgleich und Rechnungsstatus müssen vor technischen Aufträgen konkretisiert werden.
+
+**Fortschreibung E-017, 01.12.2026:** Nach lesendem Live-Abgleich wurde die Entwicklung für Saphir freigegeben. Der bestehende Lesedienst liefert Monatsdaten mit fünf Minuten Gültigkeit. Grundpreise beziehen sich bei Saphir auf zwei Personen. Weitere Apartments benötigen eigene Bestätigung. Das bisherige Widget bleibt als Rückfall verfügbar. Installation, Veröffentlichung und Datumsübernahme aus dem Kalender benötigen eigene Freigaben.

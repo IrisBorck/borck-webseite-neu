@@ -82,3 +82,7 @@ Vor öffentlichem Start Sicherheits-, Datenschutz-, Buchungs-, Barrierefreiheits
 - [VPS-API-SETUP](docs/VPS-API-SETUP.md): Betriebsstand und Sicherung.
 - [KONTAKTFORMULAR](docs/KONTAKTFORMULAR.md): getrennter Kontaktserver.
 - [404-FEHLERSEITE](docs/404-FEHLERSEITE.md): abgestimmter Gestaltungswunsch.
+
+### Tagespreiskalender
+
+Der Monatskalender zeigt für Saphir den Smoobu-Grundpreis je Nacht für zwei Personen. Belegungsgrenzen beziehen sich auf Nächte; eine Abreise kann am Beginn einer nicht verfügbaren Nacht möglich sein. Die konkrete Zeitraumprüfung entscheidet über Verfügbarkeit, Gästezuschläge und Mindestaufenthalt. Technischer Vertrag, Gestaltung, Teststand und Installationsgrenze stehen im [Kalenderbericht](docs/TAGESPREISKALENDER.md).

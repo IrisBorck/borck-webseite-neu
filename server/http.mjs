@@ -1,9 +1,12 @@
 import {createServer} from 'node:http';
+import {createCalendarReader} from './calendar.mjs';
 import {handleAvailability} from './availability.mjs';
 
 // One process, one upstream budget. No IP addresses or travel data are logged.
 // Multiple replicas require a shared upstream rate limiter before scaling.
 export function createAvailabilityServer(env, handler=handleAvailability) {
+  const calendar = createCalendarReader(env);
+  let calendarCount=0, calendarWindow=Date.now();
   let active=0, count=0, windowStart=Date.now();
   return createServer({requestTimeout:15000,headersTimeout:10000,maxHeaderSize:8192},async(req,res)=>{
     const finish=(status,body,extra={})=>{
@@ -13,10 +16,16 @@ export function createAvailabilityServer(env, handler=handleAvailability) {
     if(req.method!=='GET') return finish(405,{error:'method_not_allowed'},{Allow:'GET'});
     if(!req.url?.startsWith('/') || req.url.startsWith('//') || req.url.length>512) return finish(400,{error:'invalid_request'});
     const url=new URL(req.url,'http://localhost');
-    if(url.pathname!=='/availability') return finish(404,{error:'not_found'});
+    if(!['/calendar','/availability'].includes(url.pathname)) return finish(404,{error:'not_found'});
     const origin=req.headers.origin;
     if(origin && origin!=='https://irisborck.github.io') return finish(403,{error:'forbidden'});
     const cors=origin?{'Access-Control-Allow-Origin':origin,Vary:'Origin'}:{};
+    if(url.pathname==='/calendar') {
+      if(Date.now()-calendarWindow>=60000) {calendarCount=0;calendarWindow=Date.now();}
+      if(++calendarCount>30) return finish(429,{error:'busy'},{...cors,'Retry-After':'60'});
+      const [status,data]=await calendar(url.searchParams);
+      return finish(status,data,cors);
+    }
     if(Date.now()-windowStart>=60000) {count=0;windowStart=Date.now();}
     if(active>=4 || count>=30) return finish(429,{error:'busy'},{...cors,'Retry-After':'60'});
     count++; active++;

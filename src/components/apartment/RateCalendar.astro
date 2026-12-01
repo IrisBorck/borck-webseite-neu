@@ -1,0 +1,49 @@
+---
+import {calendarBases} from '../../data/calendar-bases.mjs';
+import {bookingPolicy} from '../../data/booking-policy.mjs';
+const { apartment, name, endpoint, fallback, priceLink } = Astro.props;
+const {baseGuests} = calendarBases.get(apartment)!;
+const minimum = bookingPolicy.shortStayBelowNights;
+const fee = (bookingPolicy.shortStayCents / 100).toLocaleString('de-DE');
+---
+<aside class="rate-calendar" data-rate-calendar data-apartment={apartment} data-guests={baseGuests}
+  data-endpoint={endpoint ? new URL('calendar', endpoint).href : ''} aria-labelledby="calendar-title">
+  <h2 id="calendar-title">Belegungskalender</h2>
+  <p>Hier findest du die aktuellen freien Reisezeiträume und Nachtpreise für das Apartment {name} im Haus Aquamarin in Büsum.</p>
+  <div data-month-controls hidden>
+    <button type="button" data-prev aria-label="Vorheriger Monat">‹</button>
+    <strong data-month></strong>
+    <button type="button" data-next aria-label="Nächster Monat">›</button>
+  </div>
+  <noscript><p>Für aktuelle Tagespreise aktiviere bitte JavaScript.</p></noscript>
+  <p role="status" data-calendar-message></p>
+  <table hidden><caption class="sr">Nächte und Grundpreise für Apartment {name}</caption>
+    <thead><tr>{['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'].map(day =>
+      <th scope="col"><span aria-hidden="true">{day.slice(0,2)}</span><span class="sr">{day}</span></th>)}</tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="legend" hidden data-key>× Nicht verfügbar · ? Angabe fehlt · diagonale Fläche: Belegungsgrenze</p>
+  <p>Preise pro Nacht für {baseGuests} Personen. Für weitere Personen können Aufpreise anfallen. Bei weniger als {minimum === 5 ? 'fünf' : minimum} Nächten einmalig {fee} € Kurzreisezuschlag.</p>
+  <p>Den konkreten Preis findest du unter <a href={priceLink}>„Preis &amp; Verfügbarkeit“</a>.</p>
+  <details data-fallback><summary>Bisherigen Belegungskalender öffnen</summary>
+    <iframe id="saphir-calendar" data-src={fallback} title={'Belegungskalender für '+name} sandbox="allow-scripts" referrerpolicy="no-referrer" height="100"></iframe>
+    <p id="calendar-status" role="status">Der bisherige Kalender wird geladen.</p>
+    <a href={fallback}>Belegungskalender separat öffnen</a>
+  </details>
+</aside>
+<script src="../../scripts/rate-calendar.ts"></script>
+<style>
+.rate-calendar{min-width:0;padding:clamp(10px,2vw,20px);background:#eef8f7;color:#1e375a;border:1px solid var(--line);border-radius:14px}
+h2{font-size:25px;color:inherit;margin-bottom:8px}p,summary,a{font-size:1rem;line-height:1.45}p+p,details{margin-top:8px}
+[data-month-controls]:not([hidden]){display:flex;align-items:center;justify-content:space-between;margin-top:12px;background:#1e375a;color:#43b5ae;border-radius:8px}
+[data-month]{font:700 1.15rem Manrope,sans-serif;text-align:center}button{min-width:44px;min-height:44px;color:white;font-size:1.5rem}button[aria-disabled=true]{opacity:.5}
+button:focus-visible{outline:2px solid white;outline-offset:-4px}summary{cursor:pointer;min-height:44px;padding-block:10px}
+table{width:100%;table-layout:fixed;border-spacing:2px;color:#1e375a}th{font-size:.875rem;padding-block:5px;border-bottom:2px solid #43b5ae}
+tbody :global(td.day){vertical-align:top;text-align:center;background:#f9f9f9;border-radius:4px;padding:4px 1px;line-height:1.25;overflow-wrap:anywhere}
+tbody :global(td.unavailable){background:#e58b8b}tbody :global(td.start){background:linear-gradient(135deg,#f9f9f9 49%,#e58b8b 50%)}tbody :global(td.end){background:linear-gradient(135deg,#e58b8b 49%,#f9f9f9 50%)}
+tbody :global(td.past){background:transparent}tbody :global(td.past) :global(time){text-decoration:line-through}
+tbody :global(time){display:block;font-weight:700}tbody :global(small){display:block;font-size:.81rem}
+.sr,tbody :global(.sr){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.legend,[data-calendar-message]{font-size:.875rem;margin:6px 0}
+iframe{width:100%;border:0}a{text-decoration:underline}
+</style>
