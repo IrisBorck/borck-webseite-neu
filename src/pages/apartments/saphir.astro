@@ -1,7 +1,7 @@
 ---
 import { distances, formatDistance } from '../../data/distances.mjs';
 import { house } from '../../data/house.mjs';
-import { wifi } from '../../data/amenities';
+import { saphirEquipment } from '../../data/saphir-equipment';
 import Layout from '../../layouts/ApartmentLayout.astro';
 import Header from '../../components/ApartmentHeader.astro';
 import Footer from '../../components/ApartmentFooter.astro';
@@ -64,12 +64,13 @@ const previewIndexes = [0, 1, 2, 3, 5, 13];
 </section>
 <section class="section sand equipment" aria-labelledby="equipment-title"><div class="container"><h2 id="equipment-title">Ausstattung</h2>
 <div class="equipment-grid">
-<section><h3>Wohn- &amp; Essbereich</h3><ul><li>Großzügiger <strong>Wohn- und Essbereich</strong> mit offener Küche</li></ul></section>
-<section><h3>Außenbereich &amp; Haus</h3><ul><li><strong>Terrasse mit Sitzgelegenheit</strong></li><li><strong>Gartenmöbel</strong> von April bis Oktober</li><li>Eigener kostenloser <strong>PKW-Stellplatz</strong> direkt am Haus</li><li><strong>Abschließbare Garage</strong> für Fahrräder und Fahrradträger</li><li><strong>Münzwaschmaschine und Münztrockner</strong> zur gemeinschaftlichen Nutzung in einem separaten Raum in der Garage</li></ul></section>
-<section><h3>Küche</h3><ul><li>Offene <strong>Einbauküche</strong> im Wohn- und Essbereich</li><li><strong>Induktionskochfeld</strong></li><li><strong>Backofen mit Mikrowellenfunktion</strong></li><li><strong>Geschirrspüler</strong></li><li><strong>Kühlschrank mit Gefrierfach</strong></li><li><strong>Kaffeemaschine, Wasserkocher und Toaster</strong></li></ul></section>
-<section><h3>Schlafen</h3><ul><li>Schlafzimmer mit <strong>Doppelbett (180 cm)</strong> und <strong>zwei Matratzen à 90 cm</strong></li><li>Zweites Schlafzimmer mit <strong>Etagenbett (2 Schlafplätze)</strong></li><li><strong>Kopfkissen und Bettdecken</strong> für alle Betten vorhanden</li></ul><p>Bezüge und Handtücher können optional hinzugebucht oder selbst mitgebracht werden.</p></section>
-<section><h3>Badezimmer</h3><ul><li>Kleines <strong>Duschbad</strong></li><li><strong>Haartrockner</strong> vorhanden</li></ul></section>
-<section><h3>Unterhaltung &amp; WLAN</h3><ul><li><strong>{wifi.title}</strong> – {wifi.description}</li><li><strong>Flachbild-TV mit SAT-Anschluss</strong></li><li><strong>Grundig Digitalradio (DAB+)</strong></li></ul></section>
+{saphirEquipment.map(({title, features}) => (
+  <section>
+    <h3>{title}</h3>
+    <ul>{features.map(({text}) => <li>{text.map((part, i) => i % 2 ? <strong>{part}</strong> : part)}</li>)}</ul>
+    {features.map(({note}) => note && <p>{note}</p>)}
+  </section>
+))}
 </div>
 </div></section>
 <section class="section" aria-label="Buchungsinformationen und Kurabgabe"><div class="container information-grid"><BookingInformation /><VisitorTaxInformation /></div></section>
@@ -94,6 +95,7 @@ const previewIndexes = [0, 1, 2, 3, 5, 13];
 .saphir-detail>.section{padding-block:48px}.equipment h2,.location h2{margin-bottom:24px}.equipment-grid{columns:3;column-gap:36px}.equipment-grid section{break-inside:avoid;padding:0 0 22px;margin:0 0 18px;border-bottom:1px solid var(--line)}.equipment-grid h3{font-size:18px;margin-bottom:10px}.equipment-grid ul{padding-left:18px;margin:0;font-size:16px;line-height:1.5}.equipment-grid li{padding:3px 0}.equipment-grid p{font-size:15px;line-height:1.5;margin-top:8px}.equipment-grid strong{font-weight:650}.optional{margin-top:20px;padding-top:22px;border-top:2px solid var(--green)}.optional h3{font-size:20px;margin-bottom:8px}.optional p{font-size:15px;max-width:none}.optional-prices{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;margin:16px 0 0}.optional-prices>div,.distances>div{display:flex;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line);padding:8px 0;font-size:16px}.optional-prices dt{min-width:0}.optional-prices dd,.distances dd{margin:0;white-space:nowrap}.optional-prices strong{font-weight:650}
 .information-grid{display:grid;grid-template-columns:1fr;gap:42px;align-items:start}.location-address{font-size:16px;margin-bottom:24px}.location-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:32px;align-items:start}.location-map{width:100%;height:auto;border-radius:14px}.distances{margin:0}.more-distances{margin-top:10px}.more-distances summary{cursor:pointer;min-height:44px;padding:10px 0;font-size:15px;font-weight:600}.location-links{margin-top:16px}.location-links .text-link{min-height:44px;font-size:15px}
 .gallery-dialog :focus-visible{outline-color:white}.gallery-dialog{width:min(1100px,94vw);max-width:none;background:var(--navy);color:white;padding:0}.gallery-dialog>img{width:100%;height:min(68vh,760px);object-fit:contain;background:var(--navy)}.viewer-caption{padding:8px 22px 16px}.viewer-caption .gallery-controls{max-width:320px;margin:auto}.viewer-caption button{color:var(--navy)}.gallery-dialog .dialog-close{z-index:1;color:var(--navy)}.gallery-dialog .dialog-close:focus-visible{outline-color:var(--green)}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:1101px){.equipment-grid section:nth-child(3),.equipment-grid section:nth-child(5){break-before:column}}
 @media(max-width:1100px){.photos-calendar{grid-template-columns:1fr;gap:22px}.gallery{max-width:none}.gallery-main img{aspect-ratio:1.9}.calendar-panel{padding:20px}.equipment-grid{columns:2}.information-grid{gap:28px}.gallery-thumbnails img{aspect-ratio:1.8}}
 @media(max-width:760px){.information-grid,.location-grid{grid-template-columns:1fr;gap:28px}.detail-top{padding:26px 0 22px}.key-facts{gap:8px 16px;font-size:15px}.gallery-main img{aspect-ratio:1.45}.gallery-thumbnails{grid-template-columns:repeat(3,minmax(0,1fr))}.gallery-thumbnails img{aspect-ratio:1.8}.calendar-panel{padding:16px 10px}.equipment-grid{columns:1}.equipment-grid section{padding-bottom:18px;margin-bottom:18px}.optional-prices{grid-template-columns:1fr}.saphir-detail>.section{padding-block:34px}.gallery-dialog>img{height:58vh}.viewer-caption{padding:14px}.calendar-panel h2{font-size:23px}.location-address{margin-bottom:20px}}
 @media(prefers-reduced-motion:reduce){:global(html.saphir-page){scroll-behavior:auto}}
