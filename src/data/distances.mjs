@@ -17,7 +17,7 @@ export const distances = [
   entry('gesundheitszentrum','Gesundheitszentrum',1400,19,1500,4),
   entry('zentrum','Zentrum / Alleestraße',1700,23,2200,6,true),
   entry('bahnhof','Bahnhof Büsum',1900,26,null,null,true),
-  entry('edeka-heider-strasse','EDEKA, Heider Straße',2300,31,null,6),
+  entry('edeka-heider-strasse','EDEKA, Heider Straße',2400,32,2500,6), // Von Iris geprüft am 30.11.2026.
   entry('flugplatz','Flugplatz Heide/Büsum',4300,58,4500,6),
   entry('golfplatz','Golfplatz Warwerort',null,null,8500,10),
   entry('flughafen','Flughafen Hamburg',null,null,121000,79),
