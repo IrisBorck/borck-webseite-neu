@@ -11,6 +11,7 @@ import images from '../../data/saphir-images.json';
 import BookingInformation from '../../components/apartment/BookingInformation.astro';
 import VisitorTaxInformation from '../../components/apartment/VisitorTaxInformation.astro';
 import VisitorTaxCalculator from '../../components/apartment/VisitorTaxCalculator.astro';
+import BookingPreview from '../../components/apartment/BookingPreview.astro';
 import BookingSection from '../../components/apartment/BookingSection.astro';
 import RateCalendar from '../../components/apartment/RateCalendar.astro';
 import SaphirBookingBar from '../../components/apartment/SaphirBookingBar.astro';
@@ -55,7 +56,8 @@ const previewIndexes = [0, 1, 2, 3, 5, 13];
 <div class="container flow-inner">
 <div class="flow-card"><SaphirExtras /></div>
 <VisitorTaxCalculator maxPeople={4} />
-<div class="flow-card"><SaphirPriceSummary /><BookingSection apartment={apartmentBooking.saphir} compact /></div>
+<div class="flow-card"><SaphirPriceSummary /><p data-preview-link><a href="#formularvorschau">Eigenes Buchungsformular mit Testdaten ausprobieren</a></p><h3>Bisheriger Buchungsweg über Smoobu</h3><BookingSection apartment={apartmentBooking.saphir} compact /></div>
+<BookingPreview apartment={apartmentBooking.saphir.name} />
 </div>
 </section>
 <section class="section sand equipment" aria-labelledby="equipment-title"><div class="container"><h2 id="equipment-title">Ausstattung</h2>

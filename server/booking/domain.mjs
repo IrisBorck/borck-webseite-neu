@@ -1,5 +1,6 @@
 import { extraLines } from '../../src/data/extras.mjs';
-import { bookingPolicy } from '../../src/data/booking-policy.mjs';
+import { paymentPlan } from '../../src/lib/payment-plan.mjs';
+export { paymentPlan };
 import {randomUUID} from 'node:crypto';
 import {accommodationQuote} from '../../src/lib/apartment-quotes.mjs';
 import {calculateVisitorTax} from '../../src/lib/visitor-tax.mjs';
@@ -28,15 +29,6 @@ export function validateGuest(input){
  requireThat(/^[+\d ()/.-]{5,40}$/.test(guest.phone),'invalid_phone');
  // First pilot restricted to a German billing address; no unverified country mapping.
  requireThat(guest.country==='DE','unsupported_country');return guest;
-}
-const addDays=(date,days)=>new Date(Date.parse(date+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);
-export function paymentPlan(total,arrival,now=new Date()){
- const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
- const booked=['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
- const balance=addDays(arrival,-bookingPolicy.balanceDays);
- if(booked>=balance)return [{kind:'full',cents:total,due:booked}];
- const deposit=Math.min(bookingPolicy.depositCents,total),usual=addDays(booked,bookingPolicy.depositDays);
- return [{kind:'deposit',cents:deposit,due:usual<balance?usual:balance},{kind:'balance',cents:total-deposit,due:balance}].filter(x=>x.cents>0);
 }
 export function priceSnapshot(selection,baseCents,now=new Date()){
  requireThat(Number.isSafeInteger(baseCents)&&baseCents>0,'invalid_provider_price',502);

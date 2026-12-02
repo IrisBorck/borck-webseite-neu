@@ -1,3 +1,4 @@
+import { initBookingPreview } from './booking-preview';
 import {addDays,arrivalStatus} from '../lib/booking-window.mjs';
 import { todayISO, travelURL, validDate, smoobuApartmentURL } from '../lib/travel-search.mjs';
 import { saphirTravel, readSaphirJourney, saphirResult, compatibleTax, emptyExtras, selectedExtras, extrasCents } from '../lib/saphir-travel.mjs';
@@ -26,6 +27,7 @@ const flow = document.querySelector<HTMLElement>('[data-booking-flow]')!;
 const empty = document.querySelector<HTMLElement>('[data-price-empty]')!;
 const extraFields = [...document.querySelectorAll<HTMLSelectElement>('[data-extra]')];
 const extraNote = document.querySelector<HTMLElement>('[data-extras-note]')!;
+const updatePreview = initBookingPreview(document.querySelector('[data-booking-preview]')!);
 let travel:Journey|null = null;
 let quote:any = null, tax:any = null;
 let extras = emptyExtras();
@@ -52,7 +54,7 @@ function renderPrice() {
   updateBar();
   breakdown.hidden = !quote; empty.hidden = Boolean(quote);
   flow.hidden = !quote;
-  if (!quote) { document.querySelector<HTMLDetailsElement>('[data-booking]')!.open = false; return; }
+  if (!quote) { updatePreview(null, travel); document.querySelector<HTMLDetailsElement>('[data-booking]')!.open = false; return; }
   const write = (selector:string,value:string) => { breakdown.querySelector<HTMLElement>(selector)!.textContent=value; };
   const validTax = compatibleTax(tax,travel) && tax.adults16===travel?.adults16 && tax.children15===travel?.children15;
   write('[data-base-price]',euro(quote.baseCents)); write('[data-short-price]',euro(quote.shortStayCents));
@@ -62,6 +64,11 @@ function renderPrice() {
   write('[data-tax-price]',validTax?euro(tax.cents):'Noch nicht berechenbar');
   write('[data-sum-label]',validTax?'Voraussichtliche Aufenthaltsgesamtkosten':'Zwischensumme ohne Kurabgabe');
   const total = euro(quote.totalCents+extrasCents(extras)+(validTax?tax.cents:0));
+  const preview = document.querySelector<HTMLElement>('[data-booking-preview]')!;
+  preview.hidden = !validTax;
+  document.querySelector<HTMLElement>('[data-preview-link]')!.hidden = !validTax;
+  if (validTax) updatePreview({travel: travel!, quote, extras, taxCents: validTax ? tax.cents : null,
+    totalCents: validTax ? quote.totalCents + extrasCents(extras) + tax.cents : null});
   write('[data-price-sum]',total);
   price.textContent = total;
   status.textContent = validTax ? 'Voraussichtlicher Gesamtpreis' : 'Zwischensumme ohne Kurabgabe';
