@@ -1,20 +1,21 @@
+import {directSelection,directGuest} from './direct.mjs';
 import {arrivalStatus} from '../../src/lib/booking-window.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {createHash} from 'node:crypto';
-import {BookingError,SCOPE,RULE_VERSION,requireThat,validateSelection,validateGuest,newQuote,priceSnapshot,matchesReservation} from './domain.mjs';
+import {BookingError,SCOPE,DIRECT_RULE_VERSION,RULE_VERSION,requireThat,validateSelection,validateGuest,newQuote,priceSnapshot,matchesReservation} from './domain.mjs';
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);
 export class BookingService {
  constructor({store,provider,env={},clock=()=>new Date()}){this.store=store;this.provider=provider;this.env=env;this.clock=clock;}
  requireRegular(day){
   requireThat(arrivalStatus(day,this.clock())==='regular','personal_request_required',409);
  }
- async offer(input){
-  const selection=validateSelection(input);
-  requireThat(this.clock()<new Date(SCOPE.arrival+'T00:00:00+01:00'),'test_period_passed',409);
+ async offer(input,owner=null){
+  const selection=input?.apartment ? directSelection(input,this.clock()) : validateSelection(input);
+  if(!selection.apartment)requireThat(this.clock()<new Date(SCOPE.arrival+'T00:00:00+01:00'),'test_period_passed',409);
   this.requireRegular(selection.arrival);
-  const a=await this.provider.availability();requireThat(a?.status==='available'&&a.currency==='EUR','not_available',409);
+  const a=await this.provider.availability(selection);requireThat(a?.status==='available'&&a.currency==='EUR','not_available',409);
   this.requireRegular(selection.arrival);
-  return this.store.saveQuote(newQuote(selection,a.baseCents,this.clock()));
+  return this.store.saveQuote(newQuote(selection,a.baseCents,this.clock()),owner);
  }
  async writable(){
   if(this.provider.mode==='simulation')return;
@@ -25,12 +26,15 @@ export class BookingService {
  }
  async submit(input){
   requireThat(input&&Object.keys(input).every(k=>['quoteId','key','guest','accepted'].includes(k))&&input.accepted===true&&uuid(input.quoteId)&&uuid(input.key),'invalid_submission');
-  const guest=validateGuest(input.guest);
+  const quote=await this.store.quote(input.quoteId);
+  requireThat(quote,'quote_not_found',404);
+  const guest=quote.selection.apartment ? directGuest(input.guest,quote.selection,this.clock()) : validateGuest(input.guest);
   const hash=createHash('sha256').update(JSON.stringify({quoteId:input.quoteId,guest,accepted:true})).digest('hex');
   // Retrieval of an existing attempt remains possible after the write gate closes.
   const prior=await this.store.existing(input.quoteId,input.key);
   if(prior.length){requireThat(prior.length===1&&prior[0].request_hash===hash,'idempotency_conflict',409);return this.public(await this.store.get(prior[0].id));}
   // Disabled writes fail before creating any booking records.
+  requireThat(!quote.selection.apartment||this.provider.mode==='simulation','direct_live_write_disabled',403);
   await this.writable();
   let claim;
   try{claim=await this.store.claim({quoteId:input.quoteId,key:input.key,hash,guest,now:this.clock()});}
@@ -38,10 +42,10 @@ export class BookingService {
   if(!claim.fresh)return this.public(await this.store.get(claim.id));
   const b=await this.store.get(claim.id);
   try{
-   requireThat(this.clock()<new Date(SCOPE.arrival+'T00:00:00+01:00'),'test_period_passed',409);
+   if(!b.quote.selection.apartment)requireThat(this.clock()<new Date(SCOPE.arrival+'T00:00:00+01:00'),'test_period_passed',409);
    this.requireRegular(b.quote.selection.arrival);
-   requireThat(b.quote.price.ruleVersion===RULE_VERSION,'price_changed',409);
-   const a=await this.provider.availability();requireThat(a?.status==='available','not_available',409);
+   requireThat(b.quote.price.ruleVersion===(b.quote.selection.apartment?DIRECT_RULE_VERSION:RULE_VERSION),'price_changed',409);
+   const a=await this.provider.availability(b.quote.selection);requireThat(a?.status==='available','not_available',409);
    const recomputed=priceSnapshot(b.quote.selection,a.baseCents,this.clock());
    if(a.currency!=='EUR'||!isDeepStrictEqual({...recomputed,calculatedAt:null},{...b.quote.price,calculatedAt:null})){
     await this.store.transition(b.id,['checking'],'price_changed','new_offer_required',null,{release:true});
@@ -55,8 +59,9 @@ export class BookingService {
   }
   // Commit this before the network call. A restart NEVER re-sends this operation.
   if(!await this.store.transition(b.id,['checking'],'submitting',null,null,{attempt:true}))return this.public(await this.store.get(b.id));
-  if(arrivalStatus(b.quote.selection.arrival,this.clock())!=='regular'){
-   await this.store.transition(b.id,['submitting'],'rejected','personal_request_required',null,{release:true,cancelDispatch:true});
+  const expired=Date.parse(b.quote.expiresAt)<=this.clock().getTime();
+  if(expired||arrivalStatus(b.quote.selection.arrival,this.clock())!=='regular'){
+   await this.store.transition(b.id,['submitting'],'rejected',expired?'quote_expired':'personal_request_required',null,{release:true,cancelDispatch:true});
    return this.public(await this.store.get(b.id));
   }
   let id;
@@ -96,7 +101,7 @@ export class BookingService {
     const raw=b.reservation_id?matches[0]:await this.provider.read(Number(matches[0].id));
     if(!matchesReservation(raw,b,this.provider.reservationChannelId))await this.store.transition(id,from,'review','reservation_mismatch',b.reservation_id||(Number.isSafeInteger(Number(raw?.id))&&Number(raw.id)>0?Number(raw.id):null));
     else{
-     const a=await this.provider.availability();
+     const a=await this.provider.availability(b.quote.selection);
      if(a.status==='unavailable')await this.store.transition(id,from,'confirmed',null,Number(raw.id));
      else await this.store.transition(id,from,review?'review':'uncertain',review?'reservation_mismatch':'calendar_not_verified',Number(raw.id));
     }

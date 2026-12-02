@@ -116,3 +116,9 @@ Prüfumfang: vollständiger Vorschau-Build, Apartment-/Kalenderregression, Buchu
 ## 02.12.2026 – Dritter Meilenstein: eigenes Buchungsformular Saphir
 
 Der auf GitHub geprüfte Branch `meilenstein/saphir-buchungsformular-2026-12-02` sichert Paket 7.1.2 auf Commit `12a564e0546762206ffc03b660774ed19dd8525c`. Der Entwicklungsbranch ist `work/apartments-direkt`. Die beiden früheren Meilensteine zeigen weiterhin auf die oben dokumentierten Commits. Für die abschließende Qualitätssicherung stehen die praktischen Prüfungen mit VoiceOver und auf einem echten iPhone aus.
+
+## 02.12.2026 – Paket 7.2, serverseitiger Zwischenstand
+
+Die drei GitHub-Meilensteine wurden vor Beginn mit ihren dokumentierten Commit-IDs verglichen. Der neue Saphir-Angebotsvertrag erweitert den geschützten Piloten um variable Daten, die drei Altersgruppen, Zusatzleistungen, Tarifklassen und den zentralen Zahlungsplan. Der Altvertrag bleibt für vorhandene Pilotdaten verfügbar. Die neue Strecke weist externe Schreibversuche unabhängig vom alten Pilotschalter ab.
+
+Migration 002 ergänzt nächteweise Sperren, getrennte Reisenden- und Gästekartendaten, interne Gäste-IDs, Sitzungszuordnung und manuelle Bearbeitungsdaten. Der synthetische Migrationstest übernimmt eine bestehende Pilotsperre und prüft die wiederholte Migration. Die Tests für den Altvertrag, verlorene Anbieterantworten und widersprüchliches Rücklesen bleiben erhalten. Nächster Abschnitt: geschützte Formular- und Verwaltungsoberfläche, durchgehende Browserabnahme sowie Bereitstellungsplan. Der Live-Abgleich des Aktionscodes erfordert Iris’ geschützten SSH-Zugang.

@@ -5,6 +5,8 @@ import {randomUUID} from 'node:crypto';
 import {accommodationQuote} from '../../src/lib/apartment-quotes.mjs';
 import {calculateVisitorTax} from '../../src/lib/visitor-tax.mjs';
 export const SCOPE=Object.freeze({id:'saphir-2026-11-09',apartmentId:133655,arrival:'2026-11-09',departure:'2026-11-14',adults:2,children:0});
+import {taxCategories} from '../../src/data/visitor-tax.mjs';
+export const DIRECT_RULE_VERSION='saphir-7.2-v1';
 export const RULE_VERSION='aquamarin-pilot-2026-10-02-v1';
 export class BookingError extends Error {constructor(code,status=400){super(code);this.code=code;this.status=status;}}
 export function requireThat(condition,code,status=400){if(!condition)throw new BookingError(code,status);}
@@ -33,23 +35,24 @@ export function validateGuest(input){
 export function priceSnapshot(selection,baseCents,now=new Date()){
  requireThat(Number.isSafeInteger(baseCents)&&baseCents>0,'invalid_provider_price',502);
  const accommodation=accommodationQuote(baseCents,selection);
- const tax=calculateVisitorTax({arrival:selection.arrival,departure:selection.departure,categories:['regular','regular'],children:0});
+ const categories=selection.apartment ? selection.categories.map(rate=>taxCategories.find(c=>c.tariff===rate)?.id) : ['regular','regular'];
+ const tax=calculateVisitorTax({arrival:selection.arrival,departure:selection.departure,categories,children:selection.children15??0});
  requireThat(Number.isSafeInteger(tax.cents),'tax_unavailable');
  const lines=[{key:'accommodation',label:'Übernachtungspreis',quantity:1,cents:baseCents},{key:'shortStay',label:'Kurzreisezuschlag',quantity:1,cents:accommodation.shortStayCents}];
  lines.push(...extraLines(selection.extras));
- lines.push({key:'visitorTax',label:`Kurabgabe · 2 Erwachsene / ${tax.days} Tage`,quantity:2,cents:tax.cents});
+ lines.push({key:'visitorTax',label:`Kurabgabe · ${categories.length} Erwachsene / ${tax.days} Tage`,quantity:categories.length,cents:tax.cents});
  const totalCents=lines.reduce((sum,x)=>sum+x.cents,0);
  requireThat(Number.isSafeInteger(totalCents),'invalid_total');
- return {ruleVersion:RULE_VERSION,currency:'EUR',baseCents,totalCents,lines,payments:paymentPlan(totalCents,selection.arrival,now),taxDays:tax.days,taxCollection:'included_in_transfer',calculatedAt:now.toISOString()};
+ return {ruleVersion:selection.apartment?DIRECT_RULE_VERSION:RULE_VERSION,currency:'EUR',baseCents,totalCents,lines,payments:paymentPlan(totalCents,selection.arrival,now),taxDays:tax.days,taxCollection:'included_in_transfer',calculatedAt:now.toISOString()};
 }
 export function newQuote(selection,baseCents,now=new Date()){
  return {id:randomUUID(),selection,price:priceSnapshot(selection,baseCents,now),createdAt:now.toISOString(),expiresAt:new Date(now.getTime()+10*60000).toISOString()};
 }
 export function reservationPayload(booking){
  const {selection:s,price:p}=booking.quote;const g=booking.guest;
- return {arrivalDate:s.arrival,departureDate:s.departure,apartmentId:SCOPE.apartmentId,channelId:70,firstName:g.firstName,lastName:g.lastName,email:g.email,phone:g.phone,address:{street:g.street,postalCode:g.postalCode,location:g.city},country:g.country,adults:2,children:0,language:'de',arrivalTime:'15:00',departureTime:'10:00',price:p.totalCents/100,priceStatus:0,prepayment:p.payments[0].cents/100,prepaymentStatus:0,notice:`Aquamarin booking ${booking.id}\nGesamtbetrag inkl. Extras und Kurabgabe; eigene Preisaufstellung maßgeblich. ${p.payments.map(x=>`${x.cents/100} EUR bis ${x.due}`).join('; ')}`};
+ return {arrivalDate:s.arrival,departureDate:s.departure,apartmentId:SCOPE.apartmentId,channelId:70,firstName:g.firstName,lastName:g.lastName,email:g.email,phone:g.phone,address:{street:g.street,postalCode:g.postalCode,location:g.city},country:g.country,adults:s.adults16??2,children:s.children15??0,language:'de',arrivalTime:'15:00',departureTime:'10:00',price:p.totalCents/100,priceStatus:0,prepayment:p.payments[0].cents/100,prepaymentStatus:0,notice:`Aquamarin booking ${booking.id}\nGesamtbetrag inkl. Extras und Kurabgabe; eigene Preisaufstellung maßgeblich. ${p.payments.map(x=>`${x.cents/100} EUR bis ${x.due}`).join('; ')}`};
 }
 export function matchesReservation(raw,booking,expectedChannelId){
  const p=reservationPayload(booking);
- return Number.isSafeInteger(expectedChannelId)&&expectedChannelId>0&&raw&&Number.isSafeInteger(Number(raw.id))&&Number(raw.id)>0&&(!booking.reservation_id||Number(raw.id)===booking.reservation_id)&&raw.type==='reservation'&&raw['is-blocked-booking']===false&&Number(raw.apartment?.id)===p.apartmentId&&Number(raw.channel?.id)===expectedChannelId&&raw.arrival===p.arrivalDate&&raw.departure===p.departureDate&&Number(raw.adults)===2&&Number(raw.children)===0&&raw.email?.trim().toLowerCase()===p.email.toLowerCase()&&raw.notice?.includes(`Aquamarin booking ${booking.id}`)&&typeof raw.price==='number'&&Math.abs(raw.price-p.price)<0.001&&Number(raw.prepayment)===p.prepayment;
+ return Number.isSafeInteger(expectedChannelId)&&expectedChannelId>0&&raw&&Number.isSafeInteger(Number(raw.id))&&Number(raw.id)>0&&(!booking.reservation_id||Number(raw.id)===booking.reservation_id)&&raw.type==='reservation'&&raw['is-blocked-booking']===false&&Number(raw.apartment?.id)===p.apartmentId&&Number(raw.channel?.id)===expectedChannelId&&raw.arrival===p.arrivalDate&&raw.departure===p.departureDate&&Number(raw.adults)===p.adults&&Number(raw.children)===p.children&&raw.email?.trim().toLowerCase()===p.email.toLowerCase()&&raw.notice?.includes(`Aquamarin booking ${booking.id}`)&&typeof raw.price==='number'&&Math.abs(raw.price-p.price)<0.001&&Number(raw.prepayment)===p.prepayment;
 }

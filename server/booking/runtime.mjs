@@ -2,17 +2,34 @@ import pg from 'pg';
 import {readFile} from 'node:fs/promises';
 import {PostgresStore} from './store.mjs';
 import {SimulationProvider,SmoobuProvider} from './provider.mjs';
-export const migration=()=>readFile(new URL('migrations/001.sql',import.meta.url),'utf8');
+export const migration=async()=>(await Promise.all(['001','002'].map(v=>readFile(new URL('migrations/'+v+'.sql',import.meta.url),'utf8')))).join('\n');
 export async function runtime(env,{migrate=false}={}){
  const mode=env.BOOKING_MODE||'simulation';let db;
  if(mode==='simulation'){
   // Separate local PostgreSQL/WASM database, never pointed at production.
-  const {PGlite}=await import('@electric-sql/pglite');db=new PGlite();await db.exec(await migration());
+  const {PGlite}=await import('@electric-sql/pglite');if(env.BOOKING_SIMULATION_DIRECTORY&&!env.BOOKING_SIMULATION_DIRECTORY.startsWith('/'))throw Error('Absolute simulation directory required');
+  db=new PGlite(env.BOOKING_SIMULATION_DIRECTORY||undefined);await db.exec(await migration());
  }else{
   if(!env.DATABASE_URL)throw Error('DATABASE_URL required');
   db=new pg.Pool({connectionString:env.DATABASE_URL,max:4,connectionTimeoutMillis:5000,statement_timeout:15000});
   if(migrate)await db.query(await migration());
-  const v=await db.query('SELECT version FROM aq_booking_schema');if(!v.rows.some(x=>x.version===1))throw Error('Migration required');
+  const v=await db.query('SELECT version FROM aq_booking_schema');if(!v.rows.some(x=>x.version===2))throw Error('Migration required');
  }
- return {store:new PostgresStore(db),provider:mode==='simulation'?new SimulationProvider():new SmoobuProvider(env),close:()=>db.end?db.end():db.close(),db};
+ let provider;
+ if(mode==='simulation'){
+  const sim=new SimulationProvider();
+  if(env.BOOKING_SIMULATION_DIRECTORY){
+   await db.exec('CREATE TABLE IF NOT EXISTS aq_simulated_provider(id bigint PRIMARY KEY,document jsonb NOT NULL)');
+   for(const {id,document} of (await db.query('SELECT id,document FROM aq_simulated_provider')).rows)sim.records.set(Number(id),document);
+   sim.calls=Math.max(0,...Array.from(sim.records.keys(),n=>n-900000));
+   const create=sim.create.bind(sim);
+   sim.create=async b=>{
+    const id=await create(b);
+    await db.query('INSERT INTO aq_simulated_provider VALUES($1,$2)',[id,sim.records.get(id)]);
+    return id;
+   };
+  }
+  provider=sim;
+ }else provider=new SmoobuProvider(env);
+ return {store:new PostgresStore(db),provider,close:()=>db.end?db.end():db.close(),db};
 }

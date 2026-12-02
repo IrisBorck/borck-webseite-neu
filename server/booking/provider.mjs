@@ -21,15 +21,17 @@ export class SmoobuProvider {
   if(!response.ok){const e=new BookingError('provider_error',502);e.upstreamStatus=response.status;throw e;}
   return response.json();
  }
- async availability(){
+ async availability(selection=SCOPE){
+  const {arrival,departure,guests=2}=selection;
   const customerId=Number(this.env.SMOOBU_CUSTOMER_ID);requireThat(Number.isSafeInteger(customerId)&&customerId>0,'provider_configuration',503);
-  const raw=await this.call('POST','/booking/checkApartmentAvailability',{arrivalDate:SCOPE.arrival,departureDate:SCOPE.departure,guests:2,apartments:[SCOPE.apartmentId],customerId});
-  const item=normalizeAvailability(raw,{arrival:SCOPE.arrival,departure:SCOPE.departure,guests:2},this.env.SMOOBU_PRICE_UNIT).find(x=>x.id==='saphir');
+  const raw=await this.call('POST','/booking/checkApartmentAvailability',{arrivalDate:arrival,departureDate:departure,guests,apartments:[SCOPE.apartmentId],customerId});
+  const item=normalizeAvailability(raw,{arrival,departure,guests},this.env.SMOOBU_PRICE_UNIT).find(x=>x.id==='saphir');
   return item;
  }
  async create(booking){
   // Defense in depth: no write through the adapter unless separately activated.
   requireThat(this.env.BOOKING_ENABLE_LIVE_WRITE==='SAPHIR-09-14-NOV-2026','live_write_disabled',403);
+  requireThat(!booking.quote?.selection?.apartment,'direct_live_write_disabled',403);
   websiteChannelId(this.env);
   const result=await this.call('POST','/api/reservations',reservationPayload(booking));
   requireThat(Number.isSafeInteger(result.id)&&result.id>0,'invalid_create_response',502);return result.id;
@@ -38,7 +40,7 @@ export class SmoobuProvider {
  async find(booking){
   const found=[];
   for(let page=1;page<=100;page++){
-   const query=new URLSearchParams({apartmentId:String(SCOPE.apartmentId),arrivalFrom:SCOPE.arrival,arrivalTo:SCOPE.arrival,showCancellation:'true',pageSize:'100',page:String(page)});
+   const query=new URLSearchParams({apartmentId:String(SCOPE.apartmentId),arrivalFrom:booking.quote.selection.arrival,arrivalTo:booking.quote.selection.arrival,showCancellation:'true',pageSize:'100',page:String(page)});
    const data=await this.call('GET','/api/reservations?'+query);
    requireThat(Array.isArray(data.bookings)&&Number.isInteger(data.page_count)&&data.page_count>=0&&data.page_count<=100,'invalid_lookup_response',502);
    found.push(...data.bookings.filter(x=>x.notice?.includes(`Aquamarin booking ${booking.id}`)));
@@ -50,7 +52,7 @@ export class SmoobuProvider {
 // Local simulation only. No URL, credentials or external network calls.
 export class SimulationProvider {
  constructor(){this.reservationChannelId=700070;this.mode='simulation';this.baseCents=55000;this.records=new Map();this.calls=0;this.fault=null;}
- async availability(){if(this.fault==='availability')throw Error('simulated upstream outage');return {status:this.records.size?'unavailable':'available',baseCents:this.baseCents,currency:'EUR'};}
+ async availability(selection=SCOPE){if(this.fault==='availability')throw Error('simulated upstream outage');return {status:[...this.records.values()].some(r=>r.arrival<selection.departure&&r.departure>selection.arrival)?'unavailable':'available',baseCents:this.baseCents,currency:'EUR'};}
  async create(b){
   this.calls++;const p=reservationPayload(b),id=900000+this.calls;
   if(this.fault==='before_create')throw Error('simulated response loss');

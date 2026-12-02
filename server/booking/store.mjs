@@ -1,3 +1,4 @@
+import {consentVersion} from './direct.mjs';
 import {randomUUID} from 'node:crypto';
 import {BookingError,SCOPE} from './domain.mjs';
 export class PostgresStore {
@@ -9,7 +10,7 @@ export class PostgresStore {
   try{await client.query('BEGIN');const value=await fn(client);await client.query('COMMIT');return value;}
   catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
  }
- async saveQuote(q){await this.db.query('INSERT INTO aq_quotes(id,document,expires_at) VALUES ($1,$2,$3)',[q.id,q,q.expiresAt]);return q;}
+ async saveQuote(q,owner=null){await this.db.query('INSERT INTO aq_quotes(id,document,expires_at,owner_hash) VALUES ($1,$2,$3,$4)',[q.id,q,q.expiresAt,owner]);return q;}
  async existing(quoteId,key){return (await this.db.query('SELECT id,request_hash FROM aq_bookings WHERE quote_id=$1 OR idempotency_key=$2',[quoteId,key])).rows;}
  async byKey(key){const r=await this.db.query('SELECT id FROM aq_bookings WHERE idempotency_key=$1',[key]);return r.rows[0]?this.get(r.rows[0].id):null;}
  async quote(id){return (await this.db.query('SELECT document FROM aq_quotes WHERE id=$1',[id])).rows[0]?.document;}
@@ -23,8 +24,21 @@ export class PostgresStore {
    if(old.length){if(old.length!==1||old[0].request_hash!==hash)throw new BookingError('idempotency_conflict',409);return {id:old[0].id,fresh:false};}
    if(Date.parse(q.expiresAt)<=now.getTime())throw new BookingError('quote_expired',409);
    const id=randomUUID();
-   await db.query("INSERT INTO aq_bookings(id,quote_id,idempotency_key,request_hash,guest,state) VALUES ($1,$2,$3,$4,$5,'checking')",[id,quoteId,key,hash,guest]);
-   try{await db.query('INSERT INTO aq_pilot_slots(scope,booking_id) VALUES ($1,$2)',[SCOPE.id,id]);}
+   let guestId=null;
+   const {travellers,digitalConsent,guestCard,...contact}=guest;
+   if(q.selection.apartment)contact.termsAcceptedAt=now.toISOString();
+   if(q.selection.apartment){
+    guestId=randomUUID();
+    await db.query('INSERT INTO aq_guests(id) VALUES($1)',[guestId]);
+   }
+   await db.query("INSERT INTO aq_bookings(id,quote_id,idempotency_key,request_hash,guest,guest_id,state) VALUES ($1,$2,$3,$4,$5,$6,'checking')",[id,quoteId,key,hash,contact,guestId]);
+   if(guestId){
+    for(const [i,t] of travellers.entries())await db.query('INSERT INTO aq_travellers VALUES($1,$2,$3,$4,$5)',[id,i,t.firstName,t.lastName,t.birthDate]);
+    await db.query('INSERT INTO aq_guest_cards VALUES($1,$2,$3,$4)',[id,guestCard,digitalConsent?consentVersion:null,digitalConsent?now:null]);
+   }
+   try{
+    await db.query("INSERT INTO aq_stay_nights SELECT 'saphir',n::date,$1 FROM generate_series($2::date,$3::date-1,interval '1 day') n ORDER BY n",[id,q.selection.arrival,q.selection.departure]);
+    if(!guestId)await db.query('INSERT INTO aq_pilot_slots(scope,booking_id) VALUES ($1,$2)',[SCOPE.id,id]);}
    catch(e){if(e.code==='23505')throw new BookingError('pilot_already_used',409);throw e;}
    await db.query("INSERT INTO aq_booking_events(booking_id,state) VALUES ($1,'checking')",[id]);return {id,fresh:true};
   });
@@ -34,7 +48,7 @@ export class PostgresStore {
    const r=await db.query('UPDATE aq_bookings SET state=$3,reason=$4,reservation_id=COALESCE($5,reservation_id),create_attempts=create_attempts+$6,updated_at=now() WHERE id=$1 AND state=ANY($2::text[]) RETURNING id',[id,from,state,reason,reservationId,cancelDispatch?-1:Number(attempt)]);
    if(!r.rows.length)return false;
    await db.query('INSERT INTO aq_booking_events(booking_id,state,reason) VALUES ($1,$2,$3)',[id,state,reason]);
-   if(release)await db.query('DELETE FROM aq_pilot_slots WHERE booking_id=$1',[id]);return true;
+   if(release){await db.query('DELETE FROM aq_pilot_slots WHERE booking_id=$1',[id]);await db.query('DELETE FROM aq_stay_nights WHERE booking_id=$1',[id]);}return true;
   });
  }
  async preflight(){return (await this.db.query('SELECT * FROM aq_preflight WHERE scope=$1',[SCOPE.id])).rows[0];}
