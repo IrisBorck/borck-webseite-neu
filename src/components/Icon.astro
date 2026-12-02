@@ -2,6 +2,7 @@
 interface Props { name: string; class?: string; }
 const { name, class: className = '' } = Astro.props;
 const paths: Record<string, string> = {
+  ticket: 'M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 7v2m0 2v2m0 2v2',
   smartphone: 'M6 2h12v20H6zM10 19h4',
   printer: 'M7 8V3h10v5M7 17H3V9h18v8h-4M7 14h10v7H7zM17 11h1',
   bank: 'M2 8l10-6 10 6H2zM5 11v7m5-7v7m4-7v7m5-7v7M2 21h20',

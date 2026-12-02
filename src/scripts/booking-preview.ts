@@ -188,6 +188,32 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
     get('[data-outcome]').textContent='Aktualisierte Reisegruppe und Gesamtpreis bestätigt.';
     get<HTMLButtonElement>('[type=submit]').focus();
   });
+  let freshPart:HTMLInputElement|null=null;
+  form.addEventListener('focusin',event=>{
+    const field=event.target as HTMLInputElement;
+    freshPart=field.dataset.part && !field.value ? field : null;
+  });
+  form.addEventListener('input',event=>{
+    const field=event.target as HTMLInputElement, edit=event as InputEvent;
+    if(field!==freshPart || edit.isComposing || edit.inputType!=='insertText' || field.dataset.part==='year')return;
+    if(!/^\d{2}$/.test(field.value))return;
+    freshPart=null;
+    const max=field.dataset.part==='day'?31:12;
+    if(Number(field.value)<1 || Number(field.value)>max)return;
+    const next=field.dataset.part==='day'?'month':'year';
+    input(field.closest('[data-person]')!,'[data-part='+next+']').focus();
+  });
+  form.addEventListener('keydown',event=>{
+    const field=event.target as HTMLInputElement;
+    if(!field.dataset.part || event.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey ||
+       field.selectionStart!==field.selectionEnd)return;
+    const step=event.key==='ArrowRight' && field.selectionEnd===field.value.length ? 1 :
+      event.key==='ArrowLeft' && field.selectionStart===0 ? -1 : 0;
+    if(!step)return;
+    const parts=Array.from(field.closest('[data-person]')!.querySelectorAll<HTMLInputElement>('[data-part]'));
+    const target=parts[parts.indexOf(field)+step];
+    if(target){event.preventDefault();target.focus();const pos=step===1?0:target.value.length;target.setSelectionRange(pos,pos);}
+  });
   form.addEventListener('focusout',event=>{
     const el = event.target as HTMLInputElement;
     if (!currentParty || !el.dataset.part) return;

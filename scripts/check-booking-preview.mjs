@@ -4,6 +4,7 @@ import {chromium,webkit} from 'playwright';
 import executable from '@sparticuz/chromium';
 import {readFile} from 'node:fs/promises';
 import {birthDate,expandYear} from '../src/lib/birth-date.mjs';
+import {house} from '../src/data/house.mjs';
 import {paymentPlan} from '../src/lib/payment-plan.mjs';
 
 const today='2026-12-02', arrival='2027-01-15', departure='2027-01-19';
@@ -51,14 +52,52 @@ try {
       return route.fulfill({path});
     });
     const party=new URLSearchParams({arrival,departure,adults16:adult,children3to15:child,infants2:infant,guests:adult+child});
-    await page.goto('http://preview.local/borck-webseite-neu/apartments/saphir/?'+party);
+    const origin='http://preview.local/borck-webseite-neu/';
+    await page.goto(origin);
+    const phoneFaq=page.locator('.faq-list details').filter({hasText:'Kann ich auch telefonisch buchen?'});
+    assert.equal(await phoneFaq.count(),1);
+    assert.equal(await phoneFaq.locator('a').getAttribute('href'),'tel:'+house.telephone);
+    async function checkPhones(count){
+      const links=page.locator('.personal a');
+      assert.equal(await links.count(),count);
+      for(const size of ['100%','200%']){
+        await page.evaluate(v=>document.documentElement.style.fontSize=v,size);
+        for(const link of await links.all()){
+          assert.equal(await link.getAttribute('href'),'tel:'+house.telephone);
+          assert(await link.evaluate(el=>el.getBoundingClientRect().right<=innerWidth+1 && el.closest('.personal').scrollWidth<=el.closest('.personal').clientWidth+1));
+        }
+      }
+      await page.evaluate(()=>document.documentElement.style.fontSize='');
+    }
+    await checkPhones(1);
+    await page.goto(origin+'apartments/saphir/?'+party);
     const root=page.locator('[data-booking-preview]');
     await root.waitFor();
+    await checkPhones(2);
     assert.equal(await root.locator('[data-companions]').isVisible(),adult+child+infant>1);
     const total=async()=>assert((await root.locator('[data-total]').first().textContent()).includes(await page.locator('[data-price-sum]').textContent()));
     await total();
     await page.locator('[data-preview-link] a').click();
     await page.waitForFunction(()=>document.querySelector('[data-booking-preview] header').getBoundingClientRect().top>=document.querySelector('[data-saphir-booking]').getBoundingClientRect().bottom-1);
+    const demo=root.locator('[data-code-demo]');
+    const toggle=demo.locator('summary');
+    await toggle.focus();await toggle.press('Enter');
+    await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+    assert(await demo.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await page.evaluate(()=>document.documentElement.style.fontSize='');
+    const before=await page.locator('[data-price-sum]').textContent();
+    for(const [code,expected] of [['DEMO-AKTION','Aktionsrabatt'],['DEMO-GUTHABEN','Noch zu zahlen'],['DEMO-X','ungültig'],['DEMO-ABGELAUFEN','abgelaufen'],['DEMO-AUSFALL','vorübergehend']]){
+      await demo.locator('input').fill(code);
+      await demo.locator('input').press('Enter');
+      await demo.getByText('Testcode wird geprüft …',{exact:true}).waitFor();
+      await demo.getByText(expected,{exact:false}).last().waitFor();
+      assert.equal(await page.locator('[data-price-sum]').textContent(),before);await total();
+      if(code==='DEMO-AKTION' || code==='DEMO-GUTHABEN'){
+        await demo.locator('[data-remove-code]').click();
+        assert.equal(await demo.locator('dd').count(),0);
+      }
+    }
+    await toggle.press('Enter');assert(!await demo.locator('input').isVisible());
     const dogSelect=page.locator('[data-extra=dogs]');
     for (const n of [1,2,0]) {
       await dogSelect.selectOption(String(n));assert.equal(await root.locator('[data-dog-fields] input').count(),n);
@@ -75,6 +114,17 @@ try {
       const person=persons.nth(i);
       await person.locator('[data-field=firstName]').fill("İpek-Anne");
       await person.locator('[data-field=lastName]').fill("O’Test 范");
+      const day=person.locator('[data-part=day]'),month=person.locator('[data-part=month]'),year=person.locator('[data-part=year]');
+      const focusPart=()=>page.locator(':focus').getAttribute('data-part');
+      await day.focus();await page.keyboard.type('05');assert.equal(await focusPart(),'month');
+      await page.keyboard.type('04');assert.equal(await focusPart(),'year');
+      await page.keyboard.type('1975');assert.equal(await focusPart(),'year');assert.equal(await year.inputValue(),'1975');
+      await year.press('Home');await year.press('ArrowLeft');assert.equal(await focusPart(),'month');
+      await month.press('ArrowLeft');assert.equal(await focusPart(),'month');
+      await month.press('End');await month.press('ArrowRight');assert.equal(await focusPart(),'year');
+      await year.press('Shift+Tab');assert.equal(await focusPart(),'month');
+      await month.fill('');await page.keyboard.type('11');assert.equal(await focusPart(),'month');
+      for(const field of [day,month,year])await field.fill('');
       const parts=[['day','5'],['month','4'],['year',i<adult?'93':i<adult+child?'18':'25']];
       if(i===0)parts.unshift(parts.pop()); // Jahr vor Tag/Monat, etwa bei der Adressvervollständigung.
       for(const [key,value] of parts){
