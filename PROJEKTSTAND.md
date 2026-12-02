@@ -1,8 +1,8 @@
 # Projektstand – Haus Aquamarin
 
-Stand: 01.12.2026. Erste konsolidierte Übergabe. Siehe [Projekthandbuch](PROJEKTHANDBUCH.md), [Entscheidungen](ENTSCHEIDUNGEN.md), [AGENTS.md](AGENTS.md).
+Stand: 02.12.2026. Siehe [Projekthandbuch](PROJEKTHANDBUCH.md), [Entscheidungen](ENTSCHEIDUNGEN.md), [AGENTS.md](AGENTS.md).
 
-## Aktueller Bezugspunkt
+## Historischer Bezugspunkt der ersten Übergabe am 01.12.2026
 
 - Arbeitsbranch: `work/apartments-direkt`.
 - Letzter funktionaler Änderungscommit: [8fd5907](https://github.com/IrisBorck/borck-webseite-neu/commit/8fd5907db7224b72cf834f5ac07cd9a3467b4302), Änderungspaket 5.6.
@@ -75,3 +75,14 @@ Vollständiger Vorschau-Build, Apartment-/Kalendertests und Buchungstests erfolg
 Nach der gestalterischen iMac-Abnahme von 6.2 erscheint „Alternativen Kalender öffnen“ bei Abruffehlern, Zeitüberschreitung, veralteten oder unvollständigen Tagesdaten. Nach vollständigem aktuellem Abruf wird der Bereich samt Link ausgeblendet. Ein geöffneter Bereich bleibt bis zum Schließen zugänglich, ein fokussierter bis zum Verlassen. Das Widget lädt erst beim Öffnen. Ohne JavaScript funktionieren der native Aufklappbereich und der separate Link. Da die Smoobu-Anzeige JavaScript benötigt, ist dort auch die persönliche Verfügbarkeitsanfrage verlinkt.
 
 Lokale Prüfung mit synthetischen Monatsdaten in Chromium: Normalbetrieb, HTTP-Fehler, zwölfsekündige Zeitüberschreitung, abgelaufene Daten, fehlende Preise, Wiederherstellung, Fokus, Tastatur und Accessibility Tree. Der separate Link und der Kontaktweg wurden zusätzlich mit deaktiviertem JavaScript geprüft. Vorschau-Build und Apartment-/Kalendertests erfolgreich. Eine manuelle Safari-/VoiceOver-Abnahme steht aus. Die Veröffentlichung erfolgt separat.
+
+## 02.12.2026 – Paket 7.0 und aktueller Bezugspunkt
+
+| Gesicherter Entwicklungsstand | Meilensteinbranch | Commit |
+| --- | --- | --- |
+| Saphir-Design vom 01.12.2026 | `meilenstein/saphir-design-2026-12-01` | `ff1a0e1b10961da19293c1a25825323b08cdd20a` |
+| Tagespreiskalender einschließlich 6.3 | `meilenstein/saphir-tagespreiskalender-2026-12-02` | `3816321dd08db9cc08e18a99afca57790de2c8cf` |
+
+Iris hat die Gestaltung am iMac und in der mobilen Safari-Vorschau abgenommen. Die praktische VoiceOver-Prüfung, der Test auf einem echten iPhone und weitere abschließende Funktionstests folgen in der späteren Qualitätsprüfung.
+
+Paket 7.0 dokumentiert die Arbeitsbefugnisse und den Vorrang des laufenden Vermietungsbetriebs (E-027 und E-028). Das Projekthandbuch enthält das Konzept für die regelmäßige Reservierungssicherung und die spätere Wiederherstellungsprüfung. Der Meilenstein bezeichnet den funktionalen Stand vor diesem Dokumentationspaket. Für 7.0 ist keine Testseitenveröffentlichung vorgesehen.

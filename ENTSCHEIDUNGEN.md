@@ -1,6 +1,6 @@
 # Entscheidungsverzeichnis – Haus Aquamarin
 
-Stand: 01.12.2026. Erste konsolidierte Fassung aus bestätigten früheren Projektentscheidungen und aktueller Abstimmung; keine vollständige historische Chronik. Keine vertraulichen Geschäftsdaten. Die folgenden IDs sind neu vergebene dauerhafte Referenzen, nicht die Nummerierung früherer Änderungspakete.
+Stand: 02.12.2026. Erste konsolidierte Fassung aus bestätigten früheren Projektentscheidungen und aktueller Abstimmung; keine vollständige historische Chronik. Keine vertraulichen Geschäftsdaten. Die folgenden IDs sind neu vergebene dauerhafte Referenzen, nicht die Nummerierung früherer Änderungspakete.
 
 Status: **Entschieden** = fachlich vereinbart, keine pauschale Umsetzungsfreigabe. **Planung/Prüfung** = Ziel bzw. Vorschlag, Details/Freigabe offen. **Zurückgestellt** = nicht vergessen, derzeit kein Implementierungsauftrag. Tatsächlicher Umsetzungsstand in [PROJEKTSTAND.md](PROJEKTSTAND.md). Arbeitsgrenzen in [AGENTS.md](AGENTS.md).
 
@@ -8,7 +8,7 @@ Status: **Entschieden** = fachlich vereinbart, keine pauschale Umsetzungsfreigab
 |---|---|---|
 | E-001 | Entschieden | GitHub als dauerhaftes Projektgedächtnis; Chat = Schreibtisch, Work = Werkstatt. Entscheidungen samt Gründen und offenem Stand dokumentieren, damit Chatgrenzen keine Wissensverluste verursachen. |
 | E-002 | Entschieden | Repository öffentlich; keine privaten Betriebskennzahlen, Vertragskonditionen oder Gästedaten dort. Nicht geteilte Projektquellen bzw. geschützte Ablage verwenden. |
-| E-003 | Entschieden | Ausschließlich eigenes Repository und Arbeitsbranch; konkrete Freigaben vor Änderungen, Push, Deployment und externen Eingriffen. Produktivumgebung bis zur Freigabe unverändert. |
+| E-003 | Ersetzt am 02.12.2026 durch E-027 | Ausschließlich eigenes Repository und Arbeitsbranch; konkrete Freigaben vor Änderungen, Push, Deployment und externen Eingriffen. Produktivumgebung bis zur Freigabe unverändert. |
 | E-004 | Entschieden | Hausdesign, Original-Logo, echte Fotos, lokale Schriftarten, maritime Du-Ansprache; konsistente semantische und responsive Oberfläche. |
 | E-005 | Entschieden | H1 Startseite „Ferienwohnungen in Büsum an der Perlebucht“, Claim untergeordnet; hybride Startseite, Übersicht und eigenständige Detailseiten, keine unnötigen doppelten Inhalte. |
 | E-006 | Entschieden | Saphir als gestalterische und künftig technische Referenz; gemeinsame Komponenten zentral für sieben Apartments, individuelle Stammdaten getrennt. |
@@ -32,6 +32,8 @@ Status: **Entschieden** = fachlich vereinbart, keine pauschale Umsetzungsfreigab
 | E-024 | Zurückgestellt | Automatische Überwachung der Kurabgabesatzung; monatliche Prüfung, Meldung bei Änderung oder Fehler, keine automatische Tarifänderung ohne Freigabe. Konkrete Umsetzung offen. |
 | E-025 | Entschieden | Erkannte kleine, risikoarme Barrierefreiheitsverbesserungen im aktuellen Auftrag beheben, spätere umfassende Prüfung bleibt erforderlich. |
 | E-026 | Entschieden | Änderungspaket 5.6: Abstand am Seitenanfang reduzieren, Plus-Lupe, Preislabel/Betrag trennen, dunkles Türkis, native Mengenfelder behalten und Preisbeschreibungen per ARIA verknüpfen, Kurabgabe-Überschrift im Rechner navy, beitragsfreie Kinder nur in der Ausgabe gruppieren. Berechnung, Sonderfälle, übrige Inhalte unverändert. |
+| E-027 | Entschieden, 02.12.2026 | Der ausdrückliche Entwicklungspaketauftrag deckt technische Zwischenschritte bis zum geprüften Testseiten-Deployment nach AGENTS.md ab. Reine Prüfungen bleiben lesend. Die gesonderten Freigaben schützen Produktivbetrieb, externe Systeme und echte Geschäftsvorgänge. Diese Regel ersetzt auch frühere paketbezogene Veröffentlichungsvorbehalte für künftige Aufträge, sofern Iris dort keine engere Grenze setzt. |
+| E-028 | Entschieden, 02.12.2026 | Der Schutz bestehender Reservierungen und der korrekten Belegung aller Apartments hat Vorrang. Smoobu bleibt führend. Getrennte Zugriffsrechte, gesperrte Entwicklungsschreibzugriffe, Schutz vor Doppelbuchungen und geprüfte Rückfallwege sind verbindlich. Das Sicherungskonzept im Projekthandbuch dient der Planung. Die Umsetzung bedarf eigener Freigabe. |
 
 ## Entscheidungsänderungen und offene Abnahmen
 

@@ -1,6 +1,6 @@
 # Projekthandbuch – Haus Aquamarin
 
-Stand: 01.12.2026 · Projekt „09.26 Webseite“
+Stand: 02.12.2026 · Projekt „09.26 Webseite“
 Repository: `IrisBorck/borck-webseite-neu` · Arbeitsbranch: `work/apartments-direkt`
 
 ## Einstieg und Zweck
@@ -23,7 +23,18 @@ Vor jedem Arbeitsauftrag [AGENTS.md](AGENTS.md), diese drei Dokumente, aktuelle 
 
 ## Arbeitsgrenzen
 
-AGENTS.md bleibt verbindlich. Ausschließlich das genannte Repository bearbeiten. Keine Änderungen an Marvins Repository, bestehender Produktivwebsite, Produktivdomain, DNS, Cloudflare, IONOS, Smoobu oder weiteren Diensten ohne konkrete Freigabe. Kein CNAME, Merge nach main, Pages-Deployment oder echte Reservierung ohne gesonderte Zustimmung. Dokumentationsfreigabe ist keine Implementierungsfreigabe.
+Die Paketfreigabe gemäß [AGENTS.md](AGENTS.md) umfasst die technische Umsetzung, Prüfungen, Korrekturen, Dokumentation, Sicherung und den Push auf den Arbeitsbranch. Nach bestandenen Prüfungen darf Work die Testwebsite über den bestehenden Pages-Workflow veröffentlichen und kontrollieren. Iris kann den Umfang einschränken. Prüfaufträge bleiben lesend. Für Eingriffe in Produktion, externe Systeme, Berechtigungen, GitHub-Konfiguration und echte Geschäftsvorgänge gilt der Freigabekatalog in AGENTS.md.
+
+### Konzept zur Sicherung von Smoobu-Reservierungen
+
+Ziel ist, nach einem Verlust den bestätigten Reservierungsstand je Apartment und die betroffenen Nächte zuverlässig rekonstruieren zu können. Smoobu bleibt die führende Datenquelle. Das Konzept ist ein Entwurf für die spätere Betriebsentscheidung.
+
+1. Iris legt den maximal vertretbaren Datenverlust und die Wiederanlaufzeit fest. Daraus Sicherungsintervall und Prüfrhythmus ableiten. Vor buchungsrelevanten Eingriffen zusätzlich einen nachvollziehbaren Ausgangsstand und Rückfallweg festlegen.
+2. Für die spätere Sicherung einen offiziell unterstützten Leseweg prüfen. Als Mindestumfang stabile Reservierungs- und Apartmentkennungen, Aufenthaltszeitraum, Status und Änderungsstand vorsehen, einschließlich Änderungen und Stornierungen. Personenbezogene Zusatzfelder nur bei nachgewiesenem Wiederherstellungsbedarf berücksichtigen.
+3. Versionierte, verschlüsselte Kopien in geschützter privater Ablage mit getrennt verwahrtem Schlüssel vorsehen. Zugriffsrechte, Aufbewahrung, Löschung und Zuständigkeit festlegen. Vollständigkeit und Integrität prüfen, Ausfälle melden und im Prüfprotokoll nur Zeitpunkt und Ergebnis festhalten.
+4. Eine isolierte Rücksicherung zunächst mit synthetischen Reservierungen erproben. Kennungen, Status und Belegung pro Apartment und Nacht vergleichen. Für einen späteren Ernstfall erst neuere Smoobu- und Portaländerungen abgleichen, Abweichungen klären und jede tatsächliche Wiederherstellung in Live-Systemen gesondert freigeben lassen. Damit werden neuere Buchungen und Stornierungen beim Rückspielen berücksichtigt.
+
+Die Einrichtung eines Sicherungsdienstes, ein Export personenbezogener Daten und die praktische Wiederherstellungsprüfung stehen aus.
 
 ## Gestaltung und Inhalte
 
