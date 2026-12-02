@@ -62,7 +62,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-tax-calculator]
   }
   document.addEventListener('saphir-travel-change',event=>{
     const next = (event as CustomEvent).detail;
-    if (next?.adults16 !== journey?.adults16 || next?.children15 !== journey?.children15) { special.checked = false; fields.replaceChildren(); }
+    if (!next?.preserveTax && (next?.adults16 !== journey?.adults16 || next?.children15 !== journey?.children15)) { special.checked = false; fields.replaceChildren(); }
     journey = next; calculate();
   });
   form.addEventListener('change',calculate);

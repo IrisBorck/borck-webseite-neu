@@ -27,7 +27,17 @@ const flow = document.querySelector<HTMLElement>('[data-booking-flow]')!;
 const empty = document.querySelector<HTMLElement>('[data-price-empty]')!;
 const extraFields = [...document.querySelectorAll<HTMLSelectElement>('[data-extra]')];
 const extraNote = document.querySelector<HTMLElement>('[data-extras-note]')!;
-const updatePreview = initBookingPreview(document.querySelector('[data-booking-preview]')!);
+const preview = document.querySelector<HTMLElement>('[data-booking-preview]')!;
+let correcting=false;
+let preserveTax=false;
+const updatePreview = initBookingPreview(preview, counts=>{
+  const params=new URLSearchParams({arrival:arrival.value,departure:departure.value});
+  for(const [key,n] of Object.entries(counts))params.set(key,String(n));
+  if(!readSaphirJourney(params) || arrivalStatus(arrival.value)!=='regular')return false;
+  for(const [key,n] of Object.entries(counts))field(key).value=String(n);
+  correcting=true;preserveTax=true;
+  try {return applyForm();} finally {preserveTax=false;}
+},()=>void checkPrice());
 let travel:Journey|null = null;
 let quote:any = null, tax:any = null;
 let extras = emptyExtras();
@@ -35,7 +45,7 @@ let request:AbortController|null = null;
 let generation = 0, checked = false;
 let accepted = new Map<string,string>();
 const date = (value:string) => new Date(`${value}T12:00:00Z`).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
-const emitTravel = () => document.dispatchEvent(new CustomEvent('saphir-travel-change',{detail:travel}));
+const emitTravel = () => document.dispatchEvent(new CustomEvent('saphir-travel-change',{detail:preserveTax && travel ? {...travel,preserveTax:true} : travel}));
 const readForm = () => readSaphirJourney(new URLSearchParams(Object.fromEntries(['arrival','departure',...partyKeys].map(k=>[k,field(k).value]))));
 let boxVisible=false;
 function updateBar(){
@@ -50,11 +60,12 @@ function showState(title:string,description:string) {
   primary.querySelector('[data-result-description]')!.textContent=(quote?'':' · ')+description;
   primary.toggleAttribute('data-available',Boolean(quote));
 }
-function renderPrice() {
+function renderPrice(failure?:string) {
   updateBar();
   breakdown.hidden = !quote; empty.hidden = Boolean(quote);
-  flow.hidden = !quote;
-  if (!quote) { updatePreview(null, travel); document.querySelector<HTMLDetailsElement>('[data-booking]')!.open = false; return; }
+  flow.hidden = !quote && !correcting;
+  flow.toggleAttribute('data-repricing',!quote && correcting);
+  if (!quote) { updatePreview(null, travel, failure); document.querySelector<HTMLDetailsElement>('[data-booking]')!.open = false; return; }
   const write = (selector:string,value:string) => { breakdown.querySelector<HTMLElement>(selector)!.textContent=value; };
   const validTax = compatibleTax(tax,travel) && tax.adults16===travel?.adults16 && tax.children15===travel?.children15;
   write('[data-base-price]',euro(quote.baseCents)); write('[data-short-price]',euro(quote.shortStayCents));
@@ -64,11 +75,11 @@ function renderPrice() {
   write('[data-tax-price]',validTax?euro(tax.cents):'Noch nicht berechenbar');
   write('[data-sum-label]',validTax?'Voraussichtliche Aufenthaltsgesamtkosten':'Zwischensumme ohne Kurabgabe');
   const total = euro(quote.totalCents+extrasCents(extras)+(validTax?tax.cents:0));
-  const preview = document.querySelector<HTMLElement>('[data-booking-preview]')!;
   preview.hidden = !validTax;
   document.querySelector<HTMLElement>('[data-preview-link]')!.hidden = !validTax;
   if (validTax) updatePreview({travel: travel!, quote, extras, taxCents: validTax ? tax.cents : null,
     totalCents: validTax ? quote.totalCents + extrasCents(extras) + tax.cents : null});
+  else updatePreview(null,travel,'Die Kurabgabe ist noch offen.');
   write('[data-price-sum]',total);
   price.textContent = total;
   status.textContent = validTax ? 'Voraussichtlicher Gesamtpreis' : 'Zwischensumme ohne Kurabgabe';
@@ -116,6 +127,7 @@ function applyForm() {
     for(const [key,value] of accepted)field(key).value=value;
     validate();return false;
   }
+  if(!preserveTax)correcting=false;
   acceptJourney(next);if(automatic && next)timer=setTimeout(()=>void checkPrice(),300);return true;
 }
 async function checkPrice() {
@@ -143,15 +155,15 @@ async function checkPrice() {
       showState(item.status==='minimum_stay'?minimumStayMessage(item.minimumNights,selected):item.status==='unavailable'?'Zeitraum nicht verfügbar':item.status==='restriction'?'Nicht direkt buchbar':'Preis derzeit nicht abrufbar',item.status==='minimum_stay'?'Frag Iris, ob eine kürzere Buchung möglich ist.':'Prüfe einen anderen Zeitraum.');
       action.textContent='Zeitraum ändern';empty.textContent=price.textContent;
     }
-    renderPrice();
+    renderPrice(quote?undefined:price.textContent || 'Kein Angebot verfügbar.');
   } catch {
     if(run!==generation)return;
     showState('Preis derzeit nicht abrufbar','Iris hilft: 0172 7952082');
-    empty.textContent='Bitte versuche es erneut oder frag Iris.';action.textContent='Erneut prüfen';
+    empty.textContent='Bitte versuche es erneut oder frag Iris.';action.textContent='Erneut prüfen';renderPrice('Preis derzeit nicht abrufbar. Bitte erneut prüfen.');
   } finally {clearTimeout(timeout);if(run===generation){action.disabled=false;submit.disabled=false;request=null;}}
 }
 document.addEventListener('booking-window-closed',()=>{
-  clearTimeout(timer);generation++;request?.abort();request=null;quote=null;checked=false;renderPrice();
+  clearTimeout(timer);generation++;request?.abort();request=null;quote=null;checked=false;correcting=false;renderPrice();
   action.disabled=false;submit.disabled=false;action.textContent='Persönlich anfragen';
   showState('Auf Anfrage','Für diese Anreise bitte persönlich melden.');
 });

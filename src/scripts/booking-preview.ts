@@ -9,7 +9,14 @@ type Selection = {travel:Party;quote:{baseCents:number;shortStayCents:number;nig
 const deDate = (iso:string) => iso.split('-').reverse().join('.');
 const bands = ['adults16','children3to15','infants2'] as const;
 
-export function initBookingPreview(root:HTMLElement) {
+type Counts = Pick<Party,typeof bands[number]>;
+function partyLabel(p:Counts) {
+  return [p.adults16 && p.adults16+' '+(p.adults16===1?'Erwachsener':'Erwachsene'),
+    p.children3to15 && p.children3to15+' '+(p.children3to15===1?'Kind':'Kinder'),
+    p.infants2 && p.infants2+' '+(p.infants2===1?'Kleinkind':'Kleinkinder')].filter(Boolean).join(' · ');
+}
+
+export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=>boolean, retry:()=>void) {
   const form = root.querySelector('form')!;
   const get = <T extends HTMLElement = HTMLElement>(selector:string) => form.querySelector<T>(selector)!;
   const list = get('[data-list]');
@@ -18,6 +25,11 @@ export function initBookingPreview(root:HTMLElement) {
   const input = (el:HTMLElement, selector:string) => el.querySelector<HTMLInputElement>(selector)!;
   const checked = (name:string) => form.querySelector<HTMLInputElement>('input[name="'+name+'"]:checked')?.value;
   let selection:Selection|null = null;
+  let currentParty:Party|null=null;
+  let inferred:Counts|null = null;
+  let previousTotal:number|null = null;
+  let acceptedOffer = '';
+  const signature = () => selection ? JSON.stringify(selection) : '';
   let attempted = false;
   let errorId = 0;
   function setText(el:HTMLElement, value:string) {
@@ -63,27 +75,36 @@ export function initBookingPreview(root:HTMLElement) {
       plan.textContent = 'Später gibst du deine Kartendaten in der sicheren Stripe-Zahlungsmaske ein.';
     } else if (checked('payment') === 'transfer' && total != null) {
       const labels = {full:'Gesamtzahlung',deposit:'Anzahlung',balance:'Restzahlung'};
-      plan.textContent = 'Voraussichtlicher Zahlungsplan: '+paymentPlan(total,selection!.travel.arrival)
-        .map(row => labels[row.kind as keyof typeof labels]+': '+euro(row.cents)+' bis '+deDate(row.due)).join(' · ');
+      const rows = paymentPlan(total,selection!.travel.arrival).map(row=>{
+        const line=document.createElement('p');
+        const label=document.createElement('strong');
+        label.textContent=labels[row.kind as keyof typeof labels]+': '+euro(row.cents);
+        line.append(label,' bis '+deDate(row.due));return line;
+      });
+      if (plan.textContent !== 'Voraussichtlicher Zahlungsplan'+rows.map(row=>row.textContent).join('')) {
+        plan.replaceChildren('Voraussichtlicher Zahlungsplan',...rows);
+      }
     } else plan.textContent = '';
   }
 
   function readBirth(person:HTMLElement) {
     const parts = Array.from(person.querySelectorAll<HTMLInputElement>('[data-part]')).map(el=>el.value);
-    return birthDate(parts[0],parts[1],parts[2],bookingWindow().today,selection!.travel.arrival);
+    return birthDate(parts[0],parts[1],parts[2],bookingWindow().today,currentParty!.arrival);
   }
 
   function refresh() {
-    if (!selection) return false;
-    const persons = people();
-    const counts = {adults16:0,children3to15:0,infants2:0};
-    let complete = 0;
     const digital = checked('guestCard') === 'digital';
     const consent = get('[data-consent]');
     consent.hidden = !digital;
     const checkbox = input(consent,'input');
     checkbox.required = digital;
     if (!digital) checkbox.checked = false;
+    get('[data-consent-note]').hidden = checkbox.checked;
+    if (!selection) return false;
+    const persons = people();
+    const counts = {adults16:0,children3to15:0,infants2:0};
+    let complete = 0;
+
 
     for (const el of form.querySelectorAll<HTMLInputElement>('input[data-field][required]')) {
       el.setCustomValidity(el.value.trim() ? '' : 'Bitte fülle dieses Feld aus.');
@@ -108,33 +129,78 @@ export function initBookingPreview(root:HTMLElement) {
       const filled = Boolean(date) && Array.from(fields).every(el=>el.value.trim() && el.validity.valid);
       if (filled) complete++;
       if (i) {
-        const name = Array.from(person.querySelectorAll<HTMLInputElement>('[data-field]')).map(el=>el.value.trim()).filter(Boolean).join(' ');
-        person.parentElement!.querySelector('summary')!.textContent = 'Mitreisender '+i+(name?' · '+name:'')+(filled?' · ✓ Vollständig':'');
+        const names = Array.from(fields,el=>el.value.trim());
+        setText(person.parentElement!.querySelector('[data-person-name]')!, names.every(Boolean)?names.join(' '):'Mitreisender '+i);
+        setText(person.parentElement!.querySelector('[data-complete]')!,filled?'✓ Vollständig':'');
       }
     }
     const progress=''+complete+' von '+persons.length+' Reisenden vollständig erfasst';
     if (get('[data-progress]').textContent!==progress) get('[data-progress]').textContent=progress;
     const mismatch = bands.some(key=>counts[key]>selection!.travel[key]);
-    setText(get('[data-mismatch]'), mismatch ? 'Die Geburtsdaten passen am Anreisetag nicht zur gewählten Reisegruppe. Bitte korrigiere ein Geburtsdatum oder ändere die Reisegruppe oben unter „Preis & Verfügbarkeit“. Prüfe danach den neuen Preis und bestätige deine Auswahl erneut.' : '');
+    inferred = persons.every(person=>readBirth(person)) && mismatch ? counts : null;
+    get('[data-mismatch]').hidden = !inferred;
+    if (inferred) {
+      setText(get('[data-original]'),partyLabel(selection.travel));
+      setText(get('[data-inferred]'),partyLabel(inferred));
+      acceptedOffer='';
+    }
+    const reviewing = previousTotal!=null && !inferred && acceptedOffer!==signature();
+    get('[data-review]').hidden=!reviewing;
+    get('[data-confirm]').hidden=!reviewing || !persons.every(person=>readBirth(person));
+    get('[data-retry]').hidden=true;
+    if(reviewing){
+      setText(get('[data-review-status]'),'Aktualisierte Reisegruppe: '+partyLabel(selection.travel)+
+        '. Bisheriger Gesamtpreis: '+euro(previousTotal)+'. Neuer Gesamtpreis: '+euro(selection.totalCents)+'.');
+    }
     for (const el of form.querySelectorAll<HTMLInputElement>('input:not([data-part])')) {
       if (attempted) fieldError(el,el.validity.valid?'':el.validity.typeMismatch?'Bitte gib eine gültige E-Mail-Adresse ein.':el.type==='radio'?'Bitte wähle eine Option.':el.type==='checkbox'?'Bitte bestätige die digitale Zusendung oder wähle Papier.':'Bitte fülle dieses Feld aus.');
     }
     payment();
-    return !mismatch && selection.totalCents!=null;
+    return !reviewing && !mismatch && selection.totalCents!=null;
   }
 
+  get('[data-edit-birth]').addEventListener('click',()=>{
+    if(!inferred || !selection)return;
+    const person=people().find(person=>{
+      const band=readBirth(person)?.band as keyof Counts;
+      return inferred![band]>selection!.travel[band];
+    });
+    if(!person)return;
+    const panel=person.closest('details');if(panel)panel.open=true;
+    input(person,'[data-part=day]').focus();
+  });
+  get('[data-apply]').addEventListener('click',()=>{
+    if(!selection || !inferred)return;
+    const oldTotal=previousTotal;
+    previousTotal=selection.totalCents;
+    acceptedOffer='';
+    get('[data-review-tax]').hidden=!document.querySelector<HTMLInputElement>('#tax-special')?.checked;
+    if(!applyParty(inferred)){
+      previousTotal=oldTotal;
+      get('[data-outcome]').textContent='Die Änderung wurde nicht übernommen. Bitte prüfe die Belegungsgrenzen und deine Reisegruppe.';
+      get('[data-outcome]').setAttribute('tabindex','-1');get('[data-outcome]').focus();
+    }else get('[data-review-status]').focus();
+  });
+  get('[data-retry]').addEventListener('click',retry);
+  get('[data-confirm]').addEventListener('click',()=>{
+    if(!selection || inferred || !people().every(person=>readBirth(person)))return;
+    acceptedOffer=signature();refresh();
+    get('[data-outcome]').textContent='Aktualisierte Reisegruppe und Gesamtpreis bestätigt.';
+    get<HTMLButtonElement>('[type=submit]').focus();
+  });
   form.addEventListener('focusout',event=>{
     const el = event.target as HTMLInputElement;
-    if (!selection || !el.dataset.part) return;
+    if (!currentParty || !el.dataset.part) return;
     const person = el.closest<HTMLElement>('[data-person]')!;
     if (el.dataset.part!=='year' && /^\d$/.test(el.value)) el.value=el.value.padStart(2,'0');
-    if (el.dataset.part==='year') {
-      const remaining = {...selection.travel};
+    const year=input(person,'[data-part=year]');
+    if (/^\d{2}$/.test(year.value)) {
+      const remaining = {...currentParty};
       for (const other of people().filter(item=>item!==person)) {
         const date = readBirth(other);
         if (date) remaining[date.band as typeof bands[number]]--;
       }
-      el.value=expandYear(input(person,'[data-part=day]').value,input(person,'[data-part=month]').value,el.value,bookingWindow().today,selection.travel.arrival,remaining);
+      year.value=expandYear(input(person,'[data-part=day]').value,input(person,'[data-part=month]').value,year.value,bookingWindow().today,currentParty.arrival,remaining);
     }
     refresh();
   });
@@ -156,11 +222,24 @@ export function initBookingPreview(root:HTMLElement) {
     } else get('[data-outcome]').textContent='Simulation noch nicht möglich. Bitte prüfe die Reisegruppe und den Gesamtpreis.';
   });
 
-  return (next:Selection|null, pendingParty?:Party|null)=>{
+  return (next:Selection|null, pendingParty?:Party|null, stateMessage?:string)=>{
     if (pendingParty) while (list.children.length > pendingParty.totalPeople - 1) list.lastElementChild!.remove();
     selection=next;
+    currentParty=next?.travel ?? pendingParty ?? null;
     get('[data-outcome]').textContent='';
-    if (!next) return;
+    if (!next) {
+      acceptedOffer='';
+      if(previousTotal!=null){
+        get('[data-mismatch]').hidden=true;
+        get('[data-review]').hidden=false;
+        get('[data-confirm]').hidden=true;
+        get('[data-retry]').hidden=!stateMessage;
+        setText(get('[data-review-status]'),stateMessage || 'Reisegruppe übernommen. Preis und Verfügbarkeit werden geprüft …');
+        for(const el of form.querySelectorAll('[data-total]'))el.textContent='Gesamtpreis noch offen';
+        get('[data-lines]').replaceChildren();get('[data-plan]').replaceChildren();
+      }
+      return;
+    }
     const {travel,quote,extras,totalCents,taxCents}=next;
     while (list.children.length>travel.totalPeople-1) list.lastElementChild!.remove();
     while (list.children.length<travel.totalPeople-1) list.append(get<HTMLTemplateElement>('template').content.cloneNode(true));
@@ -178,12 +257,19 @@ export function initBookingPreview(root:HTMLElement) {
     get('[data-question]').textContent=one?'Wie heißt deine Fellnase?':'Wie heißen deine Fellnasen?';
     get('[data-trip]').textContent=deDate(travel.arrival)+' – '+deDate(travel.departure)+' · '+quote.nights+' Nächte';
     get('[data-party]').textContent='Erwachsene: '+travel.adults16+' · Kinder (3–15): '+travel.children3to15+' · Kleinkinder (bis 2): '+travel.infants2+' · Hunde: '+extras.dogs;
-    const lines=['Unterkunftspreis: '+euro(quote.baseCents)];
-    if(quote.shortStayCents) lines.push('Kurzreisezuschlag: '+euro(quote.shortStayCents));
-    for (const item of extraLines(extras)) lines.push(item.quantity+' × '+item.label+': '+euro(item.cents));
-    lines.push('Kurabgabe: '+(taxCents==null?'noch offen':euro(taxCents)));
-    get('[data-lines]').replaceChildren(...lines.map(text=>{const li=document.createElement('li');li.textContent=text;return li;}));
-    for(const el of form.querySelectorAll('[data-total]')) el.textContent='Voraussichtlicher Gesamtpreis: '+(totalCents==null?'noch offen':euro(totalCents));
+    const lines=[['Unterkunftspreis',euro(quote.baseCents)]];
+    if(quote.shortStayCents) lines.push(['Kurzreisezuschlag',euro(quote.shortStayCents)]);
+    for (const item of extraLines(extras)) lines.push([item.quantity+' × '+item.label,euro(item.cents)]);
+    lines.push(['Kurabgabe',taxCents==null?'noch offen':euro(taxCents)]);
+    get('[data-lines]').replaceChildren(...lines.map(([label,amount])=>{
+      const row=document.createElement('div'), term=document.createElement('dt'), value=document.createElement('dd');
+      term.textContent=label;value.textContent=amount;row.append(term,value);return row;
+    }));
+    for(const el of form.querySelectorAll('[data-total]')){
+      const amount=document.createElement('strong');
+      amount.textContent=totalCents==null?'noch offen':euro(totalCents);
+      el.replaceChildren('Voraussichtlicher Gesamtpreis: ',amount);
+    }
     refresh();
   };
 }

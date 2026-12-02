@@ -1,6 +1,6 @@
 // Against the static build. Only local assets and synthetic availability responses are served.
 import assert from 'node:assert/strict';
-import {chromium} from 'playwright';
+import {chromium,webkit} from 'playwright';
 import executable from '@sparticuz/chromium';
 import {readFile} from 'node:fs/promises';
 import {birthDate,expandYear} from '../src/lib/birth-date.mjs';
@@ -19,10 +19,14 @@ assert.equal(birthDate('15','1','2011',today,arrival).band,'adults16');
 assert.equal(paymentPlan(50000,'2026-12-30',now)[0].kind,'full');
 assert.equal(paymentPlan(50000,'2027-01-05',now)[0].due,'2026-12-06');
 
-const browser=await chromium.launch({executablePath:await executable.executablePath(),args:executable.args.filter(x=>x!=='--single-process')});
+const browser=process.env.PREVIEW_WEBKIT ? await webkit.launch() : await chromium.launch({executablePath:await executable.executablePath(),args:executable.args.filter(x=>x!=='--single-process')});
 try {
   for (const [width,adult,child,infant] of [[1440,2,1,1],[390,2,0,0],[320,1,0,0]]) {
     const page=await browser.newPage({viewport:{width,height:900}});
+    const reference=width===1440;
+    const arrival=reference?'2026-12-04':'2027-01-15', departure=reference?'2026-12-12':'2027-01-19';
+    let failQuote=false;
+    let holdQuote=null;
     const incidents=[];
     page.on('pageerror',error=>incidents.push(error.message));
     await page.clock.setFixedTime(now);
@@ -31,7 +35,9 @@ try {
       assert.equal(route.request().method(),'GET');
       if(url.pathname==='/availability'){
         assert.deepEqual([...url.searchParams.keys()].sort(),['arrival','departure','guests']);
-        return route.fulfill({json:{travel:{arrival,departure,guests:Number(url.searchParams.get('guests'))},apartments:[{id:'saphir',status:'available',baseCents:42000,currency:'EUR'}]}});
+        if(holdQuote)await holdQuote;
+        if(failQuote)return route.fulfill({status:503,json:{}});
+        return route.fulfill({json:{travel:{arrival,departure,guests:Number(url.searchParams.get('guests'))},apartments:[{id:'saphir',status:'available',baseCents:url.searchParams.get('guests')==='4'?52000:42000,currency:'EUR'}]}});
       }
       if(url.pathname==='/calendar')return route.fulfill({status:503,json:{error:'calendar_unavailable'}});
       if(url.origin!=='http://preview.local'){incidents.push(url.origin);return route.abort();}
@@ -51,6 +57,8 @@ try {
     assert.equal(await root.locator('[data-companions]').isVisible(),adult+child+infant>1);
     const total=async()=>assert((await root.locator('[data-total]').first().textContent()).includes(await page.locator('[data-price-sum]').textContent()));
     await total();
+    await page.locator('[data-preview-link] a').click();
+    await page.waitForFunction(()=>document.querySelector('[data-booking-preview] header').getBoundingClientRect().top>=document.querySelector('[data-saphir-booking]').getBoundingClientRect().bottom-1);
     const dogSelect=page.locator('[data-extra=dogs]');
     for (const n of [1,2,0]) {
       await dogSelect.selectOption(String(n));assert.equal(await root.locator('[data-dog-fields] input').count(),n);
@@ -67,9 +75,12 @@ try {
       const person=persons.nth(i);
       await person.locator('[data-field=firstName]').fill("İpek-Anne");
       await person.locator('[data-field=lastName]').fill("O’Test 范");
-      for(const [key,value] of [['day','5'],['month','4'],['year',i<adult?'93':i<adult+child?'18':'25']]){
+      const parts=[['day','5'],['month','4'],['year',i<adult?'93':i<adult+child?'18':'25']];
+      if(i===0)parts.unshift(parts.pop()); // Jahr vor Tag/Monat, etwa bei der Adressvervollständigung.
+      for(const [key,value] of parts){
         const part=person.locator('[data-part='+key+']');
         await part.fill(value);await part.press('Tab');
+        assert(!await page.locator(':focus').evaluate(el=>el.matches('[data-field=street]')) || i===0);
       }
       assert.match(await person.locator('[data-birth-status]').textContent(),/✓ Gültiges Geburtsdatum: 05.04./);
       if(i){
@@ -82,10 +93,52 @@ try {
     assert.match(await root.locator('[data-progress]').textContent(),new RegExp((adult+child+infant)+' von '+(adult+child+infant)));
     await root.locator('[value=digital]').check();await root.locator('[value=transfer]').check();
     await root.locator('[type=submit]').click();assert.equal(await page.locator(':focus').getAttribute('type'),'checkbox');
-    await root.locator('[type=checkbox]').check();assert.match(await root.locator('[data-plan]').textContent(),/Anzahlung: 50,00.*09.12.2026.*Restzahlung.*16.12.2026/);
+    await root.locator('[type=checkbox]').check();assert.match(await root.locator('[data-plan]').textContent(),reference?/Gesamtzahlung/:/Anzahlung: 50,00.*09.12.2026.*Restzahlung.*16.12.2026/);
     await root.locator('[type=submit]').click();assert.match(await root.locator('[data-outcome]').textContent(),/Simulation abgeschlossen/);
     await root.locator('[value=paper]').check();assert(!await root.locator('[type=checkbox]').isChecked());
     await root.locator('[value=card]').check();assert.match(await root.locator('[data-plan]').textContent(),/Stripe/);
+    if(reference){
+      const adjusted=persons.nth(3);
+      const year=adjusted.locator('[data-part=year]');
+      const previous=await root.locator('[data-total]').first().textContent();
+      assert.match(await page.locator('[data-tax-price]').textContent(),/50,40/);
+      await year.fill('1990');await year.press('Tab');
+      assert.match(await root.locator('[data-inferred]').textContent(),/3 Erwachsene · 1 Kind/);
+      await root.locator('[data-edit-birth]').click();
+      assert(await page.locator(':focus').evaluate(el=>el.matches('[data-part=day]')));
+      await year.fill('2025');await year.press('Tab');
+      assert(!await root.locator('[data-mismatch]').isVisible());
+      await year.fill('1990');await year.press('Tab');
+      failQuote=true;
+      await root.locator('[data-apply]').click();
+      await root.locator('[type=submit]').click();
+      assert.doesNotMatch(await root.locator('[data-outcome]').textContent(),/Simulation abgeschlossen/);
+      await root.locator('[data-retry]').waitFor();
+      let release;
+      holdQuote=new Promise(resolve=>{release=resolve;});
+      failQuote=false;await root.locator('[data-retry]').click();
+      await year.fill('2025');await year.press('Tab');
+      release();holdQuote=null;
+      await root.locator('[data-mismatch]').waitFor();
+      assert(!await root.locator('[data-confirm]').isVisible());
+      await year.fill('1990');await year.press('Tab');
+      await root.locator('[data-confirm]').waitFor();
+      assert.match(await page.locator('[data-tax-price]').textContent(),/75,60/);
+      assert.match(await page.locator('[data-base-price]').textContent(),/520,00/);
+      await total();
+      assert((await root.locator('[data-review-status]').textContent()).includes(previous.split(': ')[1]));
+      assert.equal(await year.inputValue(),'1990');
+      assert.equal(await page.locator('[data-extra=towels]').inputValue(),'2');
+      await root.locator('[type=submit]').click();
+      assert.doesNotMatch(await root.locator('[data-outcome]').textContent(),/Simulation abgeschlossen/);
+      await root.locator('[value=transfer]').check();
+      const sum=await page.locator('[data-price-sum]').textContent();
+      assert((await root.locator('[data-plan]').textContent()).includes(sum));
+      assert.equal(await page.locator('[data-stay-price]').textContent(),sum);
+      await root.locator('[data-confirm]').click();
+      await root.locator('[type=submit]').click();
+      assert.match(await root.locator('[data-outcome]').textContent(),/Simulation abgeschlossen/);
+    }
     const birthday=persons.first().locator('[data-part=year]');
     await birthday.fill('2024');await birthday.press('Tab');assert.match(await root.locator('[data-mismatch]').textContent(),/Reisegruppe/);
     await root.locator('[type=submit]').click();assert.match(await root.locator('[data-outcome]').textContent(),/noch nicht möglich/);
@@ -94,7 +147,7 @@ try {
       await root.locator('[data-list] summary').first().click();await root.locator('[type=submit]').click();
       assert(await root.locator('[data-list] details').first().evaluate(el=>el.open && el.contains(document.activeElement)));
       await page.locator('[data-edit-travel]').click();
-      await page.locator('#saphir-travel-form [name=infants2]').fill('0');
+      await page.locator('#saphir-travel-form [name=adults16]').selectOption('2');
       await root.waitFor();assert.equal(await persons.count(),adult+child);
       assert.equal(await persons.first().locator('[data-field=firstName]').inputValue(),'İpek-Anne');await total();
     }
