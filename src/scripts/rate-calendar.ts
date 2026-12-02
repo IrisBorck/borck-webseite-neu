@@ -10,9 +10,20 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   const table = get<HTMLTableElement>('table');
   const message = get('[data-calendar-message]');
   const fallback = get<HTMLDetailsElement>('[data-fallback]');
-  fallback.addEventListener('toggle',()=>{
+  get('[data-fallback-help]').hidden = true;
+  let fallbackNeeded = true;
+  function updateFallback() {
+    fallback.hidden = !fallbackNeeded && !fallback.open && !fallback.contains(document.activeElement);
+  }
+  fallback.addEventListener('focusout', () => queueMicrotask(updateFallback));
+  fallback.addEventListener('toggle', () => {
+    updateFallback();
     const frame = get<HTMLIFrameElement>('iframe');
-    if (fallback.open && !frame.hasAttribute('src')) frame.src = frame.dataset.src!;
+    if (fallback.open && !frame.hasAttribute('src')) {
+      frame.hidden = false;
+      get('#calendar-status').hidden = false;
+      frame.src = frame.dataset.src!;
+    }
   });
   const firstMonth = () => bookingWindow().today.slice(0,7);
   let month = firstMonth();
@@ -87,13 +98,17 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
       table.tBodies[0].replaceChildren(...Array.from(body.rows));
       table.caption!.textContent=name+' · Nächte und Grundpreise';
       table.hidden=false;
+      fallbackNeeded = incomplete;
+      updateFallback();
       message.classList.toggle('sr', !incomplete);
       message.textContent=name+(incomplete?' · Einzelne Angaben fehlen.':' · Tagesdaten geladen.');
       timer=setTimeout(()=>void load(),Math.min(remaining,300_000));
     } catch (error) {
       if(controller!==active)return;
+      fallbackNeeded = true;
+      updateFallback();
       message.classList.remove('sr');
-      message.textContent=(error instanceof Error && error.message==='calendar_stale'?'Kalenderdaten veraltet.':'Kalenderdaten momentan nicht verfügbar.')+' Bitte nutze den bisherigen Belegungskalender.';
+      message.textContent=(error instanceof Error && error.message==='calendar_stale'?'Kalenderdaten veraltet.':'Kalenderdaten momentan nicht verfügbar.')+' Bitte nutze den alternativen Kalender.';
     } finally {clearTimeout(timeout);}
   }
   get('[data-month-controls]').hidden=!root.dataset.endpoint;

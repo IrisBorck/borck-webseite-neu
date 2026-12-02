@@ -25,9 +25,10 @@ const fee = (bookingPolicy.shortStayCents / 100).toLocaleString('de-DE');
   <p class="sr">× Nicht verfügbar · ? Angabe fehlt · diagonale Fläche: Belegungsgrenze</p>
   <p>Preise pro Nacht für {baseGuests} Personen. Für weitere Personen können Aufpreise anfallen. Bei weniger als {minimum === 5 ? 'fünf' : minimum} Nächten einmalig {fee} € Kurzreisezuschlag.</p>
   <p class="price-link">Den konkreten Preis findest du unter <a href={priceLink}>„Preis &amp; Verfügbarkeit“</a>.</p>
-  <details data-fallback><summary>Bisherigen Belegungskalender öffnen</summary>
-    <iframe id="saphir-calendar" data-src={fallback} title={'Belegungskalender für '+name} sandbox="allow-scripts" referrerpolicy="no-referrer" height="100"></iframe>
-    <p id="calendar-status" role="status">Der bisherige Kalender wird geladen.</p>
+  <details data-fallback><summary>Alternativen Kalender öffnen</summary>
+    <p data-fallback-help>Auch der alternative Kalender benötigt JavaScript. Du kannst die <a href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/kontakt/'}>Verfügbarkeit persönlich erfragen</a>.</p>
+    <iframe hidden id="saphir-calendar" data-src={fallback} title={'Belegungskalender für '+name} sandbox="allow-scripts" referrerpolicy="no-referrer" height="100"></iframe>
+    <p hidden id="calendar-status" role="status">Der alternative Kalender wird geladen.</p>
     <a href={fallback}>Belegungskalender separat öffnen</a>
   </details>
 </aside>

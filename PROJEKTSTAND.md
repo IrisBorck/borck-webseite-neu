@@ -69,3 +69,9 @@ Iris hat die Veröffentlichung von 6.1 auf der Testseite und die erste gestalter
 Die Wochentage behalten Navy auf Aqua mit seegrüner Unterlinie. Für die kleinen Buchstaben erreicht originales Seegrün auf Aqua 2,29:1, Navy auf Aqua 11,09:1. Als mögliche Variante für seegrüne Schrift käme ein Navy-Hintergrund infrage (4,84:1).
 
 Vollständiger Vorschau-Build, Apartment-/Kalendertests und Buchungstests erfolgreich. Lokale Chromium-Prüfung mit synthetischen Monatsdaten bei 1440, 390 und 320 Pixeln einschließlich 200 % Schrift, Kalenderbreite, Tastaturnavigation, Accessibility Tree, Datenlücken, Fehlerzuständen und Öffnen der Rückfallansicht. Die manuelle Safari-/VoiceOver-Abnahme und die separate Veröffentlichung von 6.2 durch Iris stehen aus.
+
+## 02.12.2026 – Bedarfsabhängiger Rückfallkalender, Paket 6.3
+
+Nach der gestalterischen iMac-Abnahme von 6.2 erscheint „Alternativen Kalender öffnen“ bei Abruffehlern, Zeitüberschreitung, veralteten oder unvollständigen Tagesdaten. Nach vollständigem aktuellem Abruf wird der Bereich samt Link ausgeblendet. Ein geöffneter Bereich bleibt bis zum Schließen zugänglich, ein fokussierter bis zum Verlassen. Das Widget lädt erst beim Öffnen. Ohne JavaScript funktionieren der native Aufklappbereich und der separate Link. Da die Smoobu-Anzeige JavaScript benötigt, ist dort auch die persönliche Verfügbarkeitsanfrage verlinkt.
+
+Lokale Prüfung mit synthetischen Monatsdaten in Chromium: Normalbetrieb, HTTP-Fehler, zwölfsekündige Zeitüberschreitung, abgelaufene Daten, fehlende Preise, Wiederherstellung, Fokus, Tastatur und Accessibility Tree. Der separate Link und der Kontaktweg wurden zusätzlich mit deaktiviertem JavaScript geprüft. Vorschau-Build und Apartment-/Kalendertests erfolgreich. Eine manuelle Safari-/VoiceOver-Abnahme steht aus. Die Veröffentlichung erfolgt separat.
