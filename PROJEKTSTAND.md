@@ -111,4 +111,8 @@ Tag und Monat wechseln bei der ersten gültigen zweistelligen Eingabe ins nächs
 
 In der Buchungsübersicht lassen sich Werberabatt und Wertguthaben lokal an einer festen Beispielreise erproben. Der angefragte Unterkunftspreis, die Kurabgabe und der Zahlungsplan werden von dieser Vorschau nicht verändert. Die [technische Vorprüfung](docs/AKTIONSCODES.md) dokumentiert den API-Vertrag, die offenen Anbieterfragen und den vorgesehenen lesenden Test für 7.2. Ein gültiger Smoobu-Aktionscode wurde nicht live geprüft.
 
-Prüfumfang: vollständiger Vorschau-Build, Apartment-/Kalenderregression, Buchungstests, Pilot-Browsersimulation und Formularprüfungen in Chromium und WebKit. Die praktischen Prüfungen mit Safari/VoiceOver und auf einem echten iPhone stehen aus. Die dritte Meilensteinsicherung erfolgt nach Iris’ praktischer Abnahme und gesonderter Bestätigung.
+Prüfumfang: vollständiger Vorschau-Build, Apartment-/Kalenderregression, Buchungstests, Pilot-Browsersimulation und Formularprüfungen in Chromium und WebKit. Die praktischen Prüfungen mit Safari/VoiceOver und auf einem echten iPhone stehen aus.
+
+## 02.12.2026 – Dritter Meilenstein: eigenes Buchungsformular Saphir
+
+Der auf GitHub geprüfte Branch `meilenstein/saphir-buchungsformular-2026-12-02` sichert Paket 7.1.2 auf Commit `12a564e0546762206ffc03b660774ed19dd8525c`. Der Entwicklungsbranch ist `work/apartments-direkt`. Die beiden früheren Meilensteine zeigen weiterhin auf die oben dokumentierten Commits. Für die abschließende Qualitätssicherung stehen die praktischen Prüfungen mit VoiceOver und auf einem echten iPhone aus.
