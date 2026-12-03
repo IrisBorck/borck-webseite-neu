@@ -142,7 +142,7 @@ async function checkPrice() {
     if(!bar.dataset.endpoint)throw Error('No endpoint');
     // Regular occupancy only: infants remain in the journey but not API guests.
     const url=travelURL(bar.dataset.endpoint,selected,location.origin);
-    const response=await fetch(url,{signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error',headers:{Accept:'application/json'}});
+    const response=await fetch(url,{signal:controller.signal,cache:'no-store',credentials:preview.hasAttribute('data-server-simulation')?'same-origin':'omit',redirect:'error',headers:{Accept:'application/json'}});
     if(!response.ok)throw Error('Unavailable');
     const item=saphirResult(await response.json(),selected);
     if(run!==generation)return;

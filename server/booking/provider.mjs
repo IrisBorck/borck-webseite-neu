@@ -24,8 +24,20 @@ export class SmoobuProvider {
  async availability(selection=SCOPE){
   const {arrival,departure,guests=2}=selection;
   const customerId=Number(this.env.SMOOBU_CUSTOMER_ID);requireThat(Number.isSafeInteger(customerId)&&customerId>0,'provider_configuration',503);
-  const raw=await this.call('POST','/booking/checkApartmentAvailability',{arrivalDate:arrival,departureDate:departure,guests,apartments:[SCOPE.apartmentId],customerId});
+  const raw=await this.call('POST','/booking/checkApartmentAvailability',{arrivalDate:arrival,departureDate:departure,guests,apartments:[SCOPE.apartmentId],customerId,...(selection.discountCode?{discountCode:selection.discountCode}:{})});
   const item=normalizeAvailability(raw,{arrival,departure,guests},this.env.SMOOBU_PRICE_UNIT).find(x=>x.id==='saphir');
+  if(item.status==='available'&&selection.apartment){
+   const elements=raw.prices[SCOPE.apartmentId].priceElements;
+   if(selection.discountCode){
+    requireThat(Array.isArray(elements),'discount_unverified',409);
+    const coupons=elements.filter(e=>e?.type==='coupon');
+    requireThat(coupons.length===1,'discount_unverified',409);
+    const amount=coupons[0].amount*(this.env.SMOOBU_PRICE_UNIT==='major'?100:1);
+    requireThat(typeof coupons[0].amount==='number'&&coupons[0].currencyCode==='EUR'&&Number.isSafeInteger(Math.round(amount))&&Math.abs(amount-Math.round(amount))<0.00001&&amount<0,'discount_unverified',409);
+    item.discountCents=-Math.round(amount);
+   }
+   if(Array.isArray(elements))item.priceElements=elements;
+  }
   return item;
  }
  async create(booking){
@@ -52,7 +64,10 @@ export class SmoobuProvider {
 // Local simulation only. No URL, credentials or external network calls.
 export class SimulationProvider {
  constructor(){this.reservationChannelId=700070;this.mode='simulation';this.baseCents=55000;this.records=new Map();this.calls=0;this.fault=null;}
- async availability(selection=SCOPE){if(this.fault==='availability')throw Error('simulated upstream outage');return {status:[...this.records.values()].some(r=>r.arrival<selection.departure&&r.departure>selection.arrival)?'unavailable':'available',baseCents:this.baseCents,currency:'EUR'};}
+ async availability(selection=SCOPE){if(this.fault==='availability')throw Error('simulated upstream outage');const applied=selection.discountCode==='TEST-10';
+  if(selection.discountCode&&!applied)throw new BookingError('discount_unverified',409);
+  const discount=applied?Math.round(this.baseCents/10):0;
+  return {status:[...this.records.values()].some(r=>r.arrival<selection.departure&&r.departure>selection.arrival)?'unavailable':'available',baseCents:this.baseCents-discount,currency:'EUR',...(applied?{discountCents:discount,priceElements:[{type:'basePrice',amount:this.baseCents/100,currencyCode:'EUR'},{type:'coupon',amount:-discount/100,currencyCode:'EUR'}]}:{})};}
  async create(b){
   this.calls++;const p=reservationPayload(b),id=900000+this.calls;
   if(this.fault==='before_create')throw Error('simulated response loss');

@@ -116,7 +116,7 @@ test('review recovery cannot bypass wrong data, calendar check, read errors or a
  const raw=f.provider.records.get(b.reservationId);
  const badFields=[{id:b.reservationId+1},{channel:{id:999,name:'Website'}},{apartment:{id:1}},
   {arrival:'2026-11-10'},{departure:'2026-11-15'},{adults:3},{children:1},
-  {price:1},{prepayment:1},{email:randomUUID()+'@example.invalid'},{notice:''},
+  {children:null},{children:''},{email:null},{price:1},{prepayment:1},{email:randomUUID()+'@example.invalid'},{notice:''},
   {type:'cancellation'},{'is-blocked-booking':true}];
  for(const change of badFields){
   f.provider.records.set(b.reservationId,{...raw,...change});

@@ -126,3 +126,11 @@ Migration 002 ergänzt nächteweise Sperren, getrennte Reisenden- und Gästekart
 ## 03.12.2026 – Paket 7.2, Arbeitsschritt B
 
 Iris hat den lesenden Smoobu-Vergleich für Saphir durchgeführt. Alle 20 Angebote waren auswertbar. Der eingegebene Testcode hatte in allen fünf Fällen dieselben ausgewiesenen Preise wie die Kontrollen. Die verbindliche Einlösung bleibt bis zur Klärung mit Smoobu gesperrt. [Prüfergebnisse und Abgrenzung](docs/AKTIONSCODES.md)
+
+## 03.12.2026 – Saphir-Direktbuchung und Hafenmeisterei zur lokalen Abnahme
+
+Die geschützte Simulation verbindet das Saphir-Formular mit Angebot, Preisbestätigung, nächteweiser Sperre, Abschluss, Rücklesen und Wiederaufnahme. Die Hafenmeisterei umfasst Suche, Gäste- und Buchungsdetails, Aufgaben, manuelles Zahlungsjournal, externe Referenzen, Rechnungspositionen und Dateiexporte. Der ergänzende lesende Aktionscode-Test und die Antwort des Smoobu-Technikteams sind in [AKTIONSCODES.md](docs/AKTIONSCODES.md) festgehalten.
+
+Geprüft wurden Buchungs- und Berechtigungsfälle, die Migration historischer Pilotdaten, das Wiederanlaufen nach verlorener Anbieterantwort, der Astro-Build und die Apartmentprüfungen. Mit isoliertem PostgreSQL 16.2 wurden wiederholte Migration und Wiederherstellung in einer zweiten Datenbank geprüft. Chromium und WebKit durchliefen Angebot, ungültigen und gültigen Code, Abschluss, erneutes Öffnen, Wiederaufnahme nach simulierter verlorener Anlageantwort bei 390 Pixeln, Verwaltung, Zahlung und beide Dateidownloads bei 1440, 390 und 320 Pixeln. Die öffentliche Formularvorschau und der bisherige geschützte Pilot wurden separat geprüft.
+
+Ausstehend sind Iris’ fachliche und praktische Geräteabnahme, ein bestätigtes Importprofil für Büsum, das tatsächliche sevdesk-Importverhalten und die betriebliche Freigabe. Echte Schreibvorgänge für die neue Strecke sind gesperrt. Der vierte Meilenstein folgt erst nach gemeinsamer Abnahme. [Abnahme und offene Punkte](docs/HAFENMEISTEREI.md)

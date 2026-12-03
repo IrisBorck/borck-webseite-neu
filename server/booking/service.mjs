@@ -15,7 +15,7 @@ export class BookingService {
   this.requireRegular(selection.arrival);
   const a=await this.provider.availability(selection);requireThat(a?.status==='available'&&a.currency==='EUR','not_available',409);
   this.requireRegular(selection.arrival);
-  return this.store.saveQuote(newQuote(selection,a.baseCents,this.clock()),owner);
+  return this.store.saveQuote(newQuote(selection,a.baseCents,this.clock(),a),owner);
  }
  async writable(){
   if(this.provider.mode==='simulation')return;
@@ -46,7 +46,7 @@ export class BookingService {
    this.requireRegular(b.quote.selection.arrival);
    requireThat(b.quote.price.ruleVersion===(b.quote.selection.apartment?DIRECT_RULE_VERSION:RULE_VERSION),'price_changed',409);
    const a=await this.provider.availability(b.quote.selection);requireThat(a?.status==='available','not_available',409);
-   const recomputed=priceSnapshot(b.quote.selection,a.baseCents,this.clock());
+   const recomputed=priceSnapshot(b.quote.selection,a.baseCents,this.clock(),a);
    if(a.currency!=='EUR'||!isDeepStrictEqual({...recomputed,calculatedAt:null},{...b.quote.price,calculatedAt:null})){
     await this.store.transition(b.id,['checking'],'price_changed','new_offer_required',null,{release:true});
     return this.public(await this.store.get(b.id));

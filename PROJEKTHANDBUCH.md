@@ -97,3 +97,7 @@ Vor öffentlichem Start Sicherheits-, Datenschutz-, Buchungs-, Barrierefreiheits
 ### Tagespreiskalender
 
 Der Monatskalender zeigt für Saphir den Smoobu-Grundpreis je Nacht für zwei Personen. Belegungsgrenzen beziehen sich auf Nächte; eine Abreise kann am Beginn einer nicht verfügbaren Nacht möglich sein. Die konkrete Zeitraumprüfung entscheidet über Verfügbarkeit, Gästezuschläge und Mindestaufenthalt. Technischer Vertrag, Gestaltung, Teststand und Installationsgrenze stehen im [Kalenderbericht](docs/TAGESPREISKALENDER.md).
+
+## Geschützter Saphir-Buchungsabschluss
+
+Die [Hafenmeisterei-Anleitung](docs/HAFENMEISTEREI.md) beschreibt die lokale Abnahme als Gast und als Vermieterin, die manuellen Dateiexporte und die offenen Betriebsvoraussetzungen. Der [Aktionscode-Abgleich](docs/AKTIONSCODES.md) dokumentiert Live-Befund und Supportbestätigung vom 03.12.2026.

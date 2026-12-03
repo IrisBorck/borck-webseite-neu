@@ -1,3 +1,4 @@
+import {directCheckout} from './direct-checkout';
 import {euro} from '../data/booking-policy.mjs';
 import {extraLines} from '../data/extras.mjs';
 import {paymentPlan} from '../lib/payment-plan.mjs';
@@ -36,6 +37,8 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
     if (el.textContent !== value) el.textContent = value;
   }
 
+  const server=root.hasAttribute('data-server-simulation')?directCheckout(root):null;
+
   // Ephemeral handoff model for the local simulation. Guest data never leaves this form.
   function readDraft() {
     const fields = (el:HTMLElement) => Object.fromEntries(Array.from(el.querySelectorAll<HTMLInputElement>('[data-field]'),
@@ -69,6 +72,7 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
   }
 
   function payment() {
+    if(server){server.refresh();return;}
     const total = selection?.totalCents;
     const plan = get('[data-plan]');
     if (checked('payment') === 'card') {
@@ -243,6 +247,7 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
       get('[data-outcome]').textContent='Bitte prüfe die markierten Angaben.';
     } else if (consistent) {
       const draft = readDraft();
+      if(server){void server.submit(draft);return;}
       get('[data-outcome]').textContent='Simulation abgeschlossen für Apartment '+draft.apartment+
         ' · Anzahl Reisende: '+draft.travellers.length+'. Deine Angaben wurden lokal geprüft. Es wurde weder gebucht noch bezahlt.';
     } else get('[data-outcome]').textContent='Simulation noch nicht möglich. Bitte prüfe die Reisegruppe und den Gesamtpreis.';
@@ -250,7 +255,7 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
 
   return (next:Selection|null, pendingParty?:Party|null, stateMessage?:string)=>{
     if (pendingParty) while (list.children.length > pendingParty.totalPeople - 1) list.lastElementChild!.remove();
-    selection=next;
+    selection=next;server?.update(next);
     currentParty=next?.travel ?? pendingParty ?? null;
     get('[data-outcome]').textContent='';
     if (!next) {

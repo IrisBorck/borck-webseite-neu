@@ -42,3 +42,7 @@ Status: **Entschieden** = fachlich vereinbart, keine pauschale Umsetzungsfreigab
 Neue Einträge mit Datum und Begründung ergänzen. Frühere Festlegungen bei Änderung als ersetzt kennzeichnen und Nachfolger nennen. Keine neue Implementierung oder Veröffentlichung allein aufgrund dieses Verzeichnisses. Details der vollständigen Buchungsstrecke einschließlich Steuerpositionen, Zahlungsfristen, Zahlungsarten, Ermäßigungen, Rechtsprüfung, Identitätsabgleich und Rechnungsstatus müssen vor technischen Aufträgen konkretisiert werden.
 
 **Fortschreibung E-017, 01.12.2026:** Nach lesendem Live-Abgleich wurde die Entwicklung für Saphir freigegeben. Der bestehende Lesedienst liefert Monatsdaten mit fünf Minuten Gültigkeit. Grundpreise beziehen sich bei Saphir auf zwei Personen. Weitere Apartments benötigen eigene Bestätigung. Das bisherige Widget bleibt als Rückfall verfügbar. Installation, Veröffentlichung und Datumsübernahme aus dem Kalender benötigen eigene Freigaben.
+
+### 03.12.2026 – Paket 7.2
+
+Smoobu verwaltet die Aktionscodes und berechnet den Rabatt. sevdesk erhält eine von Iris geprüfte Kontaktdatei. Buchhaltung, Bankkonto und Buchungsdienst bleiben getrennt. Für Büsum ist nur ein lokaler AVS-Testexport mit synthetischen Daten vorgesehen. Voraussetzungen für spätere Freigaben stehen in der [Betriebs- und Abnahmeanleitung](docs/HAFENMEISTEREI.md).

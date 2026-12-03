@@ -32,8 +32,8 @@ export function validateGuest(input){
  // First pilot restricted to a German billing address; no unverified country mapping.
  requireThat(guest.country==='DE','unsupported_country');return guest;
 }
-export function priceSnapshot(selection,baseCents,now=new Date()){
- requireThat(Number.isSafeInteger(baseCents)&&baseCents>0,'invalid_provider_price',502);
+export function priceSnapshot(selection,baseCents,now=new Date(),provider={}){
+ requireThat(Number.isSafeInteger(baseCents)&&(baseCents>0||(baseCents===0&&selection.discountCode&&provider.discountCents>0)),'invalid_provider_price',502);
  const accommodation=accommodationQuote(baseCents,selection);
  const categories=selection.apartment ? selection.categories.map(rate=>taxCategories.find(c=>c.tariff===rate)?.id) : ['regular','regular'];
  const tax=calculateVisitorTax({arrival:selection.arrival,departure:selection.departure,categories,children:selection.children15??0});
@@ -41,18 +41,28 @@ export function priceSnapshot(selection,baseCents,now=new Date()){
  const lines=[{key:'accommodation',label:'Übernachtungspreis',quantity:1,cents:baseCents},{key:'shortStay',label:'Kurzreisezuschlag',quantity:1,cents:accommodation.shortStayCents}];
  lines.push(...extraLines(selection.extras));
  lines.push({key:'visitorTax',label:`Kurabgabe · ${categories.length} Erwachsene / ${tax.days} Tage`,quantity:categories.length,cents:tax.cents});
+ if(selection.discountCode){
+  requireThat(Number.isSafeInteger(provider.discountCents)&&provider.discountCents>0,'discount_unverified',409);
+  lines[0].cents+=provider.discountCents;
+  lines.splice(1,0,{key:'coupon',label:'Aktionsrabatt',quantity:1,cents:-provider.discountCents});
+ }
  const totalCents=lines.reduce((sum,x)=>sum+x.cents,0);
  requireThat(Number.isSafeInteger(totalCents),'invalid_total');
- return {ruleVersion:selection.apartment?DIRECT_RULE_VERSION:RULE_VERSION,currency:'EUR',baseCents,totalCents,lines,payments:paymentPlan(totalCents,selection.arrival,now),taxDays:tax.days,taxCollection:'included_in_transfer',calculatedAt:now.toISOString()};
+ return {...(provider.priceElements?{priceElements:provider.priceElements}:{}),ruleVersion:selection.apartment?DIRECT_RULE_VERSION:RULE_VERSION,currency:'EUR',baseCents,totalCents,lines,payments:paymentPlan(totalCents,selection.arrival,now),taxDays:tax.days,taxCollection:'included_in_transfer',calculatedAt:now.toISOString()};
 }
-export function newQuote(selection,baseCents,now=new Date()){
- return {id:randomUUID(),selection,price:priceSnapshot(selection,baseCents,now),createdAt:now.toISOString(),expiresAt:new Date(now.getTime()+10*60000).toISOString()};
+export function newQuote(selection,baseCents,now=new Date(),provider={}){
+ return {id:randomUUID(),selection,price:priceSnapshot(selection,baseCents,now,provider),createdAt:now.toISOString(),expiresAt:new Date(now.getTime()+10*60000).toISOString()};
 }
 export function reservationPayload(booking){
  const {selection:s,price:p}=booking.quote;const g=booking.guest;
- return {arrivalDate:s.arrival,departureDate:s.departure,apartmentId:SCOPE.apartmentId,channelId:70,firstName:g.firstName,lastName:g.lastName,email:g.email,phone:g.phone,address:{street:g.street,postalCode:g.postalCode,location:g.city},country:g.country,adults:s.adults16??2,children:s.children15??0,language:'de',arrivalTime:'15:00',departureTime:'10:00',price:p.totalCents/100,priceStatus:0,prepayment:p.payments[0].cents/100,prepaymentStatus:0,notice:`Aquamarin booking ${booking.id}\nGesamtbetrag inkl. Extras und Kurabgabe; eigene Preisaufstellung maßgeblich. ${p.payments.map(x=>`${x.cents/100} EUR bis ${x.due}`).join('; ')}`};
+ const local=p.lines.filter(l=>!['accommodation','coupon'].includes(l.key)&&l.cents!==0);
+ const priceElements=p.priceElements&&[...p.priceElements,...local.map(l=>({type:'addon',name:l.label,quantity:1,amount:l.cents/100,currencyCode:'EUR'}))];
+ return {...(s.discountCode?{couponCode:s.discountCode}:{}),...(priceElements?{priceElements}:{}),arrivalDate:s.arrival,departureDate:s.departure,apartmentId:SCOPE.apartmentId,channelId:70,firstName:g.firstName,lastName:g.lastName,email:g.email,phone:g.phone,address:{street:g.street,postalCode:g.postalCode,location:g.city},country:g.country,adults:s.adults16??2,children:s.children15??0,language:'de',arrivalTime:'15:00',departureTime:'10:00',price:p.totalCents/100,priceStatus:0,prepayment:(p.payments[0]?.cents??0)/100,prepaymentStatus:0,notice:`Aquamarin booking ${booking.id}\nGesamtbetrag inkl. Extras und Kurabgabe; eigene Preisaufstellung maßgeblich. ${p.payments.map(x=>`${x.cents/100} EUR bis ${x.due}`).join('; ')}`};
+}
+function presentNumber(value,expected){
+ return (typeof value==='number'||(typeof value==='string'&&value.trim()!==''))&&Number(value)===expected;
 }
 export function matchesReservation(raw,booking,expectedChannelId){
  const p=reservationPayload(booking);
- return Number.isSafeInteger(expectedChannelId)&&expectedChannelId>0&&raw&&Number.isSafeInteger(Number(raw.id))&&Number(raw.id)>0&&(!booking.reservation_id||Number(raw.id)===booking.reservation_id)&&raw.type==='reservation'&&raw['is-blocked-booking']===false&&Number(raw.apartment?.id)===p.apartmentId&&Number(raw.channel?.id)===expectedChannelId&&raw.arrival===p.arrivalDate&&raw.departure===p.departureDate&&Number(raw.adults)===p.adults&&Number(raw.children)===p.children&&raw.email?.trim().toLowerCase()===p.email.toLowerCase()&&raw.notice?.includes(`Aquamarin booking ${booking.id}`)&&typeof raw.price==='number'&&Math.abs(raw.price-p.price)<0.001&&Number(raw.prepayment)===p.prepayment;
+ return Number.isSafeInteger(expectedChannelId)&&expectedChannelId>0&&raw&&Number.isSafeInteger(Number(raw.id))&&Number(raw.id)>0&&(!booking.reservation_id||Number(raw.id)===booking.reservation_id)&&raw.type==='reservation'&&raw['is-blocked-booking']===false&&Number(raw.apartment?.id)===p.apartmentId&&Number(raw.channel?.id)===expectedChannelId&&raw.arrival===p.arrivalDate&&raw.departure===p.departureDate&&presentNumber(raw.adults,p.adults)&&presentNumber(raw.children,p.children)&&raw.email?.trim().toLowerCase()===p.email.toLowerCase()&&raw.notice?.includes(`Aquamarin booking ${booking.id}`)&&typeof raw.price==='number'&&Math.abs(raw.price-p.price)<0.001&&presentNumber(raw.prepayment,p.prepayment);
 }

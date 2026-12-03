@@ -9,7 +9,7 @@ export const consentVersion='digitale-gaestekarte-7.1';
 export function directSelection(input,now){
  exactKeys(input,['apartment','arrival','departure','adults16','children3to15','infants2','extras','categories','discountCode']);
  requireThat(input.apartment==='saphir','invalid_apartment');
- requireThat(!input.discountCode,'discount_unverified',409);
+ const discountCode=textField(input.discountCode??'',80,true);
  const {arrival,departure,adults16,children3to15,infants2}=input;
  requireThat([adults16,children3to15,infants2].every(Number.isSafeInteger),'invalid_party');
  const travel=readSaphirJourney(new URLSearchParams({arrival,departure,adults16,children3to15,infants2}),bookingWindow(now).today);
@@ -24,7 +24,7 @@ export function directSelection(input,now){
   requireThat(rate,'invalid_tax_category');
   return rate;
  });
- return {apartment:'saphir',...travel,extras,categories};
+ return {apartment:'saphir',...travel,extras,categories,...(discountCode?{discountCode}:{})};
 }
 export function textField(value,max,optional=false){
  requireThat(typeof value==='string','invalid_guest');

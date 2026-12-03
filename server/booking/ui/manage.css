@@ -1,0 +1,6 @@
+@font-face{font-family:Manrope;src:url(manrope.woff2)}@font-face{font-family:Source Sans;src:url(source-sans-3.woff2)}
+body{font-family:'Source Sans',sans-serif;overflow-wrap:anywhere}h1,h2{font-family:Manrope,sans-serif}
+article,form{padding:1rem;background:white;border-radius:12px;margin-block:1rem}article form{background:#eef8f7}
+button{overflow-wrap:anywhere;max-width:100%}#results{list-style:none;padding:0}#results li{margin-block:.5rem}#results button{text-align:left}
+input,textarea,select{max-width:100%;min-width:0}textarea{width:100%;min-height:5rem;font:inherit}label{margin-bottom:.65rem}
+:focus-visible{outline:3px solid #1e375a;outline-offset:2px}fieldset{margin-block:1rem}legend{font-weight:bold}a{color:#145c64}
