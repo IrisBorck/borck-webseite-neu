@@ -28,6 +28,17 @@ const empty = document.querySelector<HTMLElement>('[data-price-empty]')!;
 const extraFields = [...document.querySelectorAll<HTMLSelectElement>('[data-extra]')];
 const extraNote = document.querySelector<HTMLElement>('[data-extras-note]')!;
 const preview = document.querySelector<HTMLElement>('[data-booking-preview]')!;
+const simulation=preview.hasAttribute('data-server-simulation');
+const providerBooking=document.querySelector<HTMLDetailsElement>('[data-booking]');
+const providerFrame=document.querySelector<HTMLIFrameElement>('[data-booking-frame]');
+const directLink=document.querySelector<HTMLAnchorElement>('[data-direct-link]');
+function openDirectForm(){
+  const target=preview.hidden ? document.querySelector<HTMLElement>('#tax-special')! : preview.querySelector<HTMLElement>('h2')!;
+  target.tabIndex=-1;
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'start'});
+}
+directLink?.addEventListener('click',event=>{event.preventDefault();openDirectForm();});
 let correcting=false;
 let preserveTax=false;
 const updatePreview = initBookingPreview(preview, counts=>{
@@ -65,7 +76,7 @@ function renderPrice(failure?:string) {
   breakdown.hidden = !quote; empty.hidden = Boolean(quote);
   flow.hidden = !quote && !correcting;
   flow.toggleAttribute('data-repricing',!quote && correcting);
-  if (!quote) { updatePreview(null, travel, failure); document.querySelector<HTMLDetailsElement>('[data-booking]')!.open = false; return; }
+  if (!quote) { updatePreview(null, travel, failure); if(providerBooking)providerBooking.open=false; return; }
   const write = (selector:string,value:string) => { breakdown.querySelector<HTMLElement>(selector)!.textContent=value; };
   const validTax = compatibleTax(tax,travel) && tax.adults16===travel?.adults16 && tax.children15===travel?.children15;
   write('[data-base-price]',euro(quote.baseCents)); write('[data-short-price]',euro(quote.shortStayCents));
@@ -76,13 +87,15 @@ function renderPrice(failure?:string) {
   write('[data-sum-label]',validTax?'Voraussichtliche Aufenthaltsgesamtkosten':'Zwischensumme ohne Kurabgabe');
   const total = euro(quote.totalCents+extrasCents(extras)+(validTax?tax.cents:0));
   preview.hidden = !validTax;
-  document.querySelector<HTMLElement>('[data-preview-link]')!.hidden = !validTax;
-  if (validTax) updatePreview({travel: travel!, quote, extras, taxCents: validTax ? tax.cents : null,
-    totalCents: validTax ? quote.totalCents + extrasCents(extras) + tax.cents : null});
-  else updatePreview(null,travel,'Die Kurabgabe ist noch offen.');
+  const link=document.querySelector<HTMLElement>('[data-preview-link]') || directLink;
+  if(link)link.hidden=!validTax;
   write('[data-price-sum]',total);
   price.textContent = total;
   status.textContent = validTax ? 'Voraussichtlicher Gesamtpreis' : 'Zwischensumme ohne Kurabgabe';
+  if (validTax) updatePreview({travel: travel!, quote, extras, taxCents: validTax ? tax.cents : null,
+    totalCents: validTax ? quote.totalCents + extrasCents(extras) + tax.cents : null});
+  else updatePreview(null,travel,'Die Kurabgabe ist noch offen.');
+
 }
 function updateExtras() {
   const previous = extras.linen;
@@ -121,9 +134,9 @@ function applyForm() {
   const next=readForm();
   const unchanged=JSON.stringify(next)===JSON.stringify(travel) && [...accepted].every(([k,v])=>field(k).value===v);
   if(unchanged)return true;
-  const frame=document.querySelector<HTMLIFrameElement>('[data-booking-frame]')!;
+  const frame=providerFrame;
   const newURL=smoobuApartmentURL(apartmentBooking.saphir.apartmentId,next).href;
-  if(frame.hasAttribute('src') && frame.src!==newURL && !window.confirm('Reisedaten ändern? Angaben, die du bereits im Buchungsformular gemacht hast, gehen dabei verloren.')) {
+  if(frame?.hasAttribute('src') && frame.src!==newURL && !window.confirm('Reisedaten ändern? Angaben, die du bereits im Buchungsformular gemacht hast, gehen dabei verloren.')) {
     for(const [key,value] of accepted)field(key).value=value;
     validate();return false;
   }
@@ -169,12 +182,13 @@ document.addEventListener('booking-window-closed',()=>{
 });
 function editTravel(){editor.open=true;document.getElementById('saphir-price-entry')!.scrollIntoView({block:'start'});arrival.focus({preventScroll:true});}
 bar.querySelector('[data-edit-travel]')!.addEventListener('click',editTravel);
-form.addEventListener('input',()=>{validate();if(!document.querySelector<HTMLIFrameElement>('[data-booking-frame]')!.hasAttribute('src'))applyForm();});
+form.addEventListener('input',()=>{validate();if(!providerFrame?.hasAttribute('src'))applyForm();});
 form.addEventListener('change',applyForm);
 form.addEventListener('submit',event=>{event.preventDefault();if(!applyForm() || !form.reportValidity() || !travel)return;void checkPrice();});
 action.addEventListener('click',()=>{
   if(!travel || (checked && !quote)){editTravel();return;}
   if(!quote){void checkPrice();return;}
+  if(simulation){openDirectForm();return;}
   const booking=document.querySelector<HTMLDetailsElement>('[data-booking]')!;booking.open=true;booking.scrollIntoView({block:'start'});booking.querySelector<HTMLElement>('summary')!.focus({preventScroll:true});
 });
 for(const input of extraFields)input.addEventListener('change',()=>{extras={...extras,[input.dataset.extra!]:Number(input.value)};updateExtras();renderPrice();});
@@ -202,14 +216,14 @@ const measure=()=>{
 };
 new ResizeObserver(measure).observe(header);new ResizeObserver(measure).observe(bar);window.addEventListener('resize',measure);measure();
 document.addEventListener('focusin',event=>{
-  const element=event.target as HTMLElement;if(element.closest('dialog,.site-header,[data-saphir-booking]'))return;
+  const element=event.target as HTMLElement;if(!element.matches(':focus-visible') || element.closest('dialog,.site-header,[data-saphir-booking]'))return;
   const limit=header.getBoundingClientRect().bottom+(getComputedStyle(bar).visibility==='visible' && getComputedStyle(bar).position==='sticky'?bar.getBoundingClientRect().height:0);
   const rect=element.getBoundingClientRect();if(rect.top<limit && rect.bottom>0)element.scrollIntoView({block:'center'});
 });
 function restore(){
   const params=new URLSearchParams(location.search),legacy=saphirTravel(params),next=readSaphirJourney(params);
   for(const key of ['arrival','departure'])field(key).value=validDate(params.get(key))?params.get(key)!:'';
-  for(const key of partyKeys)field(key).value=next?String(next[key]):'';
+  for(const key of partyKeys)field(key).value=next?String(next[key]):simulation && key!=='adults16' && !legacy ? (params.get(key) ?? '0') : '';
   automatic=Boolean(next);editor.open=!next;
   acceptJourney(next);
   if(next)void checkPrice();

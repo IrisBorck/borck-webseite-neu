@@ -26,3 +26,17 @@ Der Download ist auf den Simulationsbetrieb begrenzt. Büsum muss vor einer Frei
 ## Betrieb und Abnahmegrenzen
 
 Vor einem getrennt freizugebenden Serverrollout den Datenbankstand sichern, Wiederherstellung in separater Datenbank prüfen und anschließend Schema 003 anwenden. Für eine Rückkehr alte Dienstversion und passende Sicherung gemeinsam wiederherstellen. Zwischenzeitliche Buchungen vor einem Rücksetzen abgleichen. Dienstzugänge, HTTPS-Domain, Zugriff auf Sicherungen, Aufbewahrung und Löschung von Reise- und Gästekartendaten sowie die finalen Kundeninformationen mit Iris abstimmen. Eine spätere Schreibfreigabe erfordert einen eigenen Auftrag. Für die fachliche Abnahme stehen echtes iPhone, VoiceOver und die Prüfung durch Iris aus.
+
+## Privater Codespace für die persönliche Abnahme
+
+Den bestehenden Codespace auf `work/apartments-direkt` fortsetzen. Im Reiter **Ports** für 8788 die Sichtbarkeit **Private** prüfen. Im Codespace-Terminal ausführen:
+
+```bash
+git pull --ff-only origin work/apartments-direkt && npm run build && bash scripts/booking/codespace-simulation.sh
+```
+
+Der Start liest die beiden Testpasswörter verdeckt ein (Gast **gast**, Verwaltung **iris**, jeweils mindestens 24 Zeichen). Er verwendet die private HTTPS-Portadresse als exakten zulässigen Ursprung, einen simulierten Anbieter und das bestehende Verzeichnis `$HOME/aquamarin-testdaten-72`. Das Terminal mit dem laufenden Dienst offen lassen. Die ausgegebene Gastadresse in einem eigenen Safari-Tab öffnen. Bei einem abgebrochenen Build zuerst die Fehlermeldung prüfen.
+
+Für den Vergleich 7.–14.12.2026 zwei Erwachsene, ein Kind, drei Bettwäsche-Sets und drei Handtuchpakete auswählen. Erwartet werden 550,00 € Unterkunft, 0,00 € Kurzreisezuschlag, 36,00 € Bettwäsche, 27,00 € Handtücher und 44,80 € Kurabgabe. Ohne Code ergeben sich 657,80 €, mit TEST-10 und einmaligem Rabatt von 55,00 € sind es 602,80 €. Bei späterer Abnahme sieben freie Nächte der Nebensaison mit acht regulären Abgabetagen auswählen. Beide Preise vor demselben Abschluss vergleichen. Anschließend die fiktiven Reisenden erfassen, Serverangebot bestätigen und simulieren. Buchungsnummer nach Neuladen und im Verwaltungsdetail vergleichen. Bei unklarem Status den vorhandenen Vorgang erneut prüfen. Zum Beenden im Terminal Strg+C drücken und den Codespace stoppen.
+
+Bei fehlendem Angebot die genaue Meldung, den HTTP-Status von `POST /pilot/direct/quotes` (falls vorhanden) und gegebenenfalls den Fehlernamen der Safari-Konsole festhalten. Keine Passwörter, Cookies, Header oder persönlichen Formulardaten weitergeben. Bei falschem Ursprung die ausgegebene HTTPS-Adresse und den Start des Simulators prüfen. Der Server verlangt die gültige Gastsitzung, die exakte Origin und den Anfrageheader für Buchungen.

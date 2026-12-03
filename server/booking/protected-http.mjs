@@ -63,9 +63,11 @@ export function protectedRoutes(service,config){
    if(!session)await store.db.query("INSERT INTO aq_guest_sessions VALUES($1,now()+interval '8 hours')",[issue('aq_guest',base)]);
    const html=(await readFile(new URL('apartments/saphir/index.html',staticRoot),'utf8'))
     .replace(/data-saphir-booking data-endpoint(?:="[^"]*")?/,'data-saphir-booking data-endpoint="'+base+'availability"')
+    .replace(/<!--saphir-provider-start-->[\s\S]*?<!--saphir-provider-end-->/, '<a class="button" href="#formularvorschau" data-direct-link>Zur Buchung</a>')
     .replace('data-booking-preview ', 'data-server-simulation data-booking-preview ')
     .replace(/data-rate-calendar[^>]*?data-endpoint="[^"]*"/g,match=>match.replace(/data-endpoint="[^"]*"/,'data-endpoint=""'))
     .replace(/connect-src [^;"]+/,"connect-src 'self'");
+   requireThat(html.includes('data-direct-link') && !html.includes('data-booking-frame') && !html.includes('data-booking-window'),'simulation_build_required',503);
    const policy="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'";
    return send(200,html,'text/html; charset=utf-8',{'Content-Security-Policy':policy,'Referrer-Policy':'same-origin'});
   }

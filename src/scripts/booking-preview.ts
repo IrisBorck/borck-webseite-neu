@@ -153,7 +153,9 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
     get('[data-confirm]').hidden=!reviewing || !persons.every(person=>readBirth(person));
     get('[data-retry]').hidden=true;
     if(reviewing){
-      setText(get('[data-review-status]'),'Aktualisierte Reisegruppe: '+partyLabel(selection.travel)+
+      setText(get('[data-review-status]'),server
+        ? 'Aktualisierte Reisegruppe: '+partyLabel(selection.travel)+'. Den Gesamtpreis bestätigst du im Serverangebot.'
+        : 'Aktualisierte Reisegruppe: '+partyLabel(selection.travel)+
         '. Bisheriger Gesamtpreis: '+euro(previousTotal)+'. Neuer Gesamtpreis: '+euro(selection.totalCents)+'.');
     }
     for (const el of form.querySelectorAll<HTMLInputElement>('input:not([data-part])')) {
@@ -189,7 +191,7 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
   get('[data-confirm]').addEventListener('click',()=>{
     if(!selection || inferred || !people().every(person=>readBirth(person)))return;
     acceptedOffer=signature();refresh();
-    get('[data-outcome]').textContent='Aktualisierte Reisegruppe und Gesamtpreis bestätigt.';
+    get('[data-outcome]').textContent=server?'Aktualisierte Reisegruppe bestätigt.':'Aktualisierte Reisegruppe und Gesamtpreis bestätigt.';
     get<HTMLButtonElement>('[type=submit]').focus();
   });
   let freshPart:HTMLInputElement|null=null;

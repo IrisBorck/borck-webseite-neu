@@ -58,7 +58,7 @@ const previewIndexes = [0, 1, 2, 3, 5, 13];
 <div class="container flow-inner">
 <div class="flow-card"><SaphirExtras /></div>
 <VisitorTaxCalculator maxPeople={4} />
-<div class="flow-card"><SaphirPriceSummary /><p data-preview-link><a href="#formularvorschau">Eigenes Buchungsformular mit Testdaten ausprobieren</a></p><h3>Bisheriger Buchungsweg über Smoobu</h3><BookingSection apartment={apartmentBooking.saphir} compact /></div>
+<div class="flow-card"><SaphirPriceSummary /><!--saphir-provider-start--><p data-preview-link><a href="#formularvorschau">Eigenes Buchungsformular mit Testdaten ausprobieren</a></p><h3>Bisheriger Buchungsweg über Smoobu</h3><BookingSection apartment={apartmentBooking.saphir} compact /><!--saphir-provider-end--></div>
 <BookingPreview apartment={apartmentBooking.saphir.name} />
 </div>
 </section>
