@@ -29,3 +29,19 @@ Für denselben verfügbaren Saphir-Zeitraum mit identischer Belegung Angebote oh
 Das gemeinsame Eingabefeld demonstriert die Zustände ausschließlich lokal. DEMO-AKTION zieht im festen Rechenbeispiel 10 € von 100 € ab. DEMO-GUTHABEN belässt den Reisepreis bei 100 € und zeigt nach 20 € Guthaben 80 € Restzahlung. DEMO-ABGELAUFEN, DEMO-AUSFALL und unbekannte DEMO-Codes prüfen die Fehlertexte. Die Beispiele verändern weder Reiseangebot noch Zahlungsplan.
 
 Der spätere Verkauf bezahlter Wertgutscheine ist ein eigenes Modul mit eindeutigen Gutscheinnummern, individuellen Werten, Zahlungsstatus, gestalteten PDFs, Gültigkeit, Restguthaben, geschützter Verwaltung und Versand. Die Einlösung erfordert eine transaktionale Guthabenprüfung samt Schutz vor doppelter Belastung bei Wiederholung. Die Buchungsmaschine greift über eine definierte Schnittstelle zu und weist Reisepreis und offenen Zahlbetrag getrennt aus. Die Veröffentlichung der Website kann unabhängig von diesem Modul erfolgen.
+
+### 03.12.2026 – Lesender Live-Abgleich für Paket 7.2
+
+Iris hat auf dem VPS für Saphir fünf verfügbare Aufenthalte über die vorhandene HMAC-Anbindung geprüft. Je Fall wurden vier Angebote unmittelbar nacheinander abgefragt: ohne Code, mit dem eingegebenen Testcode, mit einem synthetischen ungültigen Code und erneut ohne Code. Die Aktion war laut Auftrag mit 10 % vom 02. bis 20.12.2026 eingerichtet.
+
+| Aufenthalt im Dezember 2026 | Gäste | Smoobu-Unterkunftspreis in allen vier Angeboten |
+|---|---:|---:|
+| 06.–14.12. | 2 | 880,00 € |
+| 06.–14.12. | 4 | 1.120,00 € |
+| 07.–09.12. | 2 | 220,00 € |
+| 18.–23.12. | 2 | 570,00 € |
+| 21.–26.12. | 2 | 600,00 € |
+
+Die regulären Kontrollpreise blieben stabil. In den ausgewerteten Preisfeldern erschien weder eine Couponposition noch eine ausdrückliche Codeannahme. Damit ist der lesende Vergleich abgeschlossen. Eine verlässliche Einlösung über diese Angebotsabfrage bleibt unbelegt. Die Ursache ist offen. Der lokale Kurzreisezuschlag, Extras und Kurabgabe waren außerhalb der Abfrage. Eine Reservierungsanlage oder Übernahme einer Couponposition wurde nicht getestet.
+
+Für die Direktbuchungsstrecke bleibt die verbindliche Codeeinlösung gesperrt. Vor einer Integration mit Smoobu klären, wie die Annahme eines Codes und der rabattierte Unterkunftspreis im Angebot erkennbar sind und wie ein belegter Rabatt bei der Reservierungsanlage genau einmal berücksichtigt wird.

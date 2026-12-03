@@ -122,3 +122,7 @@ Der auf GitHub geprüfte Branch `meilenstein/saphir-buchungsformular-2026-12-02`
 Die drei GitHub-Meilensteine wurden vor Beginn mit ihren dokumentierten Commit-IDs verglichen. Der neue Saphir-Angebotsvertrag erweitert den geschützten Piloten um variable Daten, die drei Altersgruppen, Zusatzleistungen, Tarifklassen und den zentralen Zahlungsplan. Der Altvertrag bleibt für vorhandene Pilotdaten verfügbar. Die neue Strecke weist externe Schreibversuche unabhängig vom alten Pilotschalter ab.
 
 Migration 002 ergänzt nächteweise Sperren, getrennte Reisenden- und Gästekartendaten, interne Gäste-IDs, Sitzungszuordnung und manuelle Bearbeitungsdaten. Der synthetische Migrationstest übernimmt eine bestehende Pilotsperre und prüft die wiederholte Migration. Die Tests für den Altvertrag, verlorene Anbieterantworten und widersprüchliches Rücklesen bleiben erhalten. Nächster Abschnitt: geschützte Formular- und Verwaltungsoberfläche, durchgehende Browserabnahme sowie Bereitstellungsplan. Der Live-Abgleich des Aktionscodes erfordert Iris’ geschützten SSH-Zugang.
+
+## 03.12.2026 – Paket 7.2, Arbeitsschritt B
+
+Iris hat den lesenden Smoobu-Vergleich für Saphir durchgeführt. Alle 20 Angebote waren auswertbar. Der eingegebene Testcode hatte in allen fünf Fällen dieselben ausgewiesenen Preise wie die Kontrollen. Die verbindliche Einlösung bleibt bis zur Klärung mit Smoobu gesperrt. [Prüfergebnisse und Abgrenzung](docs/AKTIONSCODES.md)
