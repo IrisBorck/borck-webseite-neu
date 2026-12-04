@@ -42,3 +42,36 @@ Entscheidungen:
 ## Pflege dieser Übergabe
 
 Diese Datei bei wichtigen Entscheidungen und abgeschlossenen Etappen aktualisieren; Datum, Quelle/Commit und Status (geplant, umgesetzt, getestet, freigegeben) unterscheiden. Technische Details bleiben in den bestehenden technischen Dokumenten des Entwicklungszweigs. Keine sensiblen Inhalte in GitHub; vollständige nicht öffentliche Arbeitsunterlagen gesondert übergeben. Kein neuer Chat muss alte Chatverläufe vollständig lesen, wenn er diese Übergabe, die aktuellen technischen Dokumente und die konkret benötigten Arbeitsdateien hat.
+
+
+## Nachtrag 04.12.2026 abends – VPS-Gastabnahme und sprachliche Leitlinie
+
+Dieser Nachtrag aktualisiert den älteren Tagesstand; keine neue Live-Freigabe.
+
+- Entwicklungscommit [8c2efe3](https://github.com/IrisBorck/borck-webseite-neu/commit/8c2efe393bfa8e9397523a2ad358a3ae64fc7940), 15 Dateien, unabhängig auf GitHub abgeglichen. Work meldet 29 erfolgreiche Buchungstests und lokale Integration. Interner Angebotsleser auf Saphir und Smoobu-Verfügbarkeitsoperation begrenzt, Testabschluss lokal simuliert. Work meldet aktive HTTPS-Testumgebung und echten Preis-/Rabattabgleich; automatische Aktivierung nach VPS-Neustart zuletzt noch offen.
+- Persönlicher Safari-Test der Nutzerin: 14.–21.12.2026, drei Erwachsene, ohne Extras, 875,00 EUR Unterkunft, 67,20 EUR Kurabgabe, 942,20 EUR Gesamtpreis; tatsächlicher Aktionsrabatt 87,50 EUR, danach 854,70 EUR. Echte Rabattprüfung und vollständiger simulierter Abschluss erfolgreich. Pflichtfelder und automatische Weiterschaltung bei Geburtstagsfeldern grundsätzlich positiv bewertet. Fehlende Gästekartenauswahl führte zunächst zu irreführender Scrollposition; fehlende digitale Einwilligung wurde richtig fokussiert. Testbestätigung angezeigt. Erneutes Laden, persönliche Hafenmeisterei-Abnahme und Downloads zu diesem Zeitpunkt noch nicht bestätigt. Keine echten Reservierungen oder Zahlungen.
+- Gesammelte Korrekturen (nach persönlicher Abnahme bündeln): Kalender-Einleitung kürzen; Kinder/Kleinkinder auch außerhalb Simulation mit 0 vorbelegen; Scrollposition am Formularbeginn und bei sämtlichen Pflichtfehlern korrigieren (genaues Feld/Gruppe sichtbar und verständlicher Hinweis, Eingaben erhalten); digitale Gästekarte durch bewusst gewählte, nicht vorausgewählte Option mit eindeutigem Einwilligungstext und dokumentiertem Nachweis, Papier als Alternative, rechtliche/technische Eignung prüfen; kurze Buchungsbedingungen im Dialog mit vollständigen AGB zugänglich/speicherbar, erst nach abgestimmter Rechtsfassung; Rabattbeträge rechtsbündig und eindeutige Summen.
+- Bestätigung als eigenständige abgeschlossene Ansicht: keine sichtbaren oder weiter bedienbaren Preis-/Extras-/Kurabgaben-/Checkout-Elemente und keine Sticky-Buchungsleiste nach Erfolg. Technischen Wiederholungsschutz, Wiederaufnahme und gespeicherten Buchungsstand erhalten. Gastfreundliche kurze eindeutige Buchungsreferenz, intern stabile ID und Zuordnung; deutsche Datumsformate, An-/Abreisezeiten, Reisegruppe, Nächte, keine irreführenden Mengen-mal-Gesamtbeträge; Nullpositionen weglassen. Originalfoto/Logo, keine Fremd-/KI-Bilder. PDF der bestätigten Buchungsdaten (keine Rechnung), geschützt gegen fremden Zugriff, Simulation deutlich kennzeichnen, keine echte Zahlungsaufforderung. PDF ersetzt nicht die erforderliche dauerhafte Vertragsbestätigung. Nur zwei Abschlussaktionen: „Buchungsbestätigung als PDF herunterladen“ und „Zurück zur Startseite“. Kein gesonderter Reiseführer-CTA. Von Startseite neuer unabhängiger Buchungsvorgang möglich, bisherige Buchung unverändert. Keine echte Buchung zur Prüfung ohne separate Freigabe.
+- Reihenfolge: persönliche Wiederaufnahme- und Hafenmeisterei-Abnahme abschließen, Korrekturen gesammelt an Work, erst danach Rechtstexte bzw. nächste freigegebene Etappe. Offene Ergebnisse nicht als bestanden markieren.
+
+### Maritime Handschrift (von der Nutzerin als Grundgerüst gebilligt)
+
+Norddeutsch, persönlich, freundlich, gelegentlich humorvoll, mit Bezug zum Wasser. Nicht jeden Satz maritim verzieren; keine hundertfachen Wiederholungen von „Liebe Grüße von der Nordsee“ oder „Deine Gastgeberin Iris“. Schlussgruß oft einfach „Iris“. Positive Ereignisse mit kurzen Überschriften, darunter eindeutige sachliche Information. Bei Fehlern/Absagen einfühlsam; bei Rechts-, Preis- und Zahlungsinformationen Klarheit vor Wortspiel. Vorschläge als redaktionelle Basis, kleine spätere Änderungen möglich; ausschließlich entsprechend tatsächlich vorhandener Funktion und verifiziertem Status verwenden.
+
+| Anlass | Textvorschlag |
+|---|---|
+| Verfügbar | Freie Fahrt – wenn das mal kein gutes Zeichen ist! Dein Wunschtermin ist verfügbar. |
+| Belegt | Hier hat schon jemand Anker geworfen. Leider ist dein Wunschtermin belegt. |
+| Verfügbarkeitsalarm | Noch ist nicht aller Tage Ebbe! Lass dich benachrichtigen, sobald dein Wunschtermin wieder frei wird. |
+| Aktionsrabatt | Ahoi, Sparfuchs! Dein Rabatt von [tatsächlicher Betrag] wurde verrechnet. |
+| Wertgutschein (später) | Ein bisschen Bordguthaben für deine Auszeit! Dein Gutschein wurde verrechnet. |
+| Ungültiger Code | Hoppla, dieser Code ist wohl über Bord gegangen. Bitte überprüfe deine Eingabe. |
+| Kontakt erfolgreich | Nachricht an Bord! Ich melde mich in Kürze bei dir. |
+| Pflichtangaben fehlen | Fast auf Kurs! Es fehlen noch ein paar Angaben. Darunter konkret nennen, welche. |
+| Buchung erfolgreich | Anker gesetzt – deine Auszeit ist gebucht! Deine Buchung ist sicher im Hafen angekommen. |
+| Anreise | Leinen los Richtung Nordsee! Ab 15 Uhr ist deine Kajüte bezugsfertig. |
+| Abreise | Zeit zum Ankerlichten. Bis 10 Uhr heißt es leider wieder Leinen los. |
+| Zahlung tatsächlich eingegangen | Alles im grünen Bereich! Deine Zahlung ist angekommen. |
+| Stornierung tatsächlich bestätigt | Schade, dass es diesmal nicht klappt. Vielleicht führt dich dein Kurs ein anderes Mal nach Büsum. |
+
+Bestätigungs-Freitext: „Ab jetzt darfst du schon mal von salziger Meeresluft, Sand zwischen den Zehen und einer ordentlichen Portion Nordsee träumen.“ Schluss: „Die Nordsee wartet auf dich. Und ich auch! – Iris“. Testzustände ausdrücklich als Simulation kennzeichnen. Aktionsrabatt und Wertgutschein niemals vermischen; technisch nicht prüfbarer oder nicht anwendbarer Code ist nicht zwingend ungültig. Keine neue Funktion allein aufgrund eines Textvorschlags entwickeln. Bei Abschluss redaktioneller Abgleich der vorhandenen Gästetexte.
