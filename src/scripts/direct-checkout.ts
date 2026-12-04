@@ -79,6 +79,11 @@ export function directCheckout(root:HTMLElement){
  let estimate:any=null;
  let generation=0,quote:any=null,payload:any=null,identity='',previous:number|null=null,busy=false;
  const storage='aq-direct-pending';
+ if(new URLSearchParams(location.search).get('neu')==='1' && sessionStorage.getItem('aq-direct-confirmed')===sessionStorage.getItem(storage)){
+  sessionStorage.removeItem(storage);
+  sessionStorage.removeItem('aq-direct-confirmed');
+  history.replaceState(null,'','/pilot/direct/');
+ }
  let pending=JSON.parse(sessionStorage.getItem(storage)||'null');
  function controls(){button.disabled=busy||!!pending||!quote||!accept.checked;label.hidden=!quote||!!pending;retry.hidden=busy||!!pending||!payload||!!quote;}
  function amountRows(rows:{label:string;cents:number}[]){
@@ -136,7 +141,7 @@ export function directCheckout(root:HTMLElement){
    if(payload.discountCode){
     const coupon=next.price.lines.find((line:{key:string})=>line.key==='coupon');
     if(!coupon || !(coupon.cents<0)){quote=null;throw Error('discount_unverified');}
-    codeStatus.textContent='Aktionscode angewendet. Du sparst '+euro(-coupon.cents)+'.';
+    codeStatus.textContent='Ahoi, Sparfuchs! Dein Rabatt von '+euro(-coupon.cents)+' wurde verrechnet.';
    }
    message.textContent=(previous!=null&&previous!==next.price.totalCents?'Bisheriger Gesamtpreis '+euro(previous)+'. ':'')+'Aktuelles Serverangebot für Saphir · '+next.selection.arrival+' bis '+next.selection.departure+' · '+next.selection.totalPeople+' Reisende.';
    sums.replaceChildren(...amountRows([...next.price.lines,{label:'Gesamtpreis',cents:next.price.totalCents},...dates(next.price.payments)]));sync();
@@ -159,15 +164,9 @@ export function directCheckout(root:HTMLElement){
  }
  function display(b:any){
   if(b.state==='confirmed'){
-   const heading=document.createElement('h2');heading.textContent='Moin, deine Nordsee-Auszeit ist gebucht!';
-   const p=(s:string)=>{const el=document.createElement('p');el.textContent=s;return el;};
-   const s=b.quote.selection,price=b.quote.price;
-   result.replaceChildren(heading,p('Geschützte Testbuchung · Simulation'),p('Wie schön, dass du deinen Urlaub bei uns verbringst. Ich freue mich schon darauf, dich im Haus Aquamarin begrüßen zu dürfen.'),
-    p('Buchungsnummer '+b.id),p('Apartment Saphir · '+s.arrival+' bis '+s.departure+' · '+(price.taxDays-1)+' Nächte'),
-    p(s.adults16+' Erwachsene · '+s.children3to15+' Kinder · '+s.infants2+' Kleinkinder'),
-    ...price.lines.map((l:any)=>p(l.label+' · '+l.quantity+' × · '+euro(l.cents))),p('Gesamtpreis '+euro(price.totalCents)+' · Überweisung'),
-    ...dates(price.payments).map(l=>p(l.label+' · '+euro(l.cents))),p('Liebe Grüße von der Nordsee'),p('Deine Gastgeberin Iris'));
-   form.hidden=true;result.hidden=false;result.focus();check.hidden=true;
+   if(!/^B-[1-9]\d*$/.test(b.reference)){uncertain();return;}
+   sessionStorage.setItem('aq-direct-confirmed',JSON.stringify(pending));
+   location.replace('/pilot/direct/confirmed/'+b.reference);
   }else if(['rejected','price_changed'].includes(b.state)){
    result.hidden=true;review.prepend(message);review.append(check);sessionStorage.removeItem(storage);pending=null;previous=b.quote.price.totalCents;quote=null;accept.checked=false;check.hidden=true;
    sync();

@@ -1,0 +1,31 @@
+---
+interface Props {
+  kind: 'terms' | 'privacy';
+  text?: string;
+  fullUrl: string;
+}
+const {kind,text,fullUrl}=Astro.props;
+const title=kind==='terms'?'Klar Schiff vor der Buchung!':'Deine Daten bleiben auf Kurs.';
+const id='booking-summary-'+kind;
+---
+{text && <div data-legal-summary>
+  <button type="button" aria-haspopup="dialog" aria-controls={id}>{title}</button>
+  <dialog id={id} aria-labelledby={id+'-title'}>
+    <h2 id={id+'-title'}>{title}</h2><p>{text}</p>
+    <a href={fullUrl}>{kind==='terms'?'Vollständige Buchungsbedingungen':'Vollständige Datenschutzerklärung'}</a>
+    <button type="button" autofocus>Schließen</button>
+  </dialog>
+</div>}
+<script>
+  for(const section of document.querySelectorAll('[data-legal-summary]')){
+    const dialog=section.querySelector('dialog')!;
+    const trigger=section.querySelector('button')!;
+    trigger.addEventListener('click',()=>dialog.showModal());
+    dialog.querySelector('button')!.addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('close',()=>trigger.focus());
+  }
+</script>
+<style>
+dialog{max-width:min(36rem,92vw);max-height:80vh;border:0;border-radius:1rem;padding:1.5rem;color:#1e375a}
+dialog::backdrop{background:#1e375ab3}dialog button{display:block;margin-top:1rem}
+</style>

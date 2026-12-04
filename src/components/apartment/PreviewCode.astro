@@ -41,7 +41,7 @@ import Icon from '../Icon.astro';
       }else{
         result.dataset.state='error';
         result.textContent=code==='DEMO-ABGELAUFEN'?'Testcode abgelaufen.':code==='DEMO-AUSFALL'?'Prüfung im Beispiel vorübergehend nicht möglich.':
-          code.startsWith('DEMO-')?'Testcode ungültig oder nicht anwendbar.':'Bitte verwende einen der Testcodes. Echte Codes werden hier nicht geprüft.';
+          code.startsWith('DEMO-')?'Hoppla, dieser Code ist wohl über Bord gegangen. Bitte überprüfe deine Eingabe.':'Bitte verwende einen der Testcodes. Echte Codes werden hier nicht geprüft.';
       }
     }
     area.querySelector('[data-redeem]')!.addEventListener('click',redeem);

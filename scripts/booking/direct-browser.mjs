@@ -69,7 +69,7 @@ try{
    const session=(await guest.cookies()).find(c=>c.name==='aq_guest');
    assert(session.secure && session.httpOnly && session.sameSite==='Strict');
    const main=form.locator('[data-main-person]');
-   for(const [key,value] of Object.entries({firstName:'Test',lastName:'Simulation',street:'Testweg',postalCode:'00000',city:'Testort',email:randomUUID()+'@example.invalid',phone:'00000000'}))await main.locator('[data-field='+key+']').fill(value);
+   for(const [key,value] of Object.entries({firstName:'Test',lastName:'Simulation',street:'Testweg',houseNumber:'7 B',postalCode:'00000',city:'Testort',email:randomUUID()+'@example.invalid'}))await main.locator('[data-field='+key+']').fill(value);
    for(const [i,year] of ['1980','1985','2018'].entries()){
     const person=form.locator('[data-person]').nth(i);
     if(i){
@@ -79,7 +79,12 @@ try{
     }
     for(const [part,value] of [['day','4'],['month','2'],['year',year]])await person.locator('[data-part='+part+']').fill(value);
    }
-   await form.locator('[value=digital]').check();await form.locator('[data-consent] input').check();
+   assert(!await form.locator('[value=digital]').isChecked());
+   await form.getByLabel(/Ich bestätige das angezeigte Serverangebot/).check();
+   await form.locator('[type=submit]').click();
+   assert.equal(await page.locator(':focus').getAttribute('name'),'guestCard');
+   assert.match(await form.locator('[data-outcome]').innerText(),/Fast auf Kurs!.*Gästekarte/);
+   await form.locator('[value=digital]').check();
    await form.locator('[value=transfer]').check();
    const code=form.getByLabel(/Aktionscode \(optional/);
    if(width===390){
@@ -97,7 +102,7 @@ try{
    assert(await form.locator('[type=submit]').isDisabled());
    await code.fill('TEST-10');await form.locator('.finish').getByText('Aktionsrabatt',{exact:true}).waitFor();
    await totals('602,80');
-   assert.match(await form.locator('#direct-code-status').innerText(),/angewendet.*55,00/);
+   assert.match(await form.locator('#direct-code-status').innerText(),/Ahoi, Sparfuchs!.*55,00/);
    assert.match(await page.locator('[data-stay-status]').innerText(),/Gesamtpreis inkl. 44,80.*Kurabgabe und 63,00.*Extras/);
    assert.match(await page.locator('[data-price-breakdown]').innerText(),/-55,00/);
    assert.match(await page.locator('[data-result-amount]').innerText(),/495,00/);
@@ -109,28 +114,37 @@ try{
     await page.getByText(/Der Reservierungsstatus ist ungeklärt/).waitFor();
     await page.getByRole('button',{name:'Vorhandenen Buchungsstatus prüfen'}).click();
    }
-   await page.getByRole('heading',{name:'Moin, deine Nordsee-Auszeit ist gebucht!'}).waitFor();
-   assert.match(await page.getByRole('heading',{name:/deine Nordsee-Auszeit ist gebucht/}).locator('..').innerText(),width===1440?/657,80/:/602,80/);
-   await page.reload();await page.getByRole('heading',{name:'Moin, deine Nordsee-Auszeit ist gebucht!'}).waitFor();assert.equal(r.provider.calls,1);
+   await page.getByRole('heading',{name:'Anker gesetzt – deine Auszeit ist gebucht!'}).waitFor();
+   assert.match(await page.getByRole('heading',{name:/deine Auszeit ist gebucht/}).locator('..').innerText(),width===1440?/657,80/:/602,80/);
+   await page.reload();await page.getByRole('heading',{name:'Anker gesetzt – deine Auszeit ist gebucht!'}).waitFor();assert.equal(r.provider.calls,1);
+   assert.equal(await page.locator('form,[data-saphir-booking]').count(),0);
+   const pdf=page.url()+'.pdf';
+   const file=await guest.request.get(pdf);
+   assert.equal(file.status(),200);assert.equal((await file.body()).subarray(0,5).toString(),'%PDF-');
+   const other=await context('DIRECT');
+   try{await other.request.get(config.origin+'/pilot/direct/');assert.equal((await other.request.get(pdf)).status(),404);}finally{await other.close();}
+   await page.getByText('Zurück zur Startseite').click();await page.getByText('Apartment Saphir ansehen und buchen').click();
+   await page.locator('#saphir-travel-form').waitFor({state:'attached'});await page.waitForFunction(()=>sessionStorage.getItem('aq-direct-pending')===null);
    const screen=await admin.newPage();screen.setDefaultTimeout(9000);
    await screen.goto(config.origin+'/pilot/manage/');await screen.locator('#results button').first().click();
    await screen.locator('#detail').waitFor();assert.match(await screen.locator('#people').innerText(),/1980-02-04/);
    await screen.locator('[name=note]').fill('Interne Testnotiz');await screen.getByRole('button',{name:'Bearbeitungsstand speichern'}).click();await screen.getByText('Gespeichert.',{exact:true}).waitFor();
-   await screen.locator('[name=amount]').fill('50,00');await screen.locator('[name=date]').fill('2026-12-02');await screen.locator('[name=reason]').fill('Testüberweisung');
-   await screen.getByRole('button',{name:'Zahlungseintrag speichern'}).click();await screen.locator('#finance').getByText(/Eingegangen 50,00/).waitFor();
+   assert(await screen.locator('#payment').isHidden());
    await screen.reload();await screen.locator('#results button').first().press('Enter');await screen.locator('#detail').waitFor();assert.equal(await screen.locator('[name=note]').inputValue(),'Interne Testnotiz');
    const download=async(button,expected)=>{
     const event=screen.waitForEvent('download');await button.click();
     assert.equal((await event).suggestedFilename(),expected);
    };
-   await screen.locator('[name=hotelid]').fill('TEST');
+   await screen.locator('[name=hotelid]').fill('TEST');await screen.getByText('Kennung speichern').click();await screen.getByText('Betriebskennung für Testexporte gespeichert.').waitFor();
    await screen.locator('[name=kategorie]').first().selectOption('8');
-   for(const email of await screen.locator('#cards input[type=email]').all())await email.fill('test@example.invalid');
+   for(const email of await screen.locator('#cards input[type=email]').all())assert.match(await email.inputValue(),/@example.invalid$/);
+   await screen.locator('#cards input[type=email]').last().fill('abweichend@example.invalid');
+   assert.equal(await screen.locator('[name=hausnummer]').inputValue(),'7 B');
    await download(screen.getByText('Test-XML herunterladen'),'TEST-einzelmeldeschein.xml');
    await download(screen.locator('#csv'),'sevdesk-kontakt.csv');
    await screen.waitForFunction(()=>document.querySelector('#csv').disabled);
    assert(await screen.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
-   console.log(width+' px: Serverangebot, Bestätigung, Wiederaufnahme und getrennte Verwaltung mit Zahlung und Notiz geprüft.');
+   console.log(width+' px: Serverangebot, Bestätigung, Wiederaufnahme und getrennte Verwaltung mit PDF-Zugriffsschutz, Notiz, CSV und Test-XML geprüft.');
   }finally{await guest.close();await admin.close();await new Promise(resolve=>proxy.close(resolve));await new Promise(resolve=>server.close(resolve));await r.close();}
  }
 }finally{rmSync(certDir,{recursive:true,force:true});await browser.close();}

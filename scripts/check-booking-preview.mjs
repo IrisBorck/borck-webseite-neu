@@ -86,7 +86,7 @@ try {
     assert(await demo.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await page.evaluate(()=>document.documentElement.style.fontSize='');
     const before=await page.locator('[data-price-sum]').textContent();
-    for(const [code,expected] of [['DEMO-AKTION','Aktionsrabatt'],['DEMO-GUTHABEN','Noch zu zahlen'],['DEMO-X','ungültig'],['DEMO-ABGELAUFEN','abgelaufen'],['DEMO-AUSFALL','vorübergehend']]){
+    for(const [code,expected] of [['DEMO-AKTION','Aktionsrabatt'],['DEMO-GUTHABEN','Noch zu zahlen'],['DEMO-X','über Bord'],['DEMO-ABGELAUFEN','abgelaufen'],['DEMO-AUSFALL','vorübergehend']]){
       await demo.locator('input').fill(code);
       await demo.locator('input').press('Enter');
       await demo.getByText('Testcode wird geprüft …',{exact:true}).waitFor();

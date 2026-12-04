@@ -154,3 +154,24 @@ test('restart after lost simulated create reply reconciles without second write'
   assert.equal((await service.reconcile(id)).state,'confirmed');assert.equal(r.provider.calls,1);
  }finally{await r.close();}
 });
+
+test('7.3 preserves a confirmed guest booking when upgrading the 7.2 database twice',async t=>{
+ const db=new PGlite();t.after(()=>db.close());
+ for(const version of ['001','002','003']){
+  await db.exec(await readFile(new URL('../../server/booking/migrations/'+version+'.sql',import.meta.url),'utf8'));
+ }
+ const store=new PostgresStore(db),provider=new SimulationProvider();
+ const service=new BookingService({store,provider,clock:()=>date,env:{}});
+ const quote=await service.offer(selection);
+ const key=randomUUID();
+ const booking=await service.submit({key,quoteId:quote.id,accepted:true,guest:guest()});
+ assert.equal(booking.state,'confirmed');
+ await db.exec(await migration());
+ const upgraded=await store.byKey(key);
+ assert.equal(upgraded.id,booking.id);
+ assert.deepEqual(upgraded.quote.price,quote.price);
+ assert.match(String(upgraded.booking_no),/^[1-9]\d*$/);
+ await db.exec(await migration());
+ assert.equal((await store.byKey(key)).booking_no,upgraded.booking_no);
+ assert.equal(provider.calls,1);
+});

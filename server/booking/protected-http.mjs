@@ -1,3 +1,4 @@
+import {confirmationHtml,confirmationPdf,startPage} from './confirmation.mjs';
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {extname} from 'node:path';
@@ -72,6 +73,17 @@ export function protectedRoutes(service,config){
    return send(200,html,'text/html; charset=utf-8',{'Content-Security-Policy':policy,'Referrer-Policy':'same-origin'});
   }
   requireThat(session,'session_required',403);
+  if(req.method==='GET'){
+   if(path===base+'confirmed.css')return send(200,await readFile(new URL('ui/confirmed.css',import.meta.url)),'text/css');
+   if(path===base+'start')return send(200,startPage(),'text/html; charset=utf-8');
+   const ref=/^\/pilot\/direct\/confirmed\/B-([1-9]\d{0,17})(\.pdf)?$/.exec(path);
+   if(ref){
+    const row=(await store.db.query("SELECT b.booking_no,q.document AS quote FROM aq_bookings b JOIN aq_quotes q ON q.id=b.quote_id WHERE b.booking_no=$1 AND b.state='confirmed' AND q.owner_hash=$2",[ref[1],key])).rows[0];
+    requireThat(row,'booking_not_found',404);
+    if(ref[2])return send(200,await confirmationPdf(row),'application/pdf',{'Content-Disposition':'attachment; filename="Buchungsbestaetigung-B-'+row.booking_no+'.pdf"'});
+    return send(200,confirmationHtml(row),'text/html; charset=utf-8');
+   }
+  }
   if(req.method==='GET'&&path===base+'datenschutz')return send(200,await readFile(new URL('datenschutz/index.html',staticRoot)),'text/html; charset=utf-8');
   if(req.method==='GET'&&path===base+'calendar'&&service.provider.realOffers){
    const [status,data]=await service.provider.calendar(url.searchParams);

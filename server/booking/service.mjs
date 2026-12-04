@@ -74,7 +74,7 @@ export class BookingService {
   await this.store.transition(b.id,['submitting','uncertain'],'uncertain','verification_pending',id);
   return this.reconcile(b.id);
  }
- public(b){requireThat(b,'booking_not_found',404);return {id:b.id,state:b.state,reason:b.reason,reservationId:b.reservation_id,quote:b.quote,mode:this.provider.mode,attempts:b.create_attempts};}
+ public(b){requireThat(b,'booking_not_found',404);return {id:b.id,reference:'B-'+b.booking_no,state:b.state,reason:b.reason,reservationId:b.reservation_id,quote:b.quote,mode:this.provider.mode,attempts:b.create_attempts};}
  async status(id){requireThat(uuid(id),'invalid_id');return this.public(await this.store.get(id));}
  async recheckReview(id){
   requireThat(!this.env.BOOKING_ENABLE_LIVE_WRITE,'disable_writes_before_review',403);

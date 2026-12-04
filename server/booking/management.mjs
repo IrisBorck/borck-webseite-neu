@@ -13,12 +13,18 @@ export async function manage(store,action,input){
   requireThat(Object.hasOwn(filters,filter)&&Number.isSafeInteger(offset)&&offset>=0,'invalid_filter');
   const from=input.from||null,until=input.until||null;
   requireThat((!from||validDate(from))&&(!until||validDate(until))&&(!from||!until||from<=until),'invalid_date');
-  const sql=`SELECT b.id,b.state,b.created_at,q.document->'selection'->>'arrival' AS arrival,q.document->'selection'->>'departure' AS departure,
+  const sql=`SELECT b.id,b.booking_no,b.state,b.created_at,q.document->'selection'->>'arrival' AS arrival,q.document->'selection'->>'departure' AS departure,
    concat_ws(' ',b.guest->>'firstName',b.guest->>'lastName') AS name,${open} AS outstanding${join}
-   WHERE ${filters[filter]} AND (strpos(lower(concat_ws(' ',b.id::text,b.guest->>'firstName',b.guest->>'lastName')),lower($1))>0 OR $1='')
+   WHERE ${filters[filter]} AND (strpos(lower(concat_ws(' ',b.id::text,'B-'||b.booking_no,b.guest->>'firstName',b.guest->>'lastName')),lower($1))>0 OR $1='')
    AND ($2::text IS NULL OR q.document->'selection'->>'departure'>$2) AND ($3::text IS NULL OR q.document->'selection'->>'arrival'<=$3)
    ORDER BY b.created_at DESC,b.id LIMIT 50 OFFSET $4`;
   return (await store.db.query(sql,[search,from,until,offset])).rows;
+ }
+ if(action==='avs-settings'){
+  exactKeys(input,['identifier']);
+  const identifier=textField(input.identifier,80);
+  await store.db.query('INSERT INTO aq_avs_settings VALUES(true,$1) ON CONFLICT(singleton) DO UPDATE SET test_identifier=EXCLUDED.test_identifier',[identifier]);
+  return {saved:true};
  }
  requireThat(typeof input?.id==='string'&&/^[0-9a-f-]{36}$/i.test(input.id),'invalid_id');
  const id=input.id;
@@ -29,7 +35,9 @@ export async function manage(store,action,input){
   const [card]=await rows('SELECT choice,consent_version,consented_at FROM aq_guest_cards WHERE booking_id=$1');
   const [work]=await rows('SELECT * FROM aq_work_items WHERE booking_id=$1');
   const receipts=await rows('SELECT amount_cents,paid_on::text,recorded_at,reason FROM aq_receipts WHERE booking_id=$1 ORDER BY recorded_at,id');
-  return {id,state:b.state,reason:b.reason,reservationId:b.reservation_id,guestId:b.guest_id,guest:b.guest,quote:b.quote,travellers,card,work,receipts};
+  const guestNumber=b.guest_id?(await store.db.query('SELECT guest_no FROM aq_guests WHERE id=$1',[b.guest_id])).rows[0]?.guest_no:null;
+  const settings=(await store.db.query('SELECT test_identifier FROM aq_avs_settings')).rows[0];
+  return {id,bookingNumber:b.booking_no,guestNumber,testIdentifier:settings?.test_identifier||'',state:b.state,reason:b.reason,reservationId:b.reservation_id,guestId:b.guest_id,guest:b.guest,quote:b.quote,travellers,card,work,receipts};
  }
  return store.transaction(async db=>{
   const b=(await db.query('SELECT state,document,b.guest FROM aq_bookings b JOIN aq_quotes q ON b.quote_id=q.id WHERE b.id=$1 FOR UPDATE OF b',[id])).rows[0];

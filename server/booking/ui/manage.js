@@ -16,7 +16,7 @@ async function search(append=false){
  if(seq!==run)return;
  for(const row of rows){
   const li=document.createElement('li'),button=document.createElement('button');
-  button.textContent=row.name+' · '+row.arrival+' – '+row.departure+' · '+states[row.state]+' · '+row.id;
+  button.textContent=row.name+' · '+row.arrival+' – '+row.departure+' · '+states[row.state]+' · B-'+row.booking_no;
   button.onclick=()=>guard(()=>openBooking(row.id));li.append(button);el('results').append(li);
  }
  offset+=rows.length;el('more').hidden=rows.length<50;el('status').textContent=offset+' Buchungen angezeigt.';
@@ -25,16 +25,25 @@ async function openBooking(id){
  const seq=++run,b=await api('detail',{id});if(seq!==run)return;
  current=b;paymentKey=crypto.randomUUID();el('payment').reset();
  const {guest:g,quote:q,work:w}=b,s=q.selection,price=q.price,card=b.card;
- el('summary').replaceChildren(p('Buchung '+id+' · '+states[b.state]),p('Smoobu '+(b.reservationId??'offen')+' · '+(b.reason??'')),p('Saphir · '+s.arrival+' – '+s.departure),
+ el('summary').replaceChildren(p('Buchung B-'+b.bookingNumber+' · '+states[b.state]),p('Saphir · '+s.arrival+' – '+s.departure),
   p((s.adults16??s.adults)+' Erwachsene · '+(s.children3to15??0)+' Kinder · '+(s.infants2??0)+' Kleinkinder'),
   p('Hunde: '+s.extras.dogs+' '+(g.dogNames||[]).join(', ')),p('Wünsche: '+(g.wishes||'–')),p('Letzte Bearbeitung: '+(w?.updated_at||'offen')));
- el('people').replaceChildren(p(g.firstName+' '+g.lastName+' · Gäste-ID '+(b.guestId||'historischer Pilot')),p([g.street,g.postalCode,g.city,g.country].join(' · ')),p(g.email+' · '+g.phone),
-  ...b.travellers.map(t=>p(t.first_name+' '+t.last_name+' · '+t.birth_date)),p('Gästekarte: '+(card?.choice==='digital'?'Digital':card?.choice==='paper'?'Papier':'nicht erfasst')),p('Digitale Zustimmung: '+(card?.consented_at?card.consented_at+' · '+card.consent_version:'keine')),p('Bedingungen: '+(g.termsVersion||'historischer Pilot')));
- const paid=b.receipts.reduce((v,r)=>v+r.amount_cents,0);let remaining=paid;
- const plan=price.payments.map(line=>{const applied=Math.min(remaining,line.cents);remaining-=applied;return p(({full:'Gesamtzahlung',deposit:'Anzahlung',balance:'Restzahlung'})[line.kind]+' bis '+line.due+' · '+money(line.cents)+' · offen '+money(line.cents-applied));});
- el('finance').replaceChildren(...price.lines.map(l=>p(l.label+' · '+l.quantity+' × · '+money(l.cents))),p('Gesamtpreis '+money(price.totalCents)),...plan,
-  ...b.receipts.map(r=>p(r.paid_on+' · '+money(r.amount_cents)+' · '+r.reason+' · erfasst '+r.recorded_at)),p('Eingegangen '+money(paid)+' · offen '+money(price.totalCents-paid)));
- el('payment').hidden=b.state!=='confirmed';
+ function contact(label,value,scheme){
+  const line=p(label+' '),link=document.createElement('a');
+  link.href=scheme+value;link.textContent=value;line.append(link);return line;
+ }
+ el('people').replaceChildren(p(g.firstName+' '+g.lastName+(b.guestNumber?' · G-'+b.guestNumber:'')),
+  p([g.street,g.houseNumber,g.postalCode,g.city,g.country].filter(Boolean).join(' ')),contact('E-Mail:',g.email,'mailto:'),
+  ...(g.phone?[contact('Telefon:',g.phone,'tel:')]:[]),
+  ...b.travellers.map(t=>p(t.first_name+' '+t.last_name+' · '+t.birth_date)),p('Gästekarte: '+(card?.choice==='digital'?'Digital':card?.choice==='paper'?'Papier':'nicht erfasst')),p('Digitale Zustimmung: '+(card?.consented_at?card.consented_at+' · '+card.consent_version:'keine')));
+ const plan=price.payments.map(line=>p(({full:'Gesamtzahlung',deposit:'Anzahlung',balance:'Restzahlung'})[line.kind]+' bis '+line.due+' · '+money(line.cents)));
+ const positions=price.lines.filter(l=>l.cents).map(l=>{
+  const line=p((l.quantity>1?l.quantity+' × ':'')+l.label+' · '),copy=document.createElement('button');
+  copy.type='button';copy.textContent=money(l.cents);copy.setAttribute('aria-label',l.label+': '+money(l.cents)+' kopieren');
+  copy.onclick=()=>guard(async()=>{await navigator.clipboard.writeText(money(l.cents));el('status').textContent='Betrag kopiert.';});
+  line.append(copy);return line;
+ });
+ el('finance').replaceChildren(...positions,p('Vereinbarter Gesamtpreis '+money(price.totalCents)),...plan,p('Zahlungseingänge und Forderungen werden in sevdesk geführt.'));
  const fields=el('work').elements;
  prepareExports(b);fields.customer.value=w?.external_customer||'';fields.invoice.value=w?.invoice||'';fields.note.value=w?.note||'';
  fields.invoiceDone.checked=!!w?.invoice_done;fields.cardsDone.checked=!!w?.cards_done;fields.informationSent.checked=!!w?.information_sent;
@@ -58,7 +67,7 @@ function download(content,type,file){
 function prepareExports(b){
  el('exports').hidden=b.state!=='confirmed'||!b.travellers.length;
  el('csv').disabled=!!(b.work?.external_customer||b.work?.customer_export_at);
- el('avs').hidden=!b.allowTestXml;el('avs').reset();el('cards').replaceChildren();
+ el('avs').hidden=!b.allowTestXml;el('avs').reset();el('avs-settings').hidden=!b.allowTestXml;el('avs-settings').elements.hotelid.value=b.testIdentifier;el('cards').replaceChildren();
  for(const [index,t] of b.travellers.entries()){
   const group=document.createElement('fieldset'),legend=document.createElement('legend');
   legend.textContent=t.first_name+' '+t.last_name;group.append(legend);
@@ -71,22 +80,24 @@ function prepareExports(b){
   select.value=ageCategory(t.birth_date,b.quote.selection.arrival);
   if(!index){
    input('strasse','Straße (für XML prüfen)',b.guest.street);
-   input('hausnummer','Hausnummer');input('land','Herkunftsland (AVS-Wert prüfen)',b.guest.country);
+   input('hausnummer','Hausnummer',b.guest.houseNumber||'');input('land','Herkunftsland (AVS-Wert prüfen)',b.guest.country);
   }
   input('staatsang','Staatsangehörigkeit (falls bekannt)');
   const digital=field('digit_gastkart','Digitale Gästekarte',document.createElement('input'));
   digital.type='checkbox';digital.checked=!!b.card?.consented_at;digital.disabled=!b.card?.consented_at;
-  const email=input('email','E-Mail für digitale Gästekarte',digital.checked&&!index?b.guest.email:'');
+  const email=input('email','E-Mail für digitale Gästekarte',digital.checked?b.guest.email:'');
   email.type='email';function toggle(){email.required=digital.checked;email.disabled=!digital.checked;}digital.onchange=toggle;toggle();
   el('cards').append(group);
  }
 }
 el('csv').onclick=()=>guard(async()=>{
  const b=current;const result=await api('customer-export',{id:b.id});
- download(result.csv,'text/csv;charset=utf-8','sevdesk-kontakt.csv');await openBooking(b.id);
+ download(result.csv,'text/csv;charset=utf-8','sevdesk-kontakt.csv');
+ if(current===b){el('csv').disabled=true;el('status').textContent='Kunden-CSV heruntergeladen.';
+  const detail=await api('detail',{id:b.id});if(current===b)current.work=detail.work;}
 });
 el('copy').onclick=()=>guard(async()=>{
- await navigator.clipboard.writeText(current.quote.price.lines.map(l=>l.label+' · '+l.quantity+' · '+money(l.cents)).concat('Gesamt '+money(current.quote.price.totalCents)).join('\n'));
+ await navigator.clipboard.writeText(current.quote.price.lines.filter(l=>l.cents).map(l=>l.label+' · '+l.quantity+' · '+money(l.cents)).concat('Gesamt '+money(current.quote.price.totalCents)).join('\n'));
  el('status').textContent='Rechnungspositionen kopiert.';
 });
 el('avs').onsubmit=e=>{e.preventDefault();guard(()=>{
@@ -95,9 +106,15 @@ el('avs').onsubmit=e=>{e.preventDefault();guard(()=>{
  const people=Array.from(el('cards').children,(group,i)=>{
   const t=b.travellers[i],get=k=>group.elements.namedItem(k)?.value||'';
   const digital=group.elements.namedItem('digit_gastkart').checked;
-  return {hotelid:el('avs').elements.hotelid.value.trim(),vorname:t.first_name,name:t.last_name,gebdatum:t.birth_date,
+  return {hotelid:b.testIdentifier,vorname:t.first_name,name:t.last_name,gebdatum:t.birth_date,
    plz:b.guest.postalCode,ort:b.guest.city,strasse:get('strasse'),hausnummer:get('hausnummer'),land:get('land'),staatsang:get('staatsang'),
    anreise:s.arrival,abreise:s.departure,kategorie:get('kategorie'),email:digital?get('email'):'',digit_gastkart:String(digital)};
  });
  download(avsXml(people),'application/xml;charset=utf-8','TEST-einzelmeldeschein.xml');
+});};
+
+el('avs-settings').onsubmit=e=>{e.preventDefault();guard(async()=>{
+ const identifier=e.target.elements.hotelid.value.trim();
+ await api('avs-settings',{identifier});current.testIdentifier=identifier;
+ el('status').textContent='Betriebskennung für Testexporte gespeichert.';
 });};

@@ -160,3 +160,11 @@ Lokale Abschlussprüfung: erfolgreicher Vorschau-Build mit noindex- und Inhaltsp
 Auf Grundlage von b99fc9b wurde der interne Angebotsleser für Saphir vorbereitet. Der Testdienst verwendet seinen eigenen lokalen Datenbestand für simulierte Abschlüsse und die bestehende Kalender-API für Tagesdaten. Der Angebotsleser übernimmt die HMAC-Signierung. Die Dienstvorlagen, die getrennten Zugänge und die Einbaureihenfolge sind in der Hafenmeisterei-Dokumentation beschrieben.
 
 Die lokale Prüfung umfasste den Build, 29 erfolgreiche Buchungstests, die Apartment- und Kalendertests sowie den Chromium-Browserablauf. Die interne Schnittstelle wurde mit synthetischen Antworten über Loopback geprüft. Die systemd-Socketaktivierung, echte Smoobu-Antworten, HTTPS-Zugriff und persönliche Safari-Abnahme stehen auf dem VPS aus. Die gemeldete Bestandsprüfung bestätigte die laufenden Dienste und einen freien lokalen Port für den Testdienst. Die Installation folgt nach Sicherung der betroffenen Konfiguration.
+
+## Paket 7.3 · Gastbestätigung und Hafenmeisterei
+
+Iris hat in Safari für den VPS-Stand 7.2 die echte Saphir-Preisprüfung, den Aktionsrabatt, den simulierten Abschluss, die Übernahme der Reisenden und beide Dateiexporte bestätigt. Der bestätigte Vergleich für drei Erwachsene vom 14. bis 21. Dezember ergab 854,70 € einschließlich Kurabgabe und Rabatt.
+
+Paket 7.3 ergänzt getrennte Adressfelder, freiwilliges Telefon, gezielte Pflichtfeldhinweise, eine bewusste digitale Kartenauswahl mit versioniertem Nachweis sowie eine eigenständige Bestätigung mit Apartmentfoto und PDF. Gäste öffnen ihre Bestätigung innerhalb ihrer berechtigten Sitzung. Der Wiedereinstieg über die geschützte Startseite beginnt einen neuen Vorgang. Kurze Nummern werden beim Datenbankupgrade auch für vorhandene Datensätze vergeben. Die Hafenmeisterei trennt Buchung, Gäste, Zahlungsplan, Rechnungsvorbereitung und Gästekarten. Die Betriebskennung wird nur im geschützten Verwaltungsbereich für Testexporte gepflegt. Rechnungen und Zahlungsabgleich verbleiben in sevdesk.
+
+Die Rechtsdialoge sind für separat übergebene, freigegebene Kurztexte vorbereitet. Ihre Auslöser werden erst mit den Texten sichtbar. AVS-Büsum-Importkennung und Importfreigabe sind offen. Die persönliche Safari-Abnahme von 7.3 und die Aktualisierung der Testinstanz stehen aus.
