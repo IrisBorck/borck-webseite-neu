@@ -44,6 +44,9 @@ export function directCheckout(root:HTMLElement){
  const discountRow=document.createElement('div'),discountValue=document.createElement('dd'),discountLabel=document.createElement('dt');
  discountLabel.textContent='Aktionsrabatt';discountRow.append(discountLabel,discountValue);
  document.querySelector('[data-base-price]')!.parentElement!.after(discountRow);discountRow.hidden=true;
+ if(root.hasAttribute('data-real-offers')){
+  document.querySelector('.preview-banner')!.textContent='Geschützter Test · Kalender und Preise von Smoobu · Buchungen nur simuliert';
+ }
  const form=root.querySelector('form')!;
  form.querySelector('[data-confirm]')!.textContent='Aktualisierte Reisegruppe bestätigen';
  const finish=form.querySelector('.finish')!;
@@ -57,7 +60,7 @@ export function directCheckout(root:HTMLElement){
  form.querySelector('a[href$="/datenschutz/"]')?.setAttribute('href','/pilot/direct/datenschutz');
  const demo=form.querySelector<HTMLElement>('[data-code-demo]')!;
  const input=document.createElement('input'),codeLabel=document.createElement('label');
- input.maxLength=80;input.autocomplete='off';codeLabel.append('Aktionscode (optional, Simulation: TEST-10)',input);
+ input.maxLength=80;input.autocomplete='off';codeLabel.append(root.hasAttribute('data-real-offers')?'Smoobu-Aktionscode (optional)':'Aktionscode (optional, Simulation: TEST-10)',input);
  const codeStatus=document.createElement('p');
  codeStatus.id='direct-code-status';codeStatus.setAttribute('role','status');
  input.setAttribute('aria-describedby',codeStatus.id);

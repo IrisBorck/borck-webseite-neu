@@ -55,9 +55,9 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
     const timeout = setTimeout(()=>controller.abort(),12000);
     try {
       if (!root.dataset.endpoint) throw Error();
-      const url = new URL(root.dataset.endpoint);
+      const url = new URL(root.dataset.endpoint,location.origin);
       url.search = new URLSearchParams({apartment:root.dataset.apartment!,month}).toString();
-      const res = await fetch(url,{signal:controller.signal,cache:'no-store',credentials:'omit'});
+      const res = await fetch(url,{signal:controller.signal,cache:'no-store',credentials:root.hasAttribute('data-private-calendar')?'same-origin':'omit',redirect:'error'});
       const data = await res.json();
       if (!res.ok) throw Error(data.error);
       if (data.month!==month || data.apartment!==root.dataset.apartment || data.currency!=='EUR' ||
