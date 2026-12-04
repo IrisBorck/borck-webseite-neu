@@ -5,7 +5,7 @@ import {taxCategories} from '../../src/data/visitor-tax.mjs';
 import {exactKeys,requireThat} from './domain.mjs';
 
 export const termsVersion='vorschau-2026-12-02';
-export const consentVersion='digitale-gaestekarte-7.1';
+export const consentVersion='digitale-gaestekarte-7.3';
 export function directSelection(input,now){
  exactKeys(input,['apartment','arrival','departure','adults16','children3to15','infants2','extras','categories','discountCode']);
  requireThat(input.apartment==='saphir','invalid_apartment');
@@ -36,10 +36,10 @@ export function directGuest(input,s,now){
  exactKeys(input,['lead','travellers','dogNames','wishes','payment','guestCard','digitalConsent','termsVersion']);
  requireThat(input.payment==='transfer'&&input.termsVersion===termsVersion,'confirmation_required');
  requireThat(['digital','paper'].includes(input.guestCard)&&input.digitalConsent===(input.guestCard==='digital'),'consent_required');
- const limits={firstName:80,lastName:80,email:254,phone:40,street:160,postalCode:20,city:100,country:100};
+ const limits={firstName:80,lastName:80,email:254,phone:40,street:160,houseNumber:32,postalCode:20,city:100,country:100};
  exactKeys(input.lead,Object.keys(limits));
- const lead=Object.fromEntries(Object.entries(limits).map(([k,max])=>[k,textField(input.lead[k],max)]));
- requireThat(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)&&/^[+\d ()/.-]{5,40}$/.test(lead.phone),'invalid_guest');
+ const lead=Object.fromEntries(Object.entries(limits).map(([k,max])=>[k,textField(input.lead[k] ?? '',max,k==='phone'||k==='houseNumber')]));
+ requireThat(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)&&(!lead.phone||/^[+\d ()/.-]{5,40}$/.test(lead.phone)),'invalid_guest');
  requireThat(Array.isArray(input.travellers)&&input.travellers.length===s.totalPeople,'invalid_party');
  const counts={adults16:0,children3to15:0,infants2:0};
  const travellers=input.travellers.map(person=>{
@@ -53,5 +53,6 @@ export function directGuest(input,s,now){
  requireThat(travellers[0].firstName===lead.firstName&&travellers[0].lastName===lead.lastName,'invalid_lead');
  requireThat(Object.entries(counts).every(([k,n])=>s[k]===n),'party_changed',409);
  requireThat(Array.isArray(input.dogNames)&&input.dogNames.length===s.extras.dogs,'invalid_dogs');
+ if (!lead.houseNumber) delete lead.houseNumber;
  return {...lead,travellers,dogNames:input.dogNames.map(n=>textField(n,80,true)),wishes:textField(input.wishes,2000,true),payment:'transfer',guestCard:input.guestCard,digitalConsent:input.digitalConsent,termsVersion};
 }

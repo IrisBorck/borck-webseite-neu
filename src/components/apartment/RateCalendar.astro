@@ -9,7 +9,7 @@ const fee = (bookingPolicy.shortStayCents / 100).toLocaleString('de-DE');
 <aside class="rate-calendar" data-rate-calendar data-apartment={apartment} data-guests={baseGuests}
   data-endpoint={endpoint ? new URL('calendar', endpoint).href : ''} aria-labelledby="calendar-title">
   <h2 id="calendar-title">Belegungskalender</h2>
-  <p>Hier findest du die aktuellen freien Reisezeiträume und Nachtpreise für das Apartment {name} im Haus Aquamarin in Büsum.</p>
+  <p>Hier findest du die freien Reisezeiträume und aktuellen Nachtpreise für {name}.</p>
   <div data-month-controls hidden>
     <button type="button" data-prev aria-label="Vorheriger Monat">‹</button>
     <strong data-month></strong>

@@ -165,10 +165,10 @@ async function checkPrice() {
     checked=true;
     if(item.status==='available') {
       quote=item.quote;
-      showState('Unterkunftspreis',`Verfügbar · ${quote.nights} Nächte · Unterkunft${quote.shortStayCents ? ` inkl. ${euro(quote.shortStayCents)} Zuschlag` : ''} · ohne Kurabgabe und optionale Leistungen`);
+      showState('Unterkunftspreis',`Freie Fahrt – wenn das mal kein gutes Zeichen ist! Dein Wunschtermin ist verfügbar. · ${quote.nights} Nächte · Unterkunft${quote.shortStayCents ? ` inkl. ${euro(quote.shortStayCents)} Zuschlag` : ''} · ohne Kurabgabe und optionale Leistungen`);
       automatic=true;submit.hidden=true;editor.open=false;action.textContent='Zur Buchung';
     } else {
-      showState(item.status==='minimum_stay'?minimumStayMessage(item.minimumNights,selected):item.status==='unavailable'?'Zeitraum nicht verfügbar':item.status==='restriction'?'Nicht direkt buchbar':'Preis derzeit nicht abrufbar',item.status==='minimum_stay'?'Frag Iris, ob eine kürzere Buchung möglich ist.':'Prüfe einen anderen Zeitraum.');
+      showState(item.status==='minimum_stay'?minimumStayMessage(item.minimumNights,selected):item.status==='unavailable'?'Hier hat schon jemand Anker geworfen. Leider ist dein Wunschtermin belegt.':item.status==='restriction'?'Nicht direkt buchbar':'Preis derzeit nicht abrufbar',item.status==='minimum_stay'?'Frag Iris, ob eine kürzere Buchung möglich ist.':'Prüfe einen anderen Zeitraum.');
       action.textContent='Zeitraum ändern';empty.textContent=price.textContent;
     }
     renderPrice(quote?undefined:price.textContent || 'Kein Angebot verfügbar.');
@@ -226,7 +226,7 @@ document.addEventListener('focusin',event=>{
 function restore(){
   const params=new URLSearchParams(location.search),legacy=saphirTravel(params),next=readSaphirJourney(params);
   for(const key of ['arrival','departure'])field(key).value=validDate(params.get(key))?params.get(key)!:'';
-  for(const key of partyKeys)field(key).value=next?String(next[key]):simulation && key!=='adults16' && !legacy ? (params.get(key) ?? '0') : '';
+  for(const key of partyKeys)field(key).value=next?String(next[key]):key!=='adults16' && !legacy ? (params.get(key) ?? '0') : '';
   automatic=Boolean(next);editor.open=!next;
   acceptJourney(next);
   if(next)void checkPrice();

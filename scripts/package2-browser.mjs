@@ -140,7 +140,7 @@ async function review(name,width,height) {
       expectedFailure=false;contactResult='notAccepted';await attempt(2);
       assert.ok(!await p.locator('#contact-success').isVisible());
       contactResult='success';await attempt(3);await p.locator('#contact-success').waitFor();
-      assert.match(await p.locator('#contact-success').innerText(),/Vielen Dank für deine Nachricht/);
+      assert.match(await p.locator('#contact-success').innerText(),/Nachricht an Bord!/);
     }else {
       assert.ok(!await send.isEnabled(),'Unconfigured form must not send');
     }

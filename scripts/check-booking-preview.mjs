@@ -142,10 +142,9 @@ try {
       await root.locator('[data-field='+key+']').fill(value);
     assert.match(await root.locator('[data-progress]').textContent(),new RegExp((adult+child+infant)+' von '+(adult+child+infant)));
     await root.locator('[value=digital]').check();await root.locator('[value=transfer]').check();
-    await root.locator('[type=submit]').click();assert.equal(await page.locator(':focus').getAttribute('type'),'checkbox');
-    await root.locator('[type=checkbox]').check();assert.match(await root.locator('[data-plan]').textContent(),reference?/Gesamtzahlung/:/Anzahlung: 50,00.*09.12.2026.*Restzahlung.*16.12.2026/);
+    assert.match(await root.locator('[data-plan]').textContent(),reference?/Gesamtzahlung/:/Anzahlung: 50,00.*09.12.2026.*Restzahlung.*16.12.2026/);
     await root.locator('[type=submit]').click();assert.match(await root.locator('[data-outcome]').textContent(),/Simulation abgeschlossen/);
-    await root.locator('[value=paper]').check();assert(!await root.locator('[type=checkbox]').isChecked());
+    await root.locator('[value=paper]').check();assert(!await root.locator('[value=digital]').isChecked());
     await root.locator('[value=card]').check();assert.match(await root.locator('[data-plan]').textContent(),/Stripe/);
     if(reference){
       const adjusted=persons.nth(3);

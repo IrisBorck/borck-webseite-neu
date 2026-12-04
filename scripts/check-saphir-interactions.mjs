@@ -50,7 +50,7 @@ assert.equal(pending[0].url.searchParams.get('guests'),'2');
 reply(pending[0],{status:'available',baseCents:42000,currency:'EUR'});await tick();
 assert.equal(text('[data-result-title]'),'Unterkunftspreis');
 assert.equal(text('[data-result-amount]'),'505,00 €');
-assert.match(text('[data-result-description]'),/^Verfügbar · 4 Nächte/);
+assert.match(text('[data-result-description]'),/Dein Wunschtermin ist verfügbar.*4 Nächte/);
 assert.match(text('[data-tax-result]'),/1 Kind bis 15 Jahre · befreit: 0,00 €/);
 for (const select of w.document.querySelectorAll('[data-extra]')) {
   const id = select.getAttribute('aria-describedby');
@@ -103,7 +103,7 @@ $('[data-book-saphir]').click();assert.equal(w.document.activeElement,$('[name=a
 fill('[name=departure]','2026-10-09');search();pending.at(-1).reject(new Error('Network unavailable'));await tick();
 assert.match(text('[data-book-saphir]'),/Erneut prüfen/);
 $('[data-book-saphir]').click();reply(pending.at(-1),{status:'unavailable'});await tick();
-assert.match(text('[data-stay-price]'),/nicht verfügbar/);hiddenFlow();
+assert.match(text('[data-stay-price]'),/Wunschtermin belegt/);hiddenFlow();
 for(const status of ['restriction','unknown']){search();reply(pending.at(-1),{status});await tick();hiddenFlow();}
 fill('[name=adults16]','4');assert.equal($('[data-extra=linen]').value,'2','Keep selections during incomplete/invalid edits');assert.equal($('[data-tax-result]').hidden,true,'Five guests rejected');
 const count=pending.length;search();assert.equal(pending.length,count);
@@ -190,7 +190,7 @@ family.change('departure','2026-10-10');family.change('departure','2026-10-11');
 assert.equal(f('[data-booking-flow]').hidden,true);
 const obsolete=family.requests[1];family.change('infants2','2');assert.equal(obsolete.options.signal.aborted,true);await debounce();assert.equal(family.requests.length,3);
 reply(family.requests[2],{status:'unavailable'});await tick();reply(obsolete,{status:'available',baseCents:1,currency:'EUR'});await tick();
-assert.equal(f('[data-booking-flow]').hidden,true);assert.match(f('[data-primary-status]').textContent,/nicht verfügbar/);
+assert.equal(f('[data-booking-flow]').hidden,true);assert.match(f('[data-primary-status]').textContent,/Wunschtermin belegt/);
 const back=new URL(f('[data-back-apartments]').href);assert.equal(back.pathname,'/borck-webseite-neu/apartments/');assert.equal(back.searchParams.get('infants2'),'2');
 assert.equal(f('[data-book-saphir]').textContent,'Zeitraum ändern');
 family.change('departure','2026-10-05');await debounce();assert.equal(family.requests.length,3,'Invalid dates never requery');

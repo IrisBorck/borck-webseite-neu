@@ -14,10 +14,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/,'');
       <details><summary>Kosten im Einzelnen</summary><dl data-lines></dl></details><PreviewCode/><strong data-total></strong></section>
     <section data-main-person><h3>Deine persönlichen Angaben</h3><p id="birth-navigation-help">Bei der ersten Eingabe von zwei Ziffern für Tag und Monat springst du ins nächste Feld. Mit den Pfeiltasten wechselst du am Feldrand.</p><Traveller main />
       <div class="field-grid">{[
-        ['Straße und Hausnummer','street','address-line1','text'],['Postleitzahl','postalCode','postal-code','text'],
+        ['Straße oder Adresszeile','street','address-line1','text'],['Hausnummer (falls vorhanden)','houseNumber','off','text'],['Postleitzahl','postalCode','postal-code','text'],
         ['Ort','city','address-level2','text'],['Land','country','country-name','text'],
-        ['E-Mail-Adresse','email','email','email'],['Telefonnummer','phone','tel','tel']
-      ].map(([label,key,autocomplete,type]) => <label>{label}<input required data-field={key} {autocomplete} {type} value={key==='country'?'Deutschland':undefined}/></label>)}</div>
+        ['E-Mail-Adresse','email','email','email'],['Telefon- oder Mobilnummer (freiwillig)','phone','tel','tel']
+      ].map(([label,key,autocomplete,type]) => <label>{label}<input required={!['phone','houseNumber'].includes(key)} data-field={key} {autocomplete} {type} value={key==='country'?'Deutschland':undefined}/></label>)}</div>
     </section>
     <section data-companions hidden><h3>Deine Mitreisenden</h3><p class="notice"><strong class="pink">Bitte alle Reisenden erfassen.</strong><br/>Für die Ausstellung der Gästekarten benötigen wir jeweils den Vor- und Nachnamen sowie das Geburtsdatum.</p>
       <div data-list></div><template><details class="traveller"><summary><Icon name="people" /><span data-person-name></span><span class="complete" data-complete></span><Icon name="chevron" /></summary><Traveller /></details></template></section>
@@ -33,8 +33,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/,'');
       <button type="button" data-retry hidden>Preis erneut prüfen</button></section>
     <section data-dogs hidden class="notice"><h3><span aria-hidden="true">🐾</span> <span data-dog-title></span></h3><p data-welcome></p><p data-question></p><div class="field-grid" data-dog-fields></div></section>
     <fieldset><legend>Deine Gästekarte</legend>
-      <div class="choices"><div class="choice"><label><input type="radio" name="guestCard" required value="digital"/><Icon name="smartphone"/><span><strong>Digital</strong><br/>Bequem per E-Mail auf dein Smartphone.</span></label>
-        <div data-consent hidden><label><input type="checkbox"/> Ich stimme der Zusendung meiner digitalen Gästekarte per E-Mail zu.</label><strong class="pink" data-consent-note>Bitte bestätige noch deine Zustimmung zur digitalen Gästekarte.</strong></div></div>
+      <div class="choices"><div class="choice"><label><input type="radio" name="guestCard" required value="digital"/><Icon name="smartphone"/><span><strong>Digital</strong><br/>Ich stimme der Zusendung der digitalen Gästekarten für meine Reisegruppe per E-Mail zu.</span></label></div>
         <div class="choice"><label><input type="radio" name="guestCard" required value="paper"/><Icon name="printer"/><span><strong>In Papierform</strong><br/>Deine klassische Gästekarte.</span></label></div></div>
     </fieldset>
     <section><h3>Besondere Wünsche</h3><label>Möchtest du uns noch etwas mitteilen? (freiwillig)<textarea rows="4" data-field="wishes"></textarea></label></section>
@@ -94,4 +93,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/,'');
 [data-booking-preview] .icon{flex-shrink:0}
 [data-booking-preview] .choice input{accent-color:#1e375a}
 [data-booking-flow][data-repricing] .flow-inner>:not([data-booking-preview]){visibility:hidden}
+</style>
+<style is:global>
+#preview-title{scroll-margin-block-start:calc(var(--saphir-scroll-offset, 8rem) + 1rem)}
 </style>

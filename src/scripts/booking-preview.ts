@@ -50,7 +50,7 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
       travellers: people().map(person => ({...fields(person), birthDate: readBirth(person)!.iso})),
       dogNames: Array.from(dogs.querySelectorAll('input'), field => field.value.trim()),
       guestCard: checked('guestCard'),
-      digitalConsent: input(get('[data-consent]'),'input').checked,
+      digitalConsent: checked('guestCard') === 'digital',
       wishes: get<HTMLTextAreaElement>('textarea').value.trim(),
       payment: checked('payment')
     };
@@ -97,13 +97,6 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
   }
 
   function refresh() {
-    const digital = checked('guestCard') === 'digital';
-    const consent = get('[data-consent]');
-    consent.hidden = !digital;
-    const checkbox = input(consent,'input');
-    checkbox.required = digital;
-    if (!digital) checkbox.checked = false;
-    get('[data-consent-note]').hidden = checkbox.checked;
     if (!selection) return false;
     const persons = people();
     const counts = {adults16:0,children3to15:0,infants2:0};
@@ -130,7 +123,7 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
       }
       if (date) counts[date.band as keyof typeof counts]++;
       const fields = i===0 ? form.querySelectorAll<HTMLInputElement>('[data-main-person] [data-field]') : person.querySelectorAll<HTMLInputElement>('[data-field]');
-      const filled = Boolean(date) && Array.from(fields).every(el=>el.value.trim() && el.validity.valid);
+      const filled = Boolean(date) && Array.from(fields).every(el=>(!el.required || el.value.trim()) && el.validity.valid);
       if (filled) complete++;
       if (i) {
         const names = Array.from(fields,el=>el.value.trim());
@@ -245,8 +238,12 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
     if (invalid) {
       const panel=invalid.closest('details');
       if (panel) panel.open=true;
-      invalid.focus();
-      get('[data-outcome]').textContent='Bitte prüfe die markierten Angaben.';
+      invalid.focus({preventScroll:true});
+      invalid.scrollIntoView({block:'center'});
+      const name=invalid.closest('fieldset')?.querySelector('legend')?.textContent || invalid.labels?.[0]?.firstChild?.textContent || 'Persönliche Angaben';
+      const hint='Fast auf Kurs! Es fehlen noch ein paar Angaben. '+name+': '+invalid.validationMessage;
+      get('[data-outcome]').textContent=hint;
+      fieldError(invalid,hint);
     } else if (consistent) {
       const draft = readDraft();
       if(server){void server.submit(draft);return;}
