@@ -31,6 +31,7 @@ export class SmoobuProvider {
    if(selection.discountCode){
     requireThat(Array.isArray(elements),'discount_unverified',409);
     const coupons=elements.filter(e=>e?.type==='coupon');
+    requireThat(coupons.length>0,'discount_not_applicable',409);
     requireThat(coupons.length===1,'discount_unverified',409);
     const amount=coupons[0].amount*(this.env.SMOOBU_PRICE_UNIT==='major'?100:1);
     requireThat(typeof coupons[0].amount==='number'&&coupons[0].currencyCode==='EUR'&&Number.isSafeInteger(Math.round(amount))&&Math.abs(amount-Math.round(amount))<0.00001&&amount<0,'discount_unverified',409);
@@ -65,7 +66,7 @@ export class SmoobuProvider {
 export class SimulationProvider {
  constructor(){this.reservationChannelId=700070;this.mode='simulation';this.baseCents=55000;this.records=new Map();this.calls=0;this.fault=null;}
  async availability(selection=SCOPE){if(this.fault==='availability')throw Error('simulated upstream outage');const applied=selection.discountCode==='TEST-10';
-  if(selection.discountCode&&!applied)throw new BookingError('discount_unverified',409);
+  if(selection.discountCode&&!applied)throw new BookingError('discount_not_applicable',409);
   const discount=applied?Math.round(this.baseCents/10):0;
   return {status:[...this.records.values()].some(r=>r.arrival<selection.departure&&r.departure>selection.arrival)?'unavailable':'available',baseCents:this.baseCents-discount,currency:'EUR',...(applied?{discountCents:discount,priceElements:[{type:'basePrice',amount:this.baseCents/100,currencyCode:'EUR'},{type:'coupon',amount:-discount/100,currencyCode:'EUR'}]}:{})};}
  async create(b){

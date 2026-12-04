@@ -51,6 +51,8 @@ try{
    await journey.locator('[name=adults16]').selectOption('2');
    await journey.locator('[name=children3to15]').selectOption('1');
    await page.locator('[form=saphir-travel-form][type=submit]').click();
+   await totals('594,80');
+   assert.match(await page.locator('[data-stay-status]').innerText(),/Gesamtpreis inkl. 44,80.*Kurabgabe$/);
    await page.locator('[data-extra=linen]').selectOption('3');
    await page.locator('[data-extra=towels]').selectOption('3');
    async function totals(total){
@@ -83,16 +85,20 @@ try{
    if(width===390){
     rejectQuoteOrigin=true;
     await code.fill('TEST-10');
-    await form.getByText(/Die Vorschauadresse passt nicht/).waitFor();
+    await form.getByText(/Prüfung: Ursprung/).waitFor();
+    assert.match(await form.locator('#direct-code-status').innerText(),/nicht abgeschlossen/);
+    assert.match(await page.locator('[data-stay-status]').innerText(),/Vorläufiger Gesamtpreis/);
     assert(await form.locator('[type=submit]').isDisabled());
     rejectQuoteOrigin=false;
     await form.getByRole('button',{name:'Angebot erneut prüfen'}).click();
     await form.locator('.finish').getByText('Aktionsrabatt',{exact:true}).waitFor();
    }
-   await code.fill('UNGUELTIG');await form.getByText('Der Aktionscode konnte nicht verbindlich geprüft werden.').waitFor();
+   await code.fill('UNGUELTIG');await form.getByText('Für diese Auswahl ist kein Rabatt verfügbar.').waitFor();
    assert(await form.locator('[type=submit]').isDisabled());
    await code.fill('TEST-10');await form.locator('.finish').getByText('Aktionsrabatt',{exact:true}).waitFor();
    await totals('602,80');
+   assert.match(await form.locator('#direct-code-status').innerText(),/angewendet.*55,00/);
+   assert.match(await page.locator('[data-stay-status]').innerText(),/Gesamtpreis inkl. 44,80.*Kurabgabe und 63,00.*Extras/);
    assert.match(await page.locator('[data-price-breakdown]').innerText(),/-55,00/);
    assert.match(await page.locator('[data-result-amount]').innerText(),/495,00/);
    if(width===1440){await code.fill('');await totals('657,80');}

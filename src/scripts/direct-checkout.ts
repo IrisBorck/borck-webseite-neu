@@ -1,9 +1,13 @@
 import {euro} from '../data/booking-policy.mjs';
 import {extraLines} from '../data/extras.mjs';
+import {stayPriceLabel} from '../lib/saphir-travel.mjs';
 import {house} from '../data/house.mjs';
 
 const messages:Record<string,string>={
- request_forbidden:'Die Vorschauadresse passt nicht zur geschützten Anfrage. Bitte prüfe die konfigurierte BOOKING_ORIGIN und öffne die private Vorschau direkt.',
+ request_origin:'Die Herkunft der Anfrage konnte nicht bestätigt werden. Bitte öffne die geschützte Vorschau direkt. (Prüfung: Ursprung)',
+ request_content_type:'Das Anfrageformat wurde nicht erkannt. (Prüfung: Inhaltstyp)',
+ request_marker:'Das Erkennungsmerkmal der geschützten Anfrage fehlt oder stimmt nicht überein. (Prüfung: Anfragekennung)',
+ discount_not_applicable:'Dieser Aktionscode gilt für diese Auswahl nicht. Bitte ändere oder entferne ihn.',
  session_required:'Die Testsitzung ist abgelaufen. Bitte lade die geschützte Gastansicht neu.',
  authentication_required:'Bitte melde dich erneut an der geschützten Gastansicht an.',
  busy:'Zu viele gleichzeitige Anfragen. Bitte versuche es gleich erneut.',
@@ -54,7 +58,10 @@ export function directCheckout(root:HTMLElement){
  const demo=form.querySelector<HTMLElement>('[data-code-demo]')!;
  const input=document.createElement('input'),codeLabel=document.createElement('label');
  input.maxLength=80;input.autocomplete='off';codeLabel.append('Aktionscode (optional, Simulation: TEST-10)',input);
- demo.replaceWith(codeLabel);
+ const codeStatus=document.createElement('p');
+ codeStatus.id='direct-code-status';codeStatus.setAttribute('role','status');
+ input.setAttribute('aria-describedby',codeStatus.id);
+ demo.replaceWith(codeLabel,codeStatus);
  input.addEventListener('input',()=>{
   if(payload){
    payload={...payload,discountCode:input.value.trim()};
@@ -91,12 +98,13 @@ export function directCheckout(root:HTMLElement){
   document.querySelector('[data-short-price]')!.textContent=euro(amount('shortStay'));
   document.querySelector('[data-tax-price]')!.textContent=euro(amount('visitorTax'));
   const extras=lines.filter(line=>Object.hasOwn(estimate.extras,line.key));
-  document.querySelector('[data-extras-price]')!.textContent=euro(extras.reduce((sum,line)=>sum+line.cents,0));
+  const extrasTotal=extras.reduce((sum,line)=>sum+line.cents,0);
+  document.querySelector('[data-extras-price]')!.textContent=euro(extrasTotal);
   const coupon=amount('coupon');
   discountRow.hidden=!coupon;discountValue.textContent=coupon?euro(coupon):'';
   document.querySelector('[data-result-amount]')!.textContent=euro(amount('accommodation')+coupon+amount('shortStay'));
   document.querySelector('[data-result-title]')!.textContent=coupon?'Unterkunftspreis mit Aktionsrabatt':'Unterkunftspreis';
-  document.querySelector('[data-stay-status]')!.textContent=price?'Serverangebot':'Vorläufig · Serverangebot ausstehend';
+  document.querySelector('[data-stay-status]')!.textContent=stayPriceLabel(Boolean(price),amount('visitorTax'),extrasTotal);
  }
  function estimateLines(){
   return [
@@ -111,6 +119,7 @@ export function directCheckout(root:HTMLElement){
   const run=++generation;
   if(quote)previous=quote.price.totalCents;
   accept.checked=false;quote=null;sums.replaceChildren();controls();sync();
+  codeStatus.textContent=payload?.discountCode && !pending?'Dein Aktionscode wird geprüft …':'';
   if(!payload||pending)return;
   message.textContent='Das Serverangebot wird geprüft …';
   try{
@@ -121,9 +130,21 @@ export function directCheckout(root:HTMLElement){
    const next=await request('quotes',payload);
    if(run!==generation||pending)return;
    quote=next;
+   if(payload.discountCode){
+    const coupon=next.price.lines.find((line:{key:string})=>line.key==='coupon');
+    if(!coupon || !(coupon.cents<0)){quote=null;throw Error('discount_unverified');}
+    codeStatus.textContent='Aktionscode angewendet. Du sparst '+euro(-coupon.cents)+'.';
+   }
    message.textContent=(previous!=null&&previous!==next.price.totalCents?'Bisheriger Gesamtpreis '+euro(previous)+'. ':'')+'Aktuelles Serverangebot für Saphir · '+next.selection.arrival+' bis '+next.selection.departure+' · '+next.selection.totalPeople+' Reisende.';
    sums.replaceChildren(...amountRows([...next.price.lines,{label:'Gesamtpreis',cents:next.price.totalCents},...dates(next.price.payments)]));sync();
-  }catch(e){if(run===generation)message.textContent=messages[(e as Error).message]||'Der Testserver konnte das Angebot nicht berechnen. Bitte versuche es erneut.';}
+  }catch(e){
+   if(run!==generation)return;
+   const reason=(e as Error).message;
+   message.textContent=messages[reason]||'Dein Angebot konnte nicht erstellt werden. Bitte versuche es erneut.';
+   if(payload.discountCode)codeStatus.textContent=reason==='discount_not_applicable'
+    ? 'Für diese Auswahl ist kein Rabatt verfügbar.'
+    : 'Die Codeprüfung konnte nicht abgeschlossen werden.';
+  }
   if(run===generation)controls();
  }
  accept.addEventListener('change',controls);retry.addEventListener('click',()=>void offer());

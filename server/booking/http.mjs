@@ -28,7 +28,9 @@ export async function createBookingServer({service,config}){
    const url=new URL(req.url,config.origin);
    async function readBody(){
    if(req.method!=='POST')throw new BookingError('method_not_allowed',405);
-   if(req.headers.origin!==config.origin||req.headers['content-type']!=='application/json'||req.headers['x-aquamarin-request']!=='booking')throw new BookingError('request_forbidden',403);
+   if(req.headers.origin!==config.origin)throw new BookingError('request_origin',403);
+   if(req.headers['content-type']!=='application/json')throw new BookingError('request_content_type',403);
+   if(req.headers['x-aquamarin-request']!=='booking')throw new BookingError('request_marker',403);
    let bytes=0;const chunks=[];
    for await(const chunk of req){bytes+=chunk.length;if(bytes>(role?65536:8192))throw new BookingError('body_too_large',413);chunks.push(chunk);}
    let body;try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new BookingError('invalid_json');}

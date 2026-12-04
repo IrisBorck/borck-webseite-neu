@@ -1,3 +1,4 @@
+import { euro } from '../data/booking-policy.mjs';
 import { extraLines } from '../data/extras.mjs';
 import { searchApartments } from '../data/apartment-search.mjs';
 const saphir = searchApartments.find(a => a.id === 'saphir');
@@ -42,4 +43,11 @@ export function selectedExtras(values, guests) {
 }
 export function extrasCents(e) {
   return extraLines(e).reduce((sum, line) => sum + line.cents, 0);
+}
+
+export function stayPriceLabel(confirmed, taxCents, extrasCents) {
+  const title = confirmed ? 'Gesamtpreis' : 'Vorläufiger Gesamtpreis';
+  const extras = extrasCents ? ' und '+euro(extrasCents)+' Extras' : '';
+  return taxCents == null ? 'Zwischensumme ohne Kurabgabe'+(extrasCents?' · inkl. '+euro(extrasCents)+' Extras':'') :
+    title+' inkl. '+euro(taxCents)+' Kurabgabe'+extras;
 }

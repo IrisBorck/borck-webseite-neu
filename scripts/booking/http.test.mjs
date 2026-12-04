@@ -13,6 +13,10 @@ test('HTTP access, CSRF, body limit, method restrictions and security headers',a
  assert.equal((await fetch(base+'/pilot/bookings?token=not-allowed',{method:'POST',headers:{...headers,Origin:cfg.origin},body:'{}'})).status,400);
  assert.equal((await fetch(base+'/pilot/bookings',{method:'DELETE',headers})).status,405);
  assert.equal((await fetch(base+'/pilot/bookings',{method:'POST',headers:{...headers,Origin:cfg.origin},body:JSON.stringify({data:'x'.repeat(9000)})})).status,413);
+ for(const [changes,reason] of [[{Origin:'https://other.invalid'},'request_origin'],[{'Content-Type':'text/plain'},'request_content_type'],[{'X-Aquamarin-Request':''},'request_marker']]){
+  const rejected=await fetch(base+'/pilot/bookings',{method:'POST',headers:{...headers,Origin:cfg.origin,...changes},body:'{}'});
+  assert.equal(rejected.status,403);assert.deepEqual(await rejected.json(),{error:reason});
+ }
  assert.equal(writes,0);
  assert.equal((await fetch(base+'/pilot/bookings',{method:'POST',headers:{...headers,Origin:cfg.origin},body:'{}'})).status,200);assert.equal(writes,1);
 });

@@ -112,7 +112,7 @@ test('Offer uses actual Smoobu coupon once, carries provider lines and declines 
  assert.equal(q.price.lines[0].cents,87500);assert.equal(q.price.lines[1].cents,-8750);
  const body={quoteId:q.id,key:randomUUID(),guest:guest(),accepted:true};
  active=false;assert.equal((await service.submit(body)).state,'rejected');assert.equal(provider.calls,0);
- await assert.rejects(service.offer({...selection,discountCode:'TEST'}),/discount_unverified/);
+ await assert.rejects(service.offer({...selection,discountCode:'TEST'}),/discount_not_applicable/);
  active=true;const next=await service.offer({...selection,discountCode:'TEST'});
  const result=await service.submit({...body,quoteId:next.id,key:randomUUID()});
  assert.equal(result.state,'confirmed');const b=await store.get(result.id),p=reservationPayload(b);

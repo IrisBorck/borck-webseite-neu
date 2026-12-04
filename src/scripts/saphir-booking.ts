@@ -1,7 +1,7 @@
 import { initBookingPreview } from './booking-preview';
 import {addDays,arrivalStatus} from '../lib/booking-window.mjs';
 import { todayISO, travelURL, validDate, smoobuApartmentURL } from '../lib/travel-search.mjs';
-import { saphirTravel, readSaphirJourney, saphirResult, compatibleTax, emptyExtras, selectedExtras, extrasCents } from '../lib/saphir-travel.mjs';
+import { stayPriceLabel, saphirTravel, readSaphirJourney, saphirResult, compatibleTax, emptyExtras, selectedExtras, extrasCents } from '../lib/saphir-travel.mjs';
 import { partyKeys, searchTravelURL } from '../lib/search-party.mjs';
 import { minimumStayMessage } from '../lib/apartment-quotes.mjs';
 import { euro, apartmentBooking } from '../data/booking-policy.mjs';
@@ -91,7 +91,7 @@ function renderPrice(failure?:string) {
   if(link)link.hidden=!validTax;
   write('[data-price-sum]',total);
   price.textContent = total;
-  status.textContent = validTax ? 'Voraussichtlicher Gesamtpreis' : 'Zwischensumme ohne Kurabgabe';
+  status.textContent = stayPriceLabel(false,validTax?tax.cents:null,extrasCents(extras));
   if (validTax) updatePreview({travel: travel!, quote, extras, taxCents: validTax ? tax.cents : null,
     totalCents: validTax ? quote.totalCents + extrasCents(extras) + tax.cents : null});
   else updatePreview(null,travel,'Die Kurabgabe ist noch offen.');
@@ -118,7 +118,10 @@ function acceptJourney(next:Journey|null) {
   accepted=new Map(['arrival','departure',...partyKeys].map(k=>[k,field(k).value]));
   groupNote.textContent=next?`Deine Reisegruppe: ${next.totalPeople} Personen insgesamt · ${next.guests} reguläre Schlafplätze.`:'Bitte vervollständige die drei Altersgruppen. Kleinkinder bis 2 Jahre zählen nicht zur regulären Belegung.';
   summary.textContent=next?`${date(next.arrival)} – ${date(next.departure)} · ${next.adults16} Erw. · ${next.children3to15} ${next.children3to15===1?'Kind':'Kinder'} · ${next.infants2} ${next.infants2===1?'Kleinkind':'Kleinkinder'}`:'Reisedaten vervollständigen';
-  showState('Deine Auszeit',next?(automatic?'Preise und Verfügbarkeit werden aktualisiert …':'Reisegruppe übernommen. Bitte Preis prüfen.'):'Bitte Reisedaten und Reisegruppe vervollständigen.');
+  document.querySelector('[data-journey-note]')!.textContent=next
+    ? 'Deine Reisedaten haben wir übernommen. Stelle dir jetzt deinen Aufenthalt ganz nach deinen Wünschen zusammen.'
+    : 'Wähle deinen Reisezeitraum und gib an, wer mitreist.';
+  showState('Deine Nordsee-Auszeit',next?(automatic?'Wir prüfen deinen Wunschtermin …':'Schau jetzt, ob dein Wunschtermin verfügbar ist und was dein Aufenthalt kostet.'):'Wähle deinen Reisezeitraum und deine Reisegruppe.');
   empty.textContent='Prüfe oben deinen Reisezeitraum, um die Kostenübersicht zu sehen.';
   updateURL(next);updateExtras();renderPrice();emitTravel();
 }
@@ -162,7 +165,7 @@ async function checkPrice() {
     checked=true;
     if(item.status==='available') {
       quote=item.quote;
-      showState('Unterkunftspreis',`Verfügbar · ${quote.nights} Nächte · Unterkunft${quote.shortStayCents ? ` inkl. ${euro(quote.shortStayCents)} Zuschlag` : ''} · zzgl. Extras / Kurabgabe`);
+      showState('Unterkunftspreis',`Verfügbar · ${quote.nights} Nächte · Unterkunft${quote.shortStayCents ? ` inkl. ${euro(quote.shortStayCents)} Zuschlag` : ''} · ohne Kurabgabe und optionale Leistungen`);
       automatic=true;submit.hidden=true;editor.open=false;action.textContent='Zur Buchung';
     } else {
       showState(item.status==='minimum_stay'?minimumStayMessage(item.minimumNights,selected):item.status==='unavailable'?'Zeitraum nicht verfügbar':item.status==='restriction'?'Nicht direkt buchbar':'Preis derzeit nicht abrufbar',item.status==='minimum_stay'?'Frag Iris, ob eine kürzere Buchung möglich ist.':'Prüfe einen anderen Zeitraum.');
