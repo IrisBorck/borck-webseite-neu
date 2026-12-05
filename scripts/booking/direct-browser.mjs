@@ -189,8 +189,22 @@ try{
    const screen=await admin.newPage();screen.setDefaultTimeout(9000);
    await screen.goto(config.origin+'/pilot/manage/');
    await screen.locator('#statistics summary').first().click();
-   await screen.locator('#stats-result').getByText('Geöffnete Buchungsformulare · 1',{exact:true}).waitFor();
-   await screen.locator('#stats-result').getByText(/Bestätigte Direktbuchungen/).waitFor();
+   const dashboard=screen.locator('#stats-result');
+   await dashboard.locator('dt',{hasText:'Geöffnete Buchungsformulare'}).waitFor();
+   assert.equal(await dashboard.locator('.stats-metrics div').filter({hasText:'Geöffnete Buchungsformulare'}).locator('dd').innerText(),'1');
+   await dashboard.getByRole('heading',{name:'Apartmentaufrufe'}).waitFor();
+   for(const preset of ['Heute','7 Tage','Dieses Jahr','30 Tage']){
+    const button=screen.getByRole('button',{name:preset,exact:true});
+    await button.press('Enter');
+    await screen.waitForFunction(label=>[...document.querySelectorAll('[data-period]')].some(b=>b.textContent===label&&b.getAttribute('aria-pressed')==='true'),preset);
+   }
+   assert(await screen.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   const fromField=screen.locator('#stats-period [name=from]'),untilField=screen.locator('#stats-period [name=until]');
+   const fromBox=await fromField.boundingBox(),untilBox=await untilField.boundingBox();
+   assert(width===1440 ? fromBox.y===untilBox.y : untilBox.y>fromBox.y);
+   await fromField.fill('2020-01-01');await untilField.fill('2020-01-02');
+   await screen.getByRole('button',{name:'Zeitraum anzeigen'}).press('Enter');
+   await dashboard.getByText('Keine Apartmentaufrufe im Zeitraum.').waitFor();
    await screen.locator('#statistics summary').first().click();
    await screen.locator('#tasks button[data-filter="information"]').click();
    assert.equal(await screen.locator('#filters select').inputValue(),'information');

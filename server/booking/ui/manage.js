@@ -1,3 +1,4 @@
+import {apartmentStyles,renderStatistics} from './statistics.js';
 import {categories,ageCategory,avsXml} from './avs.js';
 const el=id=>document.getElementById(id);
 const money=n=>(n/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
@@ -141,8 +142,7 @@ el('avs-settings').onsubmit=e=>{e.preventDefault();guard(async()=>{
 });};
 
 function displayName(key){
- const names={saphir:'Saphir',tuerkis:'Türkis',bernstein:'Bernstein',opal:'Opal',topas:'Topas',smaragd:'Smaragd',rubin:'Rubin'};
- return Object.hasOwn(names,key)?names[key]:key;
+ return apartmentStyles.get(key)?.name??key;
 }
 el('wish-overview').ontoggle=()=>guard(async()=>{
  if(!el('wish-overview').open)return;
@@ -157,21 +157,33 @@ el('wish-overview').ontoggle=()=>guard(async()=>{
  if(!rows.length)list.textContent='Keine aktuellen Reisewünsche.';
 });
 
+const periodForm=el('stats-period');
+let reportRequest=0;
+let selectedPeriod={preset:'month'};
 async function showStatistics(period){
- const data=await api('statistics',period);
- const form=el('stats-period');form.elements.from.value=data.from;form.elements.until.value=data.until;
- const target=el('stats-result');
- const titles={page:'Seitenaufrufe',availability:'Preis- und Verfügbarkeitsabfragen',occupied:'Anfragen für belegte Zeiträume',form:'Geöffnete Buchungsformulare'};
- target.replaceChildren(p(day(data.from)+' – '+day(data.until)));
- for(const [event,label] of Object.entries(titles)){
-  const rows=data.totals.filter(row=>row.event===event);
-  const section=document.createElement('details'),heading=document.createElement('summary');
-  heading.textContent=label+' · '+rows.reduce((total,row)=>total+Number(row.hits),0);
-  section.append(heading);
-  for(const row of rows)section.append(p([displayName(row.page),row.source,row.stay_month&&row.stay_month.split('-').reverse().join('.')].filter(Boolean).join(' · ')+' · '+row.hits));
-  target.append(section);
+ const request=++reportRequest;
+ const status=el('stats-status'),target=el('stats-result');
+ status.textContent='Statistik wird geladen …';
+ try{
+  const data=await api('statistics',period);
+  if(request!==reportRequest)return;
+  selectedPeriod=period;
+  periodForm.elements.from.value=data.from;
+  periodForm.elements.until.value=data.until;
+  renderStatistics(target,data,money);
+  status.textContent=day(data.from)+' – '+day(data.until);
+  for(const button of document.querySelectorAll('[data-period]')){
+   button.setAttribute('aria-pressed',String(button.dataset.period===period.preset));
+  }
+ }catch{
+  if(request!==reportRequest)return;
+  target.replaceChildren();
+  status.textContent='Für diesen Zeitraum konnte die Statistik nicht geladen werden. Bitte prüfe die Datumsangaben.';
+  for(const button of document.querySelectorAll('[data-period]'))button.setAttribute('aria-pressed','false');
  }
- target.append(p('Bestätigte Direktbuchungen: '+data.bookings.count+' · Buchungswert: '+money(Number(data.bookings.cents))));
 }
-el('statistics').ontoggle=()=>{if(el('statistics').open)guard(()=>showStatistics({}));};
-el('stats-period').onsubmit=e=>{e.preventDefault();guard(()=>showStatistics(Object.fromEntries(new FormData(e.target))));};
+el('statistics').ontoggle=()=>{if(el('statistics').open)void showStatistics(selectedPeriod);};
+for(const button of document.querySelectorAll('[data-period]')){
+ button.onclick=()=>void showStatistics({preset:button.dataset.period});
+}
+periodForm.onsubmit=e=>{e.preventDefault();void showStatistics(Object.fromEntries(new FormData(periodForm)));};

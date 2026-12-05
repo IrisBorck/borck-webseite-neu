@@ -31,7 +31,9 @@ export function statistics(db,environment,clock=()=>new Date()){
   form:async id=>{if(apartments.has(id))await record('form',id);},
   async report(input){
    const today=bookingWindow(clock()).today;
-   const from=input.from??addDays(today,-29),until=input.until??today;
+   const starts={today,week:addDays(today,-6),month:addDays(today,-29),year:today.slice(0,4)+'-01-01'};
+   if(input.preset!==undefined)requireThat(Object.hasOwn(starts,input.preset)&&input.from===undefined&&input.until===undefined,'invalid_period');
+   const from=input.from??starts[input.preset??'month'],until=input.until??today;
    requireThat(validDate(from)&&validDate(until)&&from<=until&&until<=today&&from>=addDays(until,-365),'invalid_period');
    const totals=(await db.query('SELECT event,page,source,stay_month,sum(hits)::text AS hits FROM aq_site_counts WHERE environment=$1 AND day BETWEEN $2 AND $3 GROUP BY event,page,source,stay_month ORDER BY event,page,source,stay_month',[environment,from,until])).rows;
    // This query runs only inside the corresponding isolated booking database.

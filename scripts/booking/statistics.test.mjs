@@ -18,6 +18,12 @@ test('Statistik aggregiert Tage und Herkunft, trennt Umgebungen und berücksicht
  await stats.form('topas');
  await publicStats.search('2027-01-15',[{id:'topas',status:'unavailable'},{id:'saphir',status:'available'}]);
  const view=await stats.report({from:'2026-12-06',until:'2026-12-06'});
+ for(const [preset,from] of Object.entries({today:'2026-12-06',week:'2026-11-30',month:'2026-11-07',year:'2026-01-01'})){
+  const period=await stats.report({preset});assert.equal(period.from,from);assert.equal(period.until,'2026-12-06');
+  assert.deepEqual(period.totals,view.totals);
+ }
+ await assert.rejects(stats.report({preset:'other'}));
+ await assert.rejects(stats.report({preset:'today',from:'2026-10-01'}));
  assert.equal(view.totals.length,4);assert.equal(view.totals.find(x=>x.event==='page').hits,'2');
  assert.equal(view.totals.find(x=>x.event==='occupied').stay_month,'2027-01');
  assert(!JSON.stringify(view).match(/PRIVATE|OTHER|google\.de|2027-01-15/));
@@ -34,4 +40,24 @@ test('Statistik aggregiert Tage und Herkunft, trennt Umgebungen und berücksicht
  assert.equal((await send({path:'/',source:'https://example.invalid/private'})).status,400);
  assert.equal((await send({path:'/',source:'intern',email:'private'})).status,400);
  assert.equal((await publicStats.report({})).totals.length,3);
+});
+
+test('Dashboard zeigt leere, einzelne und mehrere Datenreihen mit lesbaren Werten',async t=>{
+ const {JSDOM}=await import('jsdom');
+ const {renderStatistics,apartmentStyles}=await import('../../server/booking/ui/statistics.js');
+ const dom=new JSDOM('<div id="result"></div>');
+ globalThis.document=dom.window.document;
+ t.after(()=>{delete globalThis.document;dom.window.close();});
+ const target=document.getElementById('result');
+ const rows=[],draw=()=>renderStatistics(target,{totals:rows,bookings:{count:'0',cents:'0'}},()=> '0,00 €');
+ draw();assert.equal(target.querySelectorAll('.stats-ring,progress').length,0);
+ rows.push({event:'page',page:'saphir',source:'intern',hits:'2'});
+ draw();assert.equal(target.querySelectorAll('.stats-ring circle').length,1);assert.match(target.textContent,/Saphir · 2 \(100/);
+ rows.push({event:'page',page:'tuerkis',source:'Suchmaschine',hits:'3'},{event:'page',page:'start',source:'intern',hits:'3'},
+  {event:'occupied',page:'topas',stay_month:'2027-01',hits:'2'},{event:'occupied',page:'saphir',stay_month:'2027-01',hits:'4'},
+  {event:'occupied',page:'saphir',stay_month:'2026-12',hits:'1'});
+ draw();assert.equal(apartmentStyles.size,7);
+ assert.deepEqual([...target.querySelectorAll('.stats-ring circle')].map(e=>e.getAttribute('stroke-dasharray')),['40 60','60 40']);
+ assert.match(target.textContent,/Türkis · 3 \(60/);assert.match(target.textContent,/intern · 5 \(62,5/);
+ assert.deepEqual([...target.querySelectorAll('progress')].map(e=>[e.value,e.max]),[[1,6],[6,6]]);
 });

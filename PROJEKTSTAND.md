@@ -219,3 +219,11 @@ Abschlusstests des Versandanschlusses: 33 automatisierte Buchungs- und Diensttes
 Bei bestätigter Belegung und freigeschaltetem Alarm zeigt Saphir die geprüften Reisedaten, Nächte und Reisegruppe neben dem Alarmformular. Auf kleinen Bildschirmen folgen die Angaben untereinander. „Reisedaten ändern“ öffnet die vorbelegten Felder und setzt den Fokus auf die Anreise. Der zuvor automatisch geöffnete Reiseeditor führte bei einem belegten Ergebnis zu einem zusätzlichen Höhenwechsel. Die persönliche Kontrolle des Übergangs in Safari steht nach einer späteren Aktualisierung der Testumgebung aus.
 
 Website-Statistik und Reisewünsche haben eigene aufklappbare Karten mit lesbaren Apartmentnamen. Der Browserprüffall verwendet fiktive Adressen und das simulierte Postfach und prüft auch die Tastaturbedienung sowie die Anordnung bei 1440, 390 und 320 Pixeln.
+
+## 7.7 · Website-Statistik in der Hafenmeisterei · 05.12.2026
+
+Die geschützte Statistik fasst sechs Kennzahlen zusammen. Der Ring zeigt die Anteile an den Aufrufen der Apartmentseiten. Die Herkunftsanteile beziehen sich auf alle erfassten Seitenaufrufe. Das Balkendiagramm gruppiert Belegtmeldungen im gewählten Auswertungszeitraum nach dem gewünschten Anreisemonat. Beschriftungen und Zahlen sind auch unabhängig von den Farben lesbar. Die sieben Apartmentfarben liegen gemeinsam mit den Anzeigenamen in `server/booking/ui/statistics.js`.
+
+Die Schnellauswahl bezieht sich auf den Berliner Kalendertag. Sieben und 30 Tage schließen heute ein. „Dieses Jahr“ beginnt am 1. Januar. Individuelle Zeiträume und die Ereignisdetails bleiben zugänglich. Die Auswertung nutzt die vorhandenen aggregierten Daten und die bestätigten Buchungen der jeweiligen Umgebung.
+
+Die lokale Prüfung umfasst leere, einzelne und mehrere Datenreihen, Prozentanteile, Zeitraumgrenzen, die Trennung von Test- und Betriebsdaten sowie die responsive Bedienung. Der Verfügbarkeitsalarm aus 7.6 wurde mit simuliertem Postfach abgeglichen. Die persönliche Safari-Prüfung des Übergangs folgt nach dem gesonderten VPS-Update.

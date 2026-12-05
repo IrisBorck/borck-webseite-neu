@@ -54,10 +54,10 @@ export function protectedRoutes(service,config){
     return send(200,await readFile(new URL('ui/manage.html',import.meta.url)),'text/html; charset=utf-8',{'Referrer-Policy':'same-origin'});
    }
    requireThat(admins.get(key)>Date.now(),'session_required',403);
-   if(req.method==='GET'&&['app.js','avs.js','style.css','manage.css','manrope.woff2','source-sans-3.woff2'].includes(path.slice(base.length))){
+   if(req.method==='GET'&&['app.js','avs.js','statistics.js','style.css','manage.css','manrope.woff2','source-sans-3.woff2'].includes(path.slice(base.length))){
     const file=path.slice(base.length);
     if(file.endsWith('.woff2'))return send(200,await readFile(new URL('fonts/'+file,staticRoot)),'font/woff2');
-    if(file==='avs.js'||file==='manage.css')return send(200,await readFile(new URL('ui/'+file,import.meta.url)),file.endsWith('.css')?'text/css':'text/javascript');
+    if(['avs.js','statistics.js','manage.css'].includes(file))return send(200,await readFile(new URL('ui/'+file,import.meta.url)),file.endsWith('.css')?'text/css':'text/javascript');
     const css=path.endsWith('.css');return send(200,await readFile(new URL(css?'ui/style.css':'ui/manage.js',import.meta.url)),css?'text/css':'text/javascript');
    }
    const action=path.slice(base.length),data=await readBody();
