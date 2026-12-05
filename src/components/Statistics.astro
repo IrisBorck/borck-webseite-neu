@@ -1,0 +1,14 @@
+---
+import {publicOrigin} from '../data/site.mjs';
+const enabled=Astro.site?.origin===publicOrigin && import.meta.env.PUBLIC_SITE_COUNTS==='enabled';
+---
+{enabled && <meta name="aquamarin-site-counts" content="enabled" />}
+<script>
+ import {pageKey,sourceGroup} from '../lib/statistics-pages.mjs';
+ import {publicOrigin} from '../data/site.mjs';
+ if(document.querySelector('meta[name=aquamarin-site-counts]') && location.origin===publicOrigin && pageKey(location.pathname)){
+  void fetch('/site-count',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({path:location.pathname,source:sourceGroup(document.referrer,location.origin)})
+  }).catch(()=>{});
+ }
+</script>

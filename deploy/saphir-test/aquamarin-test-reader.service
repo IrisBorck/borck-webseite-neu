@@ -1,0 +1,15 @@
+[Unit]
+Description=Read-only Saphir offers for acceptance tests
+Requires=aquamarin-test-reader.socket
+After=network-online.target
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/opt/aquamarin-test/current
+EnvironmentFile=/etc/aquamarin-api/availability.env
+ExecStart=/usr/bin/node server/booking/start-reader.mjs
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+UMask=0077

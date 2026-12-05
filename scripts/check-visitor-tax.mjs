@@ -1,3 +1,4 @@
+import { taxTariffs } from '../src/data/visitor-tax.mjs';
 import assert from 'node:assert/strict';
 import { calculateVisitorTax as calculate } from '../src/lib/visitor-tax.mjs';
 const tests = [];
@@ -28,9 +29,21 @@ test('Keine Personen abgewiesen', () => assert.equal(calc(undefined,undefined,[]
 test('Negative Personenzahl abgewiesen', () => assert.equal(calc(undefined,undefined,[],-1).field,'adults'));
 test('Gebrochene Personenzahl abgewiesen', () => assert.equal(calc(undefined,undefined,[],1.5).field,'adults'));
 test('Unbekannte Kategorie abgewiesen', () => assert.equal(calc(undefined,undefined,['other']).field,'adults'));
-test('2027 nicht freigegeben', () => { const r=calc('2027-01-07','2027-01-08'); assert.ok(r.unavailable); assert.equal(r.cents,undefined); });
-test('Jahreswechsel mit fehlendem Tarif: keine Teilsumme', () => { const r=calc('2026-12-30','2027-01-02'); assert.ok(r.unavailable); assert.equal(r.cents,undefined); });
-test('Unbekanntes Jahr auch bei befreiter Person ohne Summe', () => assert.ok(calc('2027-01-01','2027-01-02',['blind-help']).unavailable));
+test('2027 Saisonwechsel', () => assert.equal(calc('2027-01-07','2027-01-08').cents,680));
+test('Jahreswechsel 2026/2027', () => assert.equal(calc('2026-12-30','2027-01-02').cents,1600));
+test('2027 befreite Person', () => assert.equal(calc('2027-01-01','2027-01-02',['blind-help']).cents,0));
+test('Vor Gültigkeitsbeginn keine Teilsumme', () => assert.ok(calc('2025-12-31','2026-01-02').unavailable));
+test('2027 Frühjahr', () => assert.equal(calc('2027-03-31','2027-04-01').cents,680));
+test('2027 Herbst ermäßigt', () => assert.equal(calc('2027-10-31','2027-11-01',['gdb80']).cents,480));
+test('2027 Weihnachten', () => assert.equal(calc('2027-12-24','2027-12-25').cents,680));
+test('2027/2028 und Schaltjahr', () => {assert.equal(calc('2027-12-31','2028-01-01').cents,800);assert.equal(calc('2028-02-28','2028-03-01').cents,840);});
+test('Jährliche Obergrenze wird am Jahreswechsel neu begonnen', () => assert.equal(calc('2026-12-01','2027-02-28').cents,20720));
 test('Langer Aufenthalt: Jahresobergrenzen, sichtbare Korrektur', () => { const r=calc('2026-06-01','2026-07-15',['regular','gdb80']); assert.equal(r.cents,19040); for(const p of r.people) assert.equal(p.cents,p.lines.reduce((s,l)=>s+l.cents,0)+p.caps.reduce((s,c)=>s+c.cents,0)); });
+test('Künftige Tarifversion gilt taggenau', () => {
+ const next={...taxTariffs[0],id:'test-next',validFrom:'2027-01-01',high:{regular:500,reduced:300}};
+ const result=calculate({arrival:'2026-12-31',departure:'2027-01-01',categories:['regular'],children:0},[...taxTariffs,next]);
+ assert.equal(result.cents,900);
+});
+test('Explizite Tariflücke liefert keine Teilsumme', () => assert.ok(calculate({arrival:'2026-12-31',departure:'2027-01-01',categories:['regular'],children:0},[{...taxTariffs[0],validUntil:'2027-01-01'}]).unavailable));
 for (const [name, fn] of tests) { fn(); console.log(`✓ ${name}`); }
 console.log(`${tests.length} Kurabgaben-Prüfungen erfolgreich.`);

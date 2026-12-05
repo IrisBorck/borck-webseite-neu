@@ -1,0 +1,21 @@
+---
+import Icon from './Icon.astro';
+import {house} from '../data/house.mjs';
+interface Props { variant: 'home' | 'apartment' | 'form' }
+const {variant}=Astro.props;
+const tel='tel:'+house.telephone;
+---
+{variant==='form' ? <p class="personal inline"><Icon name="phone"/> Lieber schnacken als klicken? <a href={tel}>Ruf mich an!</a></p> :
+  <section class:list={['personal','container',variant]}>
+    <div><h2>Lieber schnacken als klicken?</h2>
+      <p>{variant==='home'?'Du hast Fragen oder möchtest deinen Nordseeurlaub lieber persönlich buchen? Ruf mich einfach an. Ich freue mich auf unser Gespräch!':'Du kannst deine Nordsee-Auszeit natürlich auch ganz persönlich bei mir buchen.'}</p></div>
+    <a class={variant==='home'?'button':'text-link'} href={tel}><Icon name="phone"/> Einfach anrufen</a>
+  </section>}
+<style>
+.personal{color:var(--navy)}
+section.personal{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-block:1rem 2rem;border-radius:16px;padding:clamp(1rem,3vw,2rem)}
+.home{background:var(--sand)}.apartment{background:var(--aqua)}
+.personal h2{color:var(--navy);font-size:clamp(1.25rem,2vw,1.65rem);margin-bottom:.3rem}
+.personal div{max-width:65ch}.inline{font-size:.95rem;text-align:center}.inline a{text-decoration:underline}
+.personal :global(.icon){vertical-align:middle}.personal a:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+</style>

@@ -1,0 +1,5 @@
+---
+import LegalPage from '../components/LegalPage.astro';
+import {Content, getHeadings} from '../data/legal/datenschutz.md';
+---
+<LegalPage title="Datenschutzerklärung" headings={getHeadings()} kind="datenschutz"><Content /></LegalPage>

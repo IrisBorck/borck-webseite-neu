@@ -1,0 +1,20 @@
+---
+import Layout from '../layouts/ApartmentLayout.astro';
+import Header from '../components/ApartmentHeader.astro';
+import Footer from '../components/ApartmentFooter.astro';
+const base=import.meta.env.BASE_URL.replace(/\/$/,'');
+---
+<Layout title="Büsum-Reiseführer · Ausflugstipps von Iris | Haus Aquamarin" description="Vorschau auf Iris’ persönlichen Büsum-Reiseführer: von der Familienlagune Perlebucht bis zu Ausflügen an der schleswig-holsteinischen Nordseeküste.">
+  <a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a>
+  <div class="preview-banner">Neue Website · Vorschau</div><Header />
+  <main id="inhalt" class="section sand"><div class="container guide-page">
+    <p class="eyebrow">Büsum erleben · Vorschau</p><h1>Dein Büsum-Reiseführer</h1>
+    <p>Ein Spaziergang an der Familienlagune, eine Runde mit dem Rad oder ein Ausflug entlang der Küste: Hier entsteht mein persönlicher Reiseführer für deine Zeit am Meer.</p>
+    <p>Für deine Planung findest du schon jetzt Wege und Entfernungen rund ums Haus sowie die Karte unserer Küstenregion. Du suchst einen Tipp für deinen Aufenthalt? Schreib mir gerne.</p>
+    <div class="actions"><a class="button" href={base+'/#lage'}>Lage &amp; Küstenkarte ansehen</a><a class="button secondary" href={base+'/kontakt/'}>Iris nach einem Tipp fragen</a></div>
+  </div></main><Footer />
+  <script src="../scripts/apartment-shell.ts"></script>
+</Layout>
+<style>
+.guide-page h1{margin-bottom:1rem}.guide-page .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+</style>

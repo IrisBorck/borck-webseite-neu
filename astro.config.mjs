@@ -1,10 +1,12 @@
 import { defineConfig } from 'astro/config';
 
-// Ausschließlich die eigenständige GitHub-Pages-Vorschau. Keine Produktivdomain.
+import { publicOrigin, previewOrigin, previewBase } from './src/data/site.mjs';
+const production = process.env.AQUAMARIN_SITE_TARGET === 'production';
 export default defineConfig({
-  site: 'https://irisborck.github.io',
-  base: '/borck-webseite-neu',
+  site: production ? publicOrigin : previewOrigin,
+  base: production ? '/' : previewBase,
   output: 'static',
+  vite: { build: { assetsInlineLimit: 0 } }, // Module separat laden: script-src 'self'.
   // Separate CSS-Dateien, damit die bestehende Sicherheitsrichtlinie auch kleine Styles erlaubt.
   build: { inlineStylesheets: 'never' },
   trailingSlash: 'always',

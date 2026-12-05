@@ -1,0 +1,58 @@
+---
+import Icon from '../Icon.astro';
+---
+<details data-code-demo>
+  <summary><Icon name="ticket"/> Hast du einen Aktions- oder Gutscheincode? <Icon name="chevron"/></summary>
+  <p id="demo-code-help">Lokale Vorschau mit einem Musterreise­preis von 100 €. Probiere DEMO-AKTION oder DEMO-GUTHABEN. Dein Reiseangebot bleibt unverändert.</p>
+  <label>Code eingeben<input type="text" autocomplete="off" spellcheck="false" maxlength="80" aria-describedby="demo-code-help" /></label>
+  <button type="button" class="button" data-redeem>Einlösen</button>
+  <button type="button" class="text-link" data-remove-code hidden>Code entfernen</button>
+  <p role="status" aria-atomic="true" data-code-result></p>
+  <dl data-example-lines></dl>
+</details>
+<script>
+  import {euro} from '../../data/booking-policy.mjs';
+  for(const area of document.querySelectorAll<HTMLDetailsElement>('[data-code-demo]')){
+    const input=area.querySelector('input')!;
+    const result=area.querySelector<HTMLElement>('[data-code-result]')!;
+    const lines=area.querySelector('dl')!;
+    const remove=area.querySelector<HTMLButtonElement>('[data-remove-code]')!;
+    let generation=0;
+    function reset(){
+      generation++;result.textContent='';delete result.dataset.state;
+      lines.replaceChildren();remove.hidden=true;
+    }
+    function row(label:string,cents:number){
+      const group=document.createElement('div'), term=document.createElement('dt'), amount=document.createElement('dd');
+      term.textContent=label;amount.textContent=euro(cents);group.append(term,amount);lines.append(group);
+    }
+    async function redeem(){
+      reset();
+      const request=generation, code=input.value.trim().toUpperCase();
+      result.textContent='Testcode wird geprüft …';
+      await new Promise(resolve=>setTimeout(resolve,200));
+      if(request!==generation)return;
+      if(code==='DEMO-AKTION' || code==='DEMO-GUTHABEN'){
+        result.dataset.state='success';result.textContent='✓ Testcode im Rechenbeispiel angewendet.';
+        row('Beispiel-Unterkunftspreis',10000);
+        if(code==='DEMO-AKTION'){row('Aktionsrabatt',-1000);row('Beispiel-Gesamtpreis',9000);}
+        else {row('Gesamtpreis der Beispielreise',10000);row('Eingesetztes Beispielguthaben',2000);row('Noch zu zahlen im Beispiel',8000);}
+        remove.hidden=false;
+      }else{
+        result.dataset.state='error';
+        result.textContent=code==='DEMO-ABGELAUFEN'?'Testcode abgelaufen.':code==='DEMO-AUSFALL'?'Prüfung im Beispiel vorübergehend nicht möglich.':
+          code.startsWith('DEMO-')?'Hoppla, dieser Code ist wohl über Bord gegangen. Bitte überprüfe deine Eingabe.':'Bitte verwende einen der Testcodes. Echte Codes werden hier nicht geprüft.';
+      }
+    }
+    area.querySelector('[data-redeem]')!.addEventListener('click',redeem);
+    input.addEventListener('input',reset);
+    input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();void redeem();}});
+    remove.addEventListener('click',()=>{reset();input.value='';result.textContent='Testcode entfernt.';input.focus();});
+  }
+</script>
+<style>
+summary{display:flex;align-items:center;gap:.45rem}summary::-webkit-details-marker{display:none}
+summary :global(.icon:last-child){margin-inline-start:auto}details[open] summary :global(.icon:last-child){transform:rotate(180deg)}
+[data-code-result][data-state=success]{color:#145c64;font-weight:700}
+[data-code-result][data-state=error]{color:#c00068;font-weight:700}
+</style>
