@@ -46,27 +46,43 @@ try{
    const journey=page.locator('#saphir-travel-form');
    assert.equal(await journey.locator('[name=infants2]').inputValue(),'0');
    assert.equal(await journey.locator('[name=children3to15]').inputValue(),'0');
-   if(width===1440){
+   {
     // Isolated fixture for the dates of the second Safari availability check.
     r.provider.records.set(42,{arrival:'2026-12-14',departure:'2026-12-21'});
     await journey.locator('[name=arrival]').fill('2026-12-14');
     await journey.locator('[name=departure]').fill('2026-12-21');
     await journey.locator('[name=adults16]').selectOption('3');
     const check=page.locator('[form=saphir-travel-form][type=submit]');
-    for(let n=0;n<2;n++){
-     await check.click();
-     await page.locator('[data-result-title]').filter({hasText:'Leider ist dein Wunschtermin belegt.'}).waitFor();
-     assert(await journey.locator('details').evaluate(d=>d.open));
-    }
+    await check.click();
     const wish=page.locator('[data-wish]');
+    await wish.getByRole('heading',{name:'Hier hat schon jemand Anker geworfen.'}).waitFor();
+    assert(await journey.isHidden());
+    const trip=page.locator('.occupied-journey');
+    assert.match(await trip.innerText(),/7 Nächte/);
+    assert.match(await trip.innerText(),/3 Erwachsene/);
+    const left=await trip.boundingBox(),right=await wish.boundingBox();
+    assert(width===1440 ? left.x+left.width<=right.x : left.y+left.height<=right.y+1);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await wish.locator('[name=email]').fill('reise@example.invalid');
     await wish.locator('[name=consent]').check();await wish.getByRole('button').click();
     await wish.locator('output').filter({hasText:'Testpostfach'}).waitFor();
     await page.locator('[data-test-inbox] summary').click();
     await page.getByRole('button',{name:'E-Mail-Adresse bestätigen'}).click();
     await page.getByText('Testadresse bestätigt.',{exact:false}).last().waitFor();
+    const overview=await admin.newPage();
+    await overview.goto(config.origin+'/pilot/manage/');
+    await overview.locator('#wish-overview summary').press('Enter');
+    await overview.locator('#wish-overview li').filter({hasText:'Saphir'}).filter({hasText:'bestätigt'}).waitFor();
+    await overview.locator('#statistics > summary').press('Enter');
+    assert(await overview.locator('#wish-overview').evaluate(d=>d.open));
+    await overview.close();
     await page.getByRole('button',{name:'Reisewunsch abmelden'}).click();
     await page.getByText('Reisewunsch gelöscht.',{exact:false}).last().waitFor();
+    await trip.getByRole('button',{name:'Reisedaten ändern'}).press('Enter');
+    assert(await wish.isHidden());
+    assert(await journey.locator('[name=arrival]').evaluate(e=>e===document.activeElement));
+    assert.equal(await journey.locator('[name=arrival]').inputValue(),'2026-12-14');
+    r.provider.records.delete(42);
    }
    for(const [key,value] of [['arrival','2026-12-07'],['departure','2026-12-14']])
     await journey.locator('[name='+key+']').fill(value);

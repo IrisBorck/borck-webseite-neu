@@ -8,3 +8,7 @@ main{max-width:76rem}.mast{background:#1e375a;color:white;padding:clamp(1rem,4vw
 
 .overview-card{margin:0}#summary,#people{border:0;padding:0}@media(min-width:55rem){#detail>.overview-card{grid-column:span 1}}
 main{max-width:96rem}#tasks,#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem}#tasks button{display:flex;align-items:center;text-align:left;justify-content:space-between;gap:.6rem}#tasks strong{font-size:1.45rem}#cards fieldset{margin:0;min-width:0}#finance .grand-total{grid-column:1/-1;font-size:1.35rem}
+
+#statistics,#wish-overview{background:white;border:1px solid #d5e4e3;border-radius:14px;margin-block:1rem;padding:0 clamp(1rem,2vw,1.5rem)}
+#statistics>summary,#wish-overview>summary{cursor:pointer;padding:1rem 0;font:700 1.15rem Manrope,sans-serif;color:#1e375a}
+#statistics[open]>summary,#wish-overview[open]>summary{border-bottom:1px solid #d5e4e3}

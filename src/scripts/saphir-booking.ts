@@ -4,7 +4,7 @@ import {addDays,arrivalStatus} from '../lib/booking-window.mjs';
 import { todayISO, travelURL, validDate, smoobuApartmentURL } from '../lib/travel-search.mjs';
 import { stayPriceLabel, saphirTravel, readSaphirJourney, saphirResult, compatibleTax, emptyExtras, selectedExtras, extrasCents } from '../lib/saphir-travel.mjs';
 import { partyKeys, searchTravelURL } from '../lib/search-party.mjs';
-import { minimumStayMessage } from '../lib/apartment-quotes.mjs';
+import { minimumStayMessage, stayNights } from '../lib/apartment-quotes.mjs';
 import { euro, apartmentBooking } from '../data/booking-policy.mjs';
 
 type Journey = {arrival:string;departure:string;guests:number;adults16:number;children15:number;children3to15:number;infants2:number;totalPeople:number};
@@ -30,7 +30,12 @@ const extraFields = [...document.querySelectorAll<HTMLSelectElement>('[data-extr
 const extraNote = document.querySelector<HTMLElement>('[data-extras-note]')!;
 const preview = document.querySelector<HTMLElement>('[data-booking-preview]')!;
 const simulation=preview.hasAttribute('data-server-simulation');
-const showWish=setupWish(simulation);
+const setWish=setupWish(simulation);
+const wishForm=document.querySelector<HTMLFormElement>('[data-wish]')!;
+function showWish(next:Journey|null){
+  setWish(next);
+  form.closest('.travel-box')!.toggleAttribute('data-occupied',!wishForm.hidden);
+}
 const providerBooking=document.querySelector<HTMLDetailsElement>('[data-booking]');
 const providerFrame=document.querySelector<HTMLIFrameElement>('[data-booking-frame]');
 const directLink=document.querySelector<HTMLAnchorElement>('[data-direct-link]');
@@ -127,7 +132,12 @@ function acceptJourney(next:Journey|null) {
   action.disabled=false;action.textContent=automatic?'Reisedaten ändern':'Preis prüfen'; submit.disabled=false;submit.hidden=automatic;
   accepted=new Map(['arrival','departure',...partyKeys].map(k=>[k,field(k).value]));
   groupNote.textContent=next?`Deine Reisegruppe: ${next.totalPeople} ${next.totalPeople===1?'Person':'Personen'} insgesamt · ${next.guests} ${next.guests===1?'regulärer Schlafplatz':'reguläre Schlafplätze'}.`:'Bitte vervollständige die drei Altersgruppen. Kleinkinder bis 2 Jahre zählen nicht zur regulären Belegung.';
-  summary.textContent=next?`${date(next.arrival)} – ${date(next.departure)} · ${next.adults16} ${next.adults16===1?'Erwachsener':'Erwachsene'} · ${next.children3to15} ${next.children3to15===1?'Kind':'Kinder'} · ${next.infants2} ${next.infants2===1?'Kleinkind':'Kleinkinder'}`:'Reisedaten vervollständigen';
+  const dates=next ? `${date(next.arrival)} – ${date(next.departure)}` : '';
+  const party=next ? `${next.adults16} ${next.adults16===1?'Erwachsener':'Erwachsene'} · ${next.children3to15} ${next.children3to15===1?'Kind':'Kinder'} · ${next.infants2} ${next.infants2===1?'Kleinkind':'Kleinkinder'}` : '';
+  summary.textContent=next ? dates+' · '+party : 'Reisedaten vervollständigen';
+  document.querySelector('[data-occupied-party]')!.textContent=party;
+  const nights=next ? stayNights(next) : 0;
+  document.querySelector('[data-occupied-dates]')!.textContent=next ? dates+' · '+nights+(nights===1?' Nacht':' Nächte') : '';
   document.querySelector('[data-journey-note]')!.textContent=next
     ? 'Deine Reisedaten haben wir übernommen. Stelle dir jetzt deinen Aufenthalt ganz nach deinen Wünschen zusammen.'
     : 'Wähle deinen Reisezeitraum und gib an, wer mitreist.';
@@ -162,6 +172,7 @@ async function checkPrice() {
   showWish(null);
   const selected=travel,run=++generation;
   request?.abort();const controller=new AbortController();request=controller;
+  const focusOnCheck=document.activeElement===submit;
   action.disabled=true;submit.disabled=true;quote=null;checked=false;renderPrice();
   showState('Wird geprüft …','Preis & Verfügbarkeit');
   const timeout=setTimeout(()=>controller.abort(),12000);
@@ -181,7 +192,12 @@ async function checkPrice() {
       automatic=true;submit.hidden=true;editor.open=false;action.textContent='Zur Buchung';
     } else {
       showState(item.status==='minimum_stay'?minimumStayMessage(item.minimumNights,selected):item.status==='unavailable'?'Hier hat schon jemand Anker geworfen. Leider ist dein Wunschtermin belegt.':item.status==='restriction'?'Nicht direkt buchbar':'Preis derzeit nicht abrufbar',item.status==='minimum_stay'?'Frag Iris, ob eine kürzere Buchung möglich ist.':'Prüfe einen anderen Zeitraum.');
-      editor.open=true;submit.hidden=false;action.textContent='Zeitraum ändern';empty.textContent=price.textContent;
+      editor.open=wishForm.hidden;
+      submit.hidden=!wishForm.hidden;
+      action.textContent='Zeitraum ändern';empty.textContent=price.textContent;
+      if(!wishForm.hidden && focusOnCheck && (document.activeElement===document.body || document.activeElement===submit)){
+        document.querySelector<HTMLButtonElement>('.wish-edit')!.focus({preventScroll:true});
+      }
     }
     renderPrice(quote?undefined:price.textContent || 'Kein Angebot verfügbar.');
   } catch {
@@ -195,7 +211,8 @@ document.addEventListener('booking-window-closed',()=>{
   action.disabled=false;submit.disabled=false;action.textContent='Persönlich anfragen';
   showState('Auf Anfrage','Für diese Anreise bitte persönlich melden.');
 });
-function editTravel(){editor.open=true;document.getElementById('saphir-price-entry')!.scrollIntoView({block:'start'});arrival.focus({preventScroll:true});}
+document.querySelector('.wish-edit')!.addEventListener('click',editTravel);
+function editTravel(){if(!wishForm.hidden){showWish(null);submit.hidden=false;}editor.open=true;document.getElementById('saphir-price-entry')!.scrollIntoView({block:'start'});arrival.focus({preventScroll:true});}
 bar.querySelector('[data-edit-travel]')!.addEventListener('click',editTravel);
 form.addEventListener('input',()=>{validate();if(!providerFrame?.hasAttribute('src'))applyForm();});
 form.addEventListener('change',applyForm);

@@ -140,6 +140,10 @@ el('avs-settings').onsubmit=e=>{e.preventDefault();guard(async()=>{
  el('status').textContent='Betriebskennung für Testexporte gespeichert.';
 });};
 
+function displayName(key){
+ const names={saphir:'Saphir',tuerkis:'Türkis',bernstein:'Bernstein',opal:'Opal',topas:'Topas',smaragd:'Smaragd',rubin:'Rubin'};
+ return Object.hasOwn(names,key)?names[key]:key;
+}
 el('wish-overview').ontoggle=()=>guard(async()=>{
  if(!el('wish-overview').open)return;
  const list=el('wish-overview').querySelector('ul');
@@ -147,7 +151,7 @@ el('wish-overview').ontoggle=()=>guard(async()=>{
  list.replaceChildren();
  for(const row of rows){
   const li=document.createElement('li'),j=row.journey;
-  li.textContent=row.count+' × '+row.apartment+' · '+day(j.arrival)+' – '+day(j.departure)+' · '+j.totalPeople+' Pers. · '+(row.confirmed?'bestätigt':'Bestätigung ausstehend');
+  li.textContent=row.count+' × '+displayName(row.apartment)+' · '+day(j.arrival)+' – '+day(j.departure)+' · '+j.totalPeople+' Pers. · '+(row.confirmed?'bestätigt':'Bestätigung ausstehend');
   list.append(li);
  }
  if(!rows.length)list.textContent='Keine aktuellen Reisewünsche.';
@@ -164,7 +168,7 @@ async function showStatistics(period){
   const section=document.createElement('details'),heading=document.createElement('summary');
   heading.textContent=label+' · '+rows.reduce((total,row)=>total+Number(row.hits),0);
   section.append(heading);
-  for(const row of rows)section.append(p([row.page,row.source,row.stay_month&&row.stay_month.split('-').reverse().join('.')].filter(Boolean).join(' · ')+' · '+row.hits));
+  for(const row of rows)section.append(p([displayName(row.page),row.source,row.stay_month&&row.stay_month.split('-').reverse().join('.')].filter(Boolean).join(' · ')+' · '+row.hits));
   target.append(section);
  }
  target.append(p('Bestätigte Direktbuchungen: '+data.bookings.count+' · Buchungswert: '+money(Number(data.bookings.cents))));

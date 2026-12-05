@@ -36,12 +36,19 @@ const { endpoint = '' } = Astro.props;
   <strong data-result-amount hidden></strong>
   <span data-result-description></span>
 </div>
+<div class="occupied-journey">
+  <h3>Deine Reisedaten</h3>
+  <p data-occupied-dates></p><p data-occupied-party></p>
+  <button type="button" class="wish-edit">Reisedaten ändern</button>
+</div>
 <form data-wish data-live-wishes={liveWishes || undefined} hidden>
-<p><strong>Noch ist nicht aller Tage Ebbe! Lass dich benachrichtigen, sobald dein Wunschtermin wieder frei wird.</strong></p>
+<h3><Icon name="anchor" /> Hier hat schon jemand Anker geworfen.</h3>
+<p>Leider ist dein Wunschtermin belegt.</p>
+<p class="wish-invitation"><strong>Noch ist nicht aller Tage Ebbe!</strong><br />Lass dich benachrichtigen, sobald dein Wunschtermin wieder frei wird.</p>
 <p>{liveWishes ? 'Du erhältst zunächst eine E-Mail zur Bestätigung. Der Alarm ist freiwillig und reserviert keinen Zeitraum.' : 'Geschützte Simulation mit Testpostfach. Es wird keine echte E-Mail versendet. Eine Nachricht reserviert keinen Zeitraum.'}</p>
 <label>{liveWishes ? 'E-Mail-Adresse' : 'Fiktive E-Mail-Adresse (z. B. gast@example.invalid)'}<input name="email" type="email" required maxlength="254" /></label>
-<label><input name="consent" type="checkbox" required /> Ich möchte für diesen Reisewunsch einmalig benachrichtigt werden. Ich kann mich jederzeit abmelden.</label>
-<button type="submit" class="button">{liveWishes ? 'Benachrichtigung anfordern' : 'Verfügbarkeitsalarm testen'}</button><output aria-live="polite"></output>
+<label class="wish-consent"><input name="consent" type="checkbox" required /> Ich möchte für diesen Reisewunsch einmalig benachrichtigt werden. Ich kann mich jederzeit abmelden.</label>
+<button type="submit" class="button">{liveWishes ? 'Benachrichtigung anfordern' : 'Verfügbarkeitsalarm testen'}</button><output aria-live="polite" aria-atomic="true"></output>
 </form>
 <details data-test-inbox hidden><summary>Simuliertes Testpostfach</summary><button type="button">Testpostfach aktualisieren</button><div role="status"></div></details>
 <p><a data-back-apartments href={`${base}/apartments/`}>Zurück zur Apartments-Übersicht</a></p>
@@ -70,4 +77,30 @@ const { endpoint = '' } = Astro.props;
 @media(max-width:700px){.travel-box{padding:20px 16px}h2{font-size:22px}.search-footer{flex-direction:column;align-items:stretch;gap:14px}.search-footer .button{white-space:normal}.bar-inner{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding-block:8px}.travel-edit{grid-column:1/-1;min-height:44px;font-size:12px;padding:0}.travel-edit .icon{width:17px;height:17px}.edit-word{margin-left:auto}.bar-price{margin-left:0;max-width:none}.bar-price strong{font-size:16px}.bar-price span{font-size:12px}.bar-inner>.button{font-size:12px;min-height:44px;padding:8px 12px}}
 @media(max-width:480px){.travel-fields{grid-template-columns:1fr}}
 @media(max-height:550px){.saphir-booking-bar{position:static}}
+
+.occupied-journey{display:none}
+.travel-box[data-occupied] .occupied-journey{display:block}
+.travel-box[data-occupied] #saphir-travel-form,.travel-box[data-occupied] .search-footer{display:none}
+.travel-box[data-occupied] .primary-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;margin:0;border:0}
+.occupied-journey,.travel-box [data-wish]{color:var(--navy);min-width:0}
+.occupied-journey h3,[data-wish] h3{margin:0;color:inherit;font-size:1.2rem}
+.occupied-journey p,[data-wish] p{margin:.4rem 0;color:inherit}
+.wish-edit{min-height:44px;background:transparent;color:inherit;border:0;text-decoration:underline;font:inherit;cursor:pointer}
+[data-wish]:not([hidden]){display:grid;gap:.65rem;background:white;border:1px solid var(--line);border-radius:14px;padding:clamp(1rem,2vw,1.5rem)}
+[data-wish] h3{display:flex;align-items:flex-start;gap:.6rem}
+[data-wish] h3 :global(svg){width:1.5rem;height:1.5rem;flex:none}
+[data-wish] p{margin:0}
+[data-wish] .wish-invitation{margin-top:.45rem}
+[data-wish] input[type=email]{box-sizing:border-box;width:100%;margin-top:.3rem;min-height:48px;padding:.65rem .8rem;border:1px solid var(--navy);border-radius:8px;background:white;color:inherit;font:inherit}
+.wish-consent{display:flex;align-items:flex-start;gap:.7rem;min-height:44px;cursor:pointer}
+.wish-consent input{width:1.4rem;height:1.4rem;flex:none;margin:.1rem 0;accent-color:var(--navy)}
+[data-wish] .button{justify-self:start;max-width:100%;white-space:normal;background:#43b5ae;color:var(--navy);font-weight:700}
+[data-wish] output:empty{margin:0}
+.travel-box[data-occupied] [data-test-inbox]{margin-block:1rem}
+@media(min-width:800px){
+ .travel-box[data-occupied]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto 1fr;column-gap:2rem;align-content:start}
+ .travel-box[data-occupied] > *{grid-column:1}
+ .travel-box[data-occupied] [data-wish]{grid-column:2;grid-row:1 / span 2;align-self:start}
+}
+@media(max-width:799px){.occupied-journey{margin-bottom:1rem}}
 </style>
