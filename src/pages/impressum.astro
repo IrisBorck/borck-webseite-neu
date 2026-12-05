@@ -1,0 +1,5 @@
+---
+import LegalPage from '../components/LegalPage.astro';
+import {Content, getHeadings} from '../data/legal/impressum.md';
+---
+<LegalPage title="Impressum" headings={getHeadings()} kind="impressum"><Content /></LegalPage>

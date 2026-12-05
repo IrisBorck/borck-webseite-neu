@@ -1,3 +1,4 @@
+import {termsVersion} from '../../src/data/legal-version.mjs';
 import {request} from 'node:http';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,7 +39,7 @@ test('Saphir reader uses only the offer endpoint; simulated records remain local
   categories:['regular','regular'],extras:{linen:0,towels:0,cot:0,chair:0,dogs:0},discountCode:'MUSTER'});
  assert.equal(q.price.baseCents,49500);
  const lead={firstName:'Test',lastName:'Muster',email:'gast@example.invalid',phone:'00000000',street:'Testweg',postalCode:'00000',city:'Testort',country:'Deutschland'};
- const guest={lead,travellers:[lead,{...lead,firstName:'Zwei'}].map(({firstName,lastName})=>({firstName,lastName,birthDate:'1980-02-04'})),dogNames:[],wishes:'',payment:'transfer',guestCard:'paper',digitalConsent:false,termsVersion:'vorschau-2026-12-02'};
+ const guest={lead,travellers:[lead,{...lead,firstName:'Zwei'}].map(({firstName,lastName})=>({firstName,lastName,birthDate:'1980-02-04'})),dogNames:[],wishes:'',payment:'transfer',guestCard:'paper',digitalConsent:false,termsVersion};
  const input={quoteId:q.id,key:crypto.randomUUID(),accepted:true,guest};
  const result=await service.submit(input);assert.equal(result.state,'confirmed');
  assert.equal(requests.length,2);

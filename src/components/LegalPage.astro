@@ -1,0 +1,21 @@
+---
+import Layout from '../layouts/ApartmentLayout.astro';
+import Header from './ApartmentHeader.astro';
+import Footer from './ApartmentFooter.astro';
+const {title,headings,kind}=Astro.props;
+---
+<Layout title={title+' | Haus Aquamarin'} description={title+' der Ferienwohnungsvermietung Haus Aquamarin in Büsum.'}>
+<a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a><div class="preview-banner">Neue Website · Vorschau</div><Header />
+<main id="inhalt"><article class="legal"><h1>{title}</h1>
+{kind==='agb' && <aside>Entwurf zur Abnahme der simulierten Direktbuchung. Die Berechnungsbasis der Stornierungspauschale in Abschnitt 5 ist noch offen. Für bestehende Verträge gelten die vereinbarten Bedingungen.</aside>}
+{kind==='datenschutz' && <aside><strong>Zur aktuellen Testwebsite</strong><p>GitHub Pages stellt die öffentliche Vorschau bereit und verarbeitet dabei technische Verbindungsdaten wie die IP-Adresse. Der Kontakt- und Verfügbarkeitsdienst läuft bei IONOS. Öffnest du das bisherige Smoobu-Buchungsformular, gelten dort die Bedingungen des Anbieters.</p><p>Die eigene öffentliche Formularvorschau verarbeitet fiktive Gastangaben im Browser. In der geschützten VPS-Simulation werden Testbuchungen in einer separaten Datenbank gespeichert. Sitzungscookies schützen die Zugänge. Für Angebote werden Saphir-Reisedaten und gegebenenfalls Aktionscodes an Smoobu übermittelt. Der simulierte Abschluss erzeugt ausschließlich lokale Testbuchungen. CSV und Test-XML werden manuell heruntergeladen.</p><p>Die folgenden Abschnitte beschreiben auch Abläufe der Ferienwohnungsvermietung außerhalb der Simulation.</p></aside>}
+{kind!=='impressum' && <nav aria-label="Inhaltsverzeichnis"><h2>Inhaltsverzeichnis</h2><ul>{headings.filter(h=>h.depth===2).map(h=><li><a href={'#'+h.slug}>{h.text}</a></li>)}</ul></nav>}
+<slot /></article></main><Footer /><script src="../scripts/apartment-shell.ts"></script></Layout>
+<style>
+.legal{margin:auto;max-width:76ch;padding:clamp(1rem,4vw,3rem) 1rem 4rem;color:#1e375a;overflow-wrap:anywhere}
+.legal :global(h2){margin:2rem 0 .75rem;scroll-margin-top:7rem;font-size:1.55rem}
+.legal :global(h3),.legal :global(p),.legal :global(ul){margin:.85rem 0}
+.legal :global(ul){padding-left:1.5rem}.legal :global(a){color:#145c64;text-decoration:underline}
+.legal aside,.legal nav{background:#eef8f7;padding:1rem;margin:1.5rem 0}.legal :global([id*="widerspruchsrecht"]){border-top:3px solid #43b5ae;padding-top:1rem}
+@media print{.legal nav{display:none}.legal{max-width:none;padding:0}}
+</style>

@@ -168,3 +168,16 @@ Iris hat in Safari für den VPS-Stand 7.2 die echte Saphir-Preisprüfung, den Ak
 Paket 7.3 ergänzt getrennte Adressfelder, freiwilliges Telefon, gezielte Pflichtfeldhinweise, eine bewusste digitale Kartenauswahl mit versioniertem Nachweis sowie eine eigenständige Bestätigung mit Apartmentfoto und PDF. Gäste öffnen ihre Bestätigung innerhalb ihrer berechtigten Sitzung. Der Wiedereinstieg über die geschützte Startseite beginnt einen neuen Vorgang. Kurze Nummern werden beim Datenbankupgrade auch für vorhandene Datensätze vergeben. Die Hafenmeisterei trennt Buchung, Gäste, Zahlungsplan, Rechnungsvorbereitung und Gästekarten. Die Betriebskennung wird nur im geschützten Verwaltungsbereich für Testexporte gepflegt. Rechnungen und Zahlungsabgleich verbleiben in sevdesk.
 
 Die Rechtsdialoge sind für separat übergebene, freigegebene Kurztexte vorbereitet. Ihre Auslöser werden erst mit den Texten sichtbar. AVS-Büsum-Importkennung und Importfreigabe sind offen. Die persönliche Safari-Abnahme von 7.3 und die Aktualisierung der Testinstanz stehen aus.
+
+## Paket 7.4 · Rechtstexte zur Abnahme
+
+Version 7.3 wurde auf der geschützten VPS-Testinstanz mit erhaltenen Testdaten, Schema 004 und aktiviertem Autostart eingerichtet. Iris bestätigte in Safari zwei Simulationen einschließlich PDF und Datenübernahme. Der erste reguläre Systemstart bleibt praktisch zu beobachten.
+
+Die drei Rechtsseiten, Inhaltsverzeichnisse, Kurzdialoge und die neue AGB-Testversion vom 04.12.2026 gehören zum Entwicklungsstand. Die ursprüngliche Fassung bleibt über den vorigen Commit zuordenbar. Abschnitt 15 des Datenschutzentwurfs und seine Querverweise bleiben bis zur tatsächlichen Aktivierung des Verfügbarkeitsalarms ausgenommen. Die übrigen Abschnittsnummern bleiben für die Abstimmung stabil. Die Vorschau unterscheidet GitHub Pages, Smoobu und die isolierte VPS-Simulation. sevdesk führt die Rechnungen und Zahlungseingänge. Eigene aggregierte Serverstatistik erst nach gesonderter Festlegung und Datenschutzinformation.
+
+Vor produktiver Freigabe gemeinsam klären:
+
+- Berechnungsbasis und Angemessenheit der 90-%-Stornopauschale, Vertragsannahme, Hausordnung und Bereitstellung der angenommenen Vertragsfassung auf dauerhaftem Datenträger. Bestehende Buchungen behalten ihren ursprünglichen Nachweis.
+- Tatsächlicher Facebook-Profillink, Registerstatus, Streitbeilegung und Kennzeichnung bzw. Vermittlerpflichten der HanseMerkur-Kooperation.
+- Tatsächliche Hosting-/DNS-/CDN-Dienstleister, AV-Verträge, Datenregionen, Drittlandgarantien, Mailweiterleitung und mögliche iCloud-Synchronisation. Aufbewahrungs- und Löschfristen auch für Zugriffsprotokolle, Sicherungen und Nachweise festlegen.
+- Information der Mitreisenden, Melderecht getrennt von Kurabgabe, Rechtsgrundlage für Gesundheitsdaten, AVS-Importfreigabe und menschliche Überprüfung bei automatisierten Entscheidungen fachlich prüfen. Die Simulation exportiert ausschließlich Testdateien.

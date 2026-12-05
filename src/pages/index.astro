@@ -111,8 +111,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <Footer />
   <aside class="mobile-booking" aria-label="Schnell zur Verfügbarkeit" hidden><span>Deine Nordsee-Auszeit<small>Haus Aquamarin</small></span><a class="button" href="#verfuegbarkeit">Verfügbarkeit <Icon name="arrow" /></a></aside>
 
-  <dialog id="legal-info" aria-labelledby="legal-title"><button class="dialog-close" aria-label="Schließen"><Icon name="close" /></button><div class="dialog-copy"><h2 id="legal-title">Impressum der Vorschau</h2><p>Iris Borck-Martin<br />Rehdamm 2<br />25746 Heide · Deutschland</p><p>Telefon: <a href={'tel:'+house.telephone}>{house.phoneDisplay}</a><br /><a href={"mailto:"+house.email}>{house.email}</a><br />USt-IdNr.: DE340109304</p><p>Dies ist die Vorschau der neuen Website. Die Apartments-Übersicht zeigt aktuelle Preise und Verfügbarkeit; auf der Saphir-Seite kannst du über das eingebundene Smoobu-Formular buchen.</p></div></dialog>
-  <dialog id="terms-info" aria-labelledby="terms-title"><button class="dialog-close" aria-label="Schließen"><Icon name="close" /></button><div class="dialog-copy"><h2 id="terms-title">Buchungsbedingungen</h2><p>Die Preis- und Verfügbarkeitsprüfung ist unverbindlich. Erst der Abschluss im Smoobu-Buchungsformular ist eine verbindliche Buchung. Es gelten die dort verlinkten Buchungsbedingungen und Datenschutzhinweise.</p><p>Regulär zahlst du zunächst 50 € Anzahlung innerhalb von 7 Tagen nach der Buchungsbestätigung und den Rest 30 Tage vor Anreise. Bei Buchung innerhalb von 30 Tagen vor Anreise ist der Gesamtbetrag sofort fällig. Die Kurabgabe wird separat abgerechnet.</p></div></dialog>
   <script src="../scripts/home.ts"></script>
 </Layout>
 

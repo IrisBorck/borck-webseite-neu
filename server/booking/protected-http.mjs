@@ -13,6 +13,10 @@ const staticRoot=new URL('../../dist/',import.meta.url);
 const prefix='/borck-webseite-neu/';
 const types={'.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.png':'image/png','.jpeg':'image/jpeg','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.avif':'image/avif'};
 
+function legalLinks(html){
+ return html.replaceAll(/href="\/borck-webseite-neu\/(agb|impressum|datenschutz)\/"/g,'href="/pilot/direct/$1"');
+}
+
 export function protectedRoutes(service,config){
  const env=service.env||{},admins=new Map();
  function role(req,path){
@@ -70,7 +74,11 @@ export function protectedRoutes(service,config){
     .replace(/connect-src [^;"]+/,"connect-src 'self'");
    requireThat(html.includes('data-direct-link') && !html.includes('data-booking-frame') && !html.includes('data-booking-window'),'simulation_build_required',503);
    const policy="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'";
-   return send(200,html,'text/html; charset=utf-8',{'Content-Security-Policy':policy,'Referrer-Policy':'same-origin'});
+   return send(200,legalLinks(html),'text/html; charset=utf-8',{'Content-Security-Policy':policy,'Referrer-Policy':'same-origin'});
+  }
+  if(req.method==='GET' && ['agb','datenschutz','impressum'].includes(path.slice(base.length))){
+   const html=await readFile(new URL(path.slice(base.length)+'/index.html',staticRoot),'utf8');
+   return send(200,legalLinks(html).replaceAll(/href="(\/borck-webseite-neu\/(?!_astro|fonts|images)[^"]*)"/g,'href="https://irisborck.github.io$1"'),'text/html; charset=utf-8');
   }
   requireThat(session,'session_required',403);
   if(req.method==='GET'){
@@ -84,7 +92,7 @@ export function protectedRoutes(service,config){
     return send(200,confirmationHtml(row),'text/html; charset=utf-8');
    }
   }
-  if(req.method==='GET'&&path===base+'datenschutz')return send(200,await readFile(new URL('datenschutz/index.html',staticRoot)),'text/html; charset=utf-8');
+  
   if(req.method==='GET'&&path===base+'calendar'&&service.provider.realOffers){
    const [status,data]=await service.provider.calendar(url.searchParams);
    return send(status,data);

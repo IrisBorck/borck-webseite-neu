@@ -5,7 +5,6 @@ import { house } from '../data/house.mjs';
 import Layout from '../layouts/ApartmentLayout.astro';
 import Header from '../components/ApartmentHeader.astro';
 import Footer from '../components/ApartmentFooter.astro';
-import Dialogs from '../components/ApartmentDialogs.astro';
 import Icon from '../components/Icon.astro';
 import Photo from '../components/Photo.astro';
 import SearchPartyFields from '../components/SearchPartyFields.astro';
@@ -57,7 +56,7 @@ const outdoor: Record<string,string> = {
 <p class="directory-help">Du bist unsicher, welches Apartment zu dir passt? <a href={'tel:'+house.telephone}>Ruf Iris an: 0172 7952082</a>.</p>
 </section>
 </main>
-<Footer /><Dialogs directorySearch={true} directSearch={true} />
+<Footer />
 <script src="../scripts/apartment-shell.ts"></script>
 <script src="../scripts/directory-search.ts"></script>
 </Layout>

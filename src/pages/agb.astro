@@ -1,0 +1,5 @@
+---
+import LegalPage from '../components/LegalPage.astro';
+import {Content, getHeadings} from '../data/legal/agb.md';
+---
+<LegalPage title="AGB & Buchungsbedingungen" headings={getHeadings()} kind="agb"><Content /></LegalPage>

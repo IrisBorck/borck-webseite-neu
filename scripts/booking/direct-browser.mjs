@@ -66,6 +66,17 @@ try{
    await page.locator('[data-book-saphir]').click();
    await page.waitForFunction(()=>document.activeElement?.id==='preview-title');
    await page.waitForFunction(()=>document.querySelector('#preview-title').getBoundingClientRect().top>=document.querySelector('[data-saphir-booking]').getBoundingClientRect().bottom-1);
+   for(const kind of ['terms','privacy']){
+    const trigger=form.locator('[aria-controls="booking-summary-'+kind+'"]');
+    await trigger.focus();await trigger.press('Enter');
+    const dialog=form.locator('dialog[open]');
+    assert.equal(await dialog.count(),1);
+    const response=await guest.request.get(new URL(await dialog.locator('a').getAttribute('href'),config.origin).href);
+    assert.equal(response.status(),200);
+    assert.match(await response.text(),kind==='terms'?/Schlussbestimmungen/:/Widerspruchsrecht/);
+    await page.keyboard.press('Escape');
+    assert(await trigger.evaluate(el=>el===document.activeElement));
+   }
    const session=(await guest.cookies()).find(c=>c.name==='aq_guest');
    assert(session.secure && session.httpOnly && session.sameSite==='Strict');
    const main=form.locator('[data-main-person]');

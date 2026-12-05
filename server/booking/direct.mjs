@@ -4,7 +4,8 @@ import {birthDate} from '../../src/lib/birth-date.mjs';
 import {taxCategories} from '../../src/data/visitor-tax.mjs';
 import {exactKeys,requireThat} from './domain.mjs';
 
-export const termsVersion='vorschau-2026-12-02';
+import {termsVersion} from '../../src/data/legal-version.mjs';
+export {termsVersion};
 export const consentVersion='digitale-gaestekarte-7.3';
 export function directSelection(input,now){
  exactKeys(input,['apartment','arrival','departure','adults16','children3to15','infants2','extras','categories','discountCode']);

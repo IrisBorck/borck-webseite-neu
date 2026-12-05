@@ -1,3 +1,4 @@
+import {termsVersion} from '../data/legal-version.mjs';
 import {euro} from '../data/booking-policy.mjs';
 import {extraLines} from '../data/extras.mjs';
 import {stayPriceLabel} from '../lib/saphir-travel.mjs';
@@ -193,7 +194,7 @@ export function directCheckout(root:HTMLElement){
    const {lead,travellers,dogNames,wishes,payment,guestCard,digitalConsent}=draft;
    pending={quoteId:quote.id,key:crypto.randomUUID()};
    sessionStorage.setItem(storage,JSON.stringify(pending));busy=true;controls();
-   try{display(await request('bookings',{...pending,accepted:true,guest:{lead,travellers,dogNames,wishes,payment,guestCard,digitalConsent,termsVersion:'vorschau-2026-12-02'}}));}
+   try{display(await request('bookings',{...pending,accepted:true,guest:{lead,travellers,dogNames,wishes,payment,guestCard,digitalConsent,termsVersion}}));}
    catch(e){
     const reason=(e as Error).message;
     if(['quote_expired','invalid_guest','invalid_email','invalid_birth_date','invalid_dogs','party_changed','confirmation_required','consent_required','pilot_already_used','personal_request_required'].includes(reason)){

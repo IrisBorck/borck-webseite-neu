@@ -42,7 +42,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/,'');
       <div class="choices">{[['transfer','bank','Überweisung'],['card','card','Kreditkarte']].map(([value,icon,label])=><div class="choice"><label><input type="radio" name="payment" required {value}/><Icon name={icon}/><strong>{label}</strong></label></div>)}</div>
       <div data-plan aria-live="polite"></div>
     </fieldset>
-    <section class="finish"><h3>Abschluss der Formularvorschau</h3><p><a href="https://www.nordsee-buesum-fewo.de/ueber-mich#AGBundBuchungsbedingungen">Buchungs- und Stornierungsbedingungen</a> · <a href={base+'/datenschutz/'}>Datenschutz</a></p>
+    <section class="finish"><h3>Abschluss der Formularvorschau</h3><p><a href={base+"/agb/"}>Buchungs- und Stornierungsbedingungen</a> · <a href={base+'/datenschutz/'}>Datenschutz</a></p>
       <BookingLegalSummary kind="terms" fullUrl={base+"/agb/"} /><BookingLegalSummary kind="privacy" fullUrl={base+"/datenschutz/"} />
       <p class="total" data-total></p><button class="button" type="submit"><Icon name="lock"/> Buchung simulieren</button>
       <p class="trust">Sicher buchen · Direkt bei deiner Gastgeberin</p><p>Beim späteren verbindlichen Abschluss lautet der Button „Zahlungspflichtig buchen“.</p>
