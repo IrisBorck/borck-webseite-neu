@@ -32,13 +32,16 @@ const simulation=preview.hasAttribute('data-server-simulation');
 const providerBooking=document.querySelector<HTMLDetailsElement>('[data-booking]');
 const providerFrame=document.querySelector<HTMLIFrameElement>('[data-booking-frame]');
 const directLink=document.querySelector<HTMLAnchorElement>('[data-direct-link]');
+let requestedForm=false;
 function openDirectForm(){
+  requestedForm=true;
+  renderPrice();
   const target=preview.hidden ? document.querySelector<HTMLElement>('#tax-special')! : preview.querySelector<HTMLElement>('h2')!;
   target.tabIndex=-1;
   target.focus({preventScroll:true});
   target.scrollIntoView({block:'start'});
 }
-directLink?.addEventListener('click',event=>{event.preventDefault();openDirectForm();});
+(directLink ?? document.querySelector('[data-preview-link] a'))?.addEventListener('click',event=>{event.preventDefault();openDirectForm();});
 let correcting=false;
 let preserveTax=false;
 const updatePreview = initBookingPreview(preview, counts=>{
@@ -86,7 +89,7 @@ function renderPrice(failure?:string) {
   write('[data-tax-price]',validTax?euro(tax.cents):'Noch nicht berechenbar');
   write('[data-sum-label]',validTax?'Voraussichtliche Aufenthaltsgesamtkosten':'Zwischensumme ohne Kurabgabe');
   const total = euro(quote.totalCents+extrasCents(extras)+(validTax?tax.cents:0));
-  preview.hidden = !validTax;
+  preview.hidden = !validTax || !requestedForm;
   const link=document.querySelector<HTMLElement>('[data-preview-link]') || directLink;
   if(link)link.hidden=!validTax;
   write('[data-price-sum]',total);
@@ -116,8 +119,8 @@ function acceptJourney(next:Journey|null) {
   clearTimeout(timer);generation++;request?.abort();request=null;travel=next;quote=null;tax=null;checked=false;
   action.disabled=false;action.textContent=automatic?'Reisedaten ändern':'Preis prüfen'; submit.disabled=false;submit.hidden=automatic;
   accepted=new Map(['arrival','departure',...partyKeys].map(k=>[k,field(k).value]));
-  groupNote.textContent=next?`Deine Reisegruppe: ${next.totalPeople} Personen insgesamt · ${next.guests} reguläre Schlafplätze.`:'Bitte vervollständige die drei Altersgruppen. Kleinkinder bis 2 Jahre zählen nicht zur regulären Belegung.';
-  summary.textContent=next?`${date(next.arrival)} – ${date(next.departure)} · ${next.adults16} Erw. · ${next.children3to15} ${next.children3to15===1?'Kind':'Kinder'} · ${next.infants2} ${next.infants2===1?'Kleinkind':'Kleinkinder'}`:'Reisedaten vervollständigen';
+  groupNote.textContent=next?`Deine Reisegruppe: ${next.totalPeople} ${next.totalPeople===1?'Person':'Personen'} insgesamt · ${next.guests} ${next.guests===1?'regulärer Schlafplatz':'reguläre Schlafplätze'}.`:'Bitte vervollständige die drei Altersgruppen. Kleinkinder bis 2 Jahre zählen nicht zur regulären Belegung.';
+  summary.textContent=next?`${date(next.arrival)} – ${date(next.departure)} · ${next.adults16} ${next.adults16===1?'Erwachsener':'Erwachsene'} · ${next.children3to15} ${next.children3to15===1?'Kind':'Kinder'} · ${next.infants2} ${next.infants2===1?'Kleinkind':'Kleinkinder'}`:'Reisedaten vervollständigen';
   document.querySelector('[data-journey-note]')!.textContent=next
     ? 'Deine Reisedaten haben wir übernommen. Stelle dir jetzt deinen Aufenthalt ganz nach deinen Wünschen zusammen.'
     : 'Wähle deinen Reisezeitraum und gib an, wer mitreist.';
@@ -143,7 +146,7 @@ function applyForm() {
     for(const [key,value] of accepted)field(key).value=value;
     validate();return false;
   }
-  if(!preserveTax)correcting=false;
+  if(!preserveTax){correcting=false;requestedForm=false;}
   acceptJourney(next);if(automatic && next)timer=setTimeout(()=>void checkPrice(),300);return true;
 }
 async function checkPrice() {
@@ -169,7 +172,7 @@ async function checkPrice() {
       automatic=true;submit.hidden=true;editor.open=false;action.textContent='Zur Buchung';
     } else {
       showState(item.status==='minimum_stay'?minimumStayMessage(item.minimumNights,selected):item.status==='unavailable'?'Hier hat schon jemand Anker geworfen. Leider ist dein Wunschtermin belegt.':item.status==='restriction'?'Nicht direkt buchbar':'Preis derzeit nicht abrufbar',item.status==='minimum_stay'?'Frag Iris, ob eine kürzere Buchung möglich ist.':'Prüfe einen anderen Zeitraum.');
-      action.textContent='Zeitraum ändern';empty.textContent=price.textContent;
+      editor.open=true;submit.hidden=false;action.textContent='Zeitraum ändern';empty.textContent=price.textContent;
     }
     renderPrice(quote?undefined:price.textContent || 'Kein Angebot verfügbar.');
   } catch {

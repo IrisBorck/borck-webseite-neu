@@ -5,8 +5,20 @@ import {validDate} from '../../src/lib/travel-search.mjs';
 const join=` FROM aq_bookings b JOIN aq_quotes q ON q.id=b.quote_id LEFT JOIN aq_work_items w ON w.booking_id=b.id
  LEFT JOIN LATERAL (SELECT COALESCE(sum(amount_cents),0)::int AS paid FROM aq_receipts WHERE booking_id=b.id) r ON true`;
 const open="(q.document->'price'->>'totalCents')::bigint-r.paid";
-const filters={all:'true',new:"b.state='confirmed' AND w.updated_at IS NULL",confirmed:"b.state='confirmed'",review:"b.state IN ('uncertain','review')",invoice:"b.state='confirmed' AND NOT COALESCE(w.invoice_done,false)",payment:"b.state='confirmed' AND "+open+'>0',cards:"b.state='confirmed' AND NOT COALESCE(w.cards_done,false)"};
+const tasks={
+ new:"b.state='confirmed' AND w.updated_at IS NULL",
+ invoice:"b.state='confirmed' AND NOT COALESCE(w.invoice_done,false)",
+ cards:"b.state='confirmed' AND NOT COALESCE(w.cards_done,false)",
+ information:"b.state='confirmed' AND NOT COALESCE(w.information_sent,false)"
+};
+const filters={...tasks,all:'true',confirmed:"b.state='confirmed'",review:"b.state IN ('uncertain','review')",payment:"b.state='confirmed' AND "+open+'>0'};
 export async function manage(store,action,input){
+ if(action==='tasks'){
+  exactKeys(input,[]);
+  const counts=Object.entries(tasks).map(([key,where])=>
+   'count(*) FILTER (WHERE '+where+')::int AS "'+key+'"');
+  return (await store.db.query('SELECT '+counts.join(',')+' FROM aq_bookings b LEFT JOIN aq_work_items w ON w.booking_id=b.id')).rows[0];
+ }
  if(action==='search'){
   exactKeys(input,['search','filter','from','until','offset']);
   const search=textField(input.search??'',100,true),filter=input.filter??'all',offset=input.offset??0;

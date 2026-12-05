@@ -144,7 +144,7 @@ export function directCheckout(root:HTMLElement){
     if(!coupon || !(coupon.cents<0)){quote=null;throw Error('discount_unverified');}
     codeStatus.textContent='Ahoi, Sparfuchs! Dein Rabatt von '+euro(-coupon.cents)+' wurde verrechnet.';
    }
-   message.textContent=(previous!=null&&previous!==next.price.totalCents?'Bisheriger Gesamtpreis '+euro(previous)+'. ':'')+'Aktuelles Serverangebot für Saphir · '+next.selection.arrival+' bis '+next.selection.departure+' · '+next.selection.totalPeople+' Reisende.';
+   message.textContent=(previous!=null&&previous!==next.price.totalCents?'Bisheriger Gesamtpreis '+euro(previous)+'. ':'')+'Aktuelles Serverangebot für Saphir · '+next.selection.arrival.split('-').reverse().join('.')+' bis '+next.selection.departure.split('-').reverse().join('.')+' · '+next.selection.totalPeople+(next.selection.totalPeople===1?' Person.':' Reisende.');
    sums.replaceChildren(...amountRows([...next.price.lines,{label:'Gesamtpreis',cents:next.price.totalCents},...dates(next.price.payments)]));sync();
   }catch(e){
    if(run!==generation)return;

@@ -34,7 +34,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-tax-calculator]
   function calculate() {
     clearResult(); syncPeople();
     if (!journey) { note.textContent = 'Bitte vervollständige oben Reisedaten und Reisegruppe. Es wird noch keine Kurabgabe eingerechnet.'; return; }
-    note.textContent = `${journey.adults16} Erwachsene ab 16 Jahren · ${journey.children15} Kinder bis 15 Jahre`;
+    note.textContent = `${journey.adults16} ${journey.adults16===1?'Erwachsener':'Erwachsene'} ab 16 Jahren · ${journey.children15} ${journey.children15===1?'Kind':'Kinder'} bis 15 Jahre`;
     const categories = special.checked ? [...fields.querySelectorAll('select')].map(el=>el.value) : Array(journey.adults16).fill('regular');
     const calculation = calculateVisitorTax({arrival:journey.arrival,departure:journey.departure,categories,children:journey.children15});
     if (calculation.error || calculation.unavailable) { feedback.textContent = calculation.error || calculation.unavailable; return; }

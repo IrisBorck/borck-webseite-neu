@@ -72,6 +72,9 @@ try {
     await checkPhones(1);
     await page.goto(origin+'apartments/saphir/?'+party);
     const root=page.locator('[data-booking-preview]');
+    await page.locator('[data-preview-link] a').waitFor();
+    assert(await root.isHidden());
+    await page.locator('[data-preview-link] a').click();
     await root.waitFor();
     await checkPhones(2);
     assert.equal(await root.locator('[data-companions]').isVisible(),adult+child+infant>1);
@@ -197,6 +200,9 @@ try {
       assert(await root.locator('[data-list] details').first().evaluate(el=>el.open && el.contains(document.activeElement)));
       await page.locator('[data-edit-travel]').click();
       await page.locator('#saphir-travel-form [name=adults16]').selectOption('2');
+      await page.locator('[data-preview-link] a').waitFor();
+      assert(await root.isHidden());
+      await page.locator('[data-preview-link] a').click();
       await root.waitFor();assert.equal(await persons.count(),adult+child);
       assert.equal(await persons.first().locator('[data-field=firstName]').inputValue(),'İpek-Anne');await total();
     }

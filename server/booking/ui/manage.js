@@ -2,6 +2,21 @@ import {categories,ageCategory,avsXml} from './avs.js';
 const el=id=>document.getElementById(id);
 const money=n=>(n/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const p=text=>{const element=document.createElement('p');element.textContent=text;return element;};
+const day=value=>value?.split('T')[0].split('-').reverse().join('.');
+const time=value=>new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Berlin'}).format(new Date(value))+' Uhr';
+async function refreshTasks(){
+ const totals=await api('tasks',{});
+ for(const button of el('tasks').querySelectorAll('button')){
+  button.querySelector('strong').textContent=String(totals[button.dataset.filter]);
+  button.disabled=false;
+ }
+}
+for(const button of el('tasks').querySelectorAll('button')){
+ button.onclick=()=>guard(async()=>{
+  el('filters').reset();el('filters').elements.filter.value=button.dataset.filter;
+  await search();el('filters').elements.filter.focus();
+ });
+}
 const states={checking:'In Prüfung',submitting:'Anlage begonnen',uncertain:'Ergebnis ungeklärt',review:'Manuelle Klärung',confirmed:'Bestätigt',rejected:'Abgelehnt',price_changed:'Preis geändert'};
 let current=null,offset=0,run=0,paymentKey=crypto.randomUUID();
 async function api(path,data){
@@ -16,7 +31,7 @@ async function search(append=false){
  if(seq!==run)return;
  for(const row of rows){
   const li=document.createElement('li'),button=document.createElement('button');
-  button.textContent=row.name+' · '+row.arrival+' – '+row.departure+' · '+states[row.state]+' · B-'+row.booking_no;
+  button.textContent=row.name+' · '+day(row.arrival)+' – '+day(row.departure)+' · '+states[row.state]+' · B-'+row.booking_no;
   button.onclick=()=>guard(()=>openBooking(row.id));li.append(button);el('results').append(li);
  }
  offset+=rows.length;el('more').hidden=rows.length<50;el('status').textContent=offset+' Buchungen angezeigt.';
@@ -25,9 +40,9 @@ async function openBooking(id){
  const seq=++run,b=await api('detail',{id});if(seq!==run)return;
  current=b;paymentKey=crypto.randomUUID();el('payment').reset();
  const {guest:g,quote:q,work:w}=b,s=q.selection,price=q.price,card=b.card;
- el('summary').replaceChildren(p('Buchung B-'+b.bookingNumber+' · '+states[b.state]),p('Saphir · '+s.arrival+' – '+s.departure),
-  p((s.adults16??s.adults)+' Erwachsene · '+(s.children3to15??0)+' Kinder · '+(s.infants2??0)+' Kleinkinder'),
-  p('Hunde: '+s.extras.dogs+' '+(g.dogNames||[]).join(', ')),p('Wünsche: '+(g.wishes||'–')),p('Letzte Bearbeitung: '+(w?.updated_at||'offen')));
+ el('summary').replaceChildren(p('Buchung B-'+b.bookingNumber+' · '+states[b.state]),p('Saphir · '+day(s.arrival)+' – '+day(s.departure)),
+  p((s.adults16??s.adults)+((s.adults16??s.adults)===1?' Erwachsener':' Erwachsene')+' · '+(s.children3to15??0)+(s.children3to15===1?' Kind':' Kinder')+' · '+(s.infants2??0)+(s.infants2===1?' Kleinkind':' Kleinkinder')),
+  p('Hunde: '+s.extras.dogs+' '+(g.dogNames||[]).join(', ')),p('Wünsche: '+(g.wishes||'–')),p('Letzte Bearbeitung: '+(w?.updated_at?time(w.updated_at):'bisher unbearbeitet')));
  function contact(label,value,scheme){
   const line=p(label+' '),link=document.createElement('a');
   link.href=scheme+value;link.textContent=value;line.append(link);return line;
@@ -35,15 +50,21 @@ async function openBooking(id){
  el('people').replaceChildren(p(g.firstName+' '+g.lastName+(b.guestNumber?' · G-'+b.guestNumber:'')),
   p([g.street,g.houseNumber,g.postalCode,g.city,g.country].filter(Boolean).join(' ')),contact('E-Mail:',g.email,'mailto:'),
   ...(g.phone?[contact('Telefon:',g.phone,'tel:')]:[]),
-  ...b.travellers.map(t=>p(t.first_name+' '+t.last_name+' · '+t.birth_date)),p('Gästekarte: '+(card?.choice==='digital'?'Digital':card?.choice==='paper'?'Papier':'nicht erfasst')),p('Digitale Zustimmung: '+(card?.consented_at?card.consented_at+' · '+card.consent_version:'keine')));
- const plan=price.payments.map(line=>p(({full:'Gesamtzahlung',deposit:'Anzahlung',balance:'Restzahlung'})[line.kind]+' bis '+line.due+' · '+money(line.cents)));
+  ...b.travellers.map(t=>p(t.first_name+' '+t.last_name+' · '+day(t.birth_date))),p('Gästekarte: '+(card?.choice==='digital'?'Digital':card?.choice==='paper'?'Papier':'nicht erfasst' )));
+ if(card?.consented_at){
+  const proof=document.createElement('details'),caption=document.createElement('summary');
+  caption.textContent='Einwilligungsnachweis';proof.append(caption,p(time(card.consented_at)+' · '+card.consent_version));
+  el('people').append(proof);
+ }
+ const plan=price.payments.map(line=>p(({full:'Gesamtzahlung',deposit:'Anzahlung',balance:'Restzahlung'})[line.kind]+' bis '+day(line.due)+' · '+money(line.cents)));
  const positions=price.lines.filter(l=>l.cents).map(l=>{
   const line=p((l.quantity>1?l.quantity+' × ':'')+l.label+' · '),copy=document.createElement('button');
   copy.type='button';copy.textContent=money(l.cents);copy.setAttribute('aria-label',l.label+': '+money(l.cents)+' kopieren');
   copy.onclick=()=>guard(async()=>{await navigator.clipboard.writeText(money(l.cents));el('status').textContent='Betrag kopiert.';});
   line.append(copy);return line;
  });
- el('finance').replaceChildren(...positions,p('Vereinbarter Gesamtpreis '+money(price.totalCents)),...plan,p('Zahlungseingänge und Forderungen werden in sevdesk geführt.'));
+ const total=document.createElement('strong');total.className='grand-total';total.textContent='Vereinbarter Gesamtpreis '+money(price.totalCents);
+ el('finance').replaceChildren(...positions,total,...plan,p('Zahlungseingänge und Forderungen werden in sevdesk geführt.'));
  const fields=el('work').elements;
  prepareExports(b);fields.customer.value=w?.external_customer||'';fields.invoice.value=w?.invoice||'';fields.note.value=w?.note||'';
  fields.invoiceDone.checked=!!w?.invoice_done;fields.cardsDone.checked=!!w?.cards_done;fields.informationSent.checked=!!w?.information_sent;
@@ -56,9 +77,9 @@ for(const type of ['payment','work'])el(type).onsubmit=e=>{
  e.preventDefault();const button=e.submitter,id=current.id,f=e.target.elements;
  const data=type==='payment'?{id,key:paymentKey,cents:Math.round(Number(f.amount.value.replace(',','.'))*100),date:f.date.value,reason:f.reason.value}:
  {id,revision:current.work?.revision||0,customer:f.customer.value,invoice:f.invoice.value,invoiceDone:f.invoiceDone.checked,cardsDone:f.cardsDone.checked,informationSent:f.informationSent.checked,note:f.note.value};
- button.disabled=true;guard(async()=>{await api(type,data);await openBooking(id);el('status').textContent='Gespeichert.';}).finally(()=>button.disabled=false);
+ button.disabled=true;guard(async()=>{await api(type,data);await openBooking(id);await refreshTasks();el('status').textContent='Gespeichert.';}).finally(()=>button.disabled=false);
 };
-guard(()=>search());
+guard(()=>Promise.all([search(),refreshTasks()]));
 
 function download(content,type,file){
  const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');
@@ -94,7 +115,7 @@ el('csv').onclick=()=>guard(async()=>{
  const b=current;const result=await api('customer-export',{id:b.id});
  download(result.csv,'text/csv;charset=utf-8','sevdesk-kontakt.csv');
  if(current===b){el('csv').disabled=true;el('status').textContent='Kunden-CSV heruntergeladen.';
-  const detail=await api('detail',{id:b.id});if(current===b)current.work=detail.work;}
+  const detail=await api('detail',{id:b.id});if(current===b)current.work=detail.work;await refreshTasks();}
 });
 el('copy').onclick=()=>guard(async()=>{
  await navigator.clipboard.writeText(current.quote.price.lines.filter(l=>l.cents).map(l=>l.label+' · '+l.quantity+' · '+money(l.cents)).concat('Gesamt '+money(current.quote.price.totalCents)).join('\n'));

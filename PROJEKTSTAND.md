@@ -181,3 +181,13 @@ Vor produktiver Freigabe gemeinsam klären:
 - Tatsächlicher Facebook-Profillink, Registerstatus, Streitbeilegung und Kennzeichnung bzw. Vermittlerpflichten der HanseMerkur-Kooperation.
 - Tatsächliche Hosting-/DNS-/CDN-Dienstleister, AV-Verträge, Datenregionen, Drittlandgarantien, Mailweiterleitung und mögliche iCloud-Synchronisation. Aufbewahrungs- und Löschfristen auch für Zugriffsprotokolle, Sicherungen und Nachweise festlegen.
 - Information der Mitreisenden, Melderecht getrennt von Kurabgabe, Rechtsgrundlage für Gesundheitsdaten, AVS-Importfreigabe und menschliche Überprüfung bei automatisierten Entscheidungen fachlich prüfen. Die Simulation exportiert ausschließlich Testdateien.
+
+## Paket 7.4 · Buchungsbestätigung und Hafenmeisterei zur Abnahme
+
+Das Saphir-Formular öffnet nach bewusster Auswahl, mit den bereits erfassten Reisedaten und Leistungen. Bei einem belegten Zeitraum bleibt die Auswahl zur Korrektur geöffnet. Der Zeitraum 14.–21.12.2026 wurde lokal mit einer überlappenden synthetischen Belegung zweimal geprüft. Die ursprüngliche Safari-Beobachtung lässt sich ohne den damaligen Browser- und Antwortverlauf keiner eindeutigen Ursache zuordnen.
+
+Die geschützte Bestätigung nutzt die Navigation und das Original-Logo der Website. Sie nennt Gast und Anbieter und hebt den Gesamtpreis hervor. Farb- und Druck-PDF haben dieselbe Datenquelle und dieselbe sitzungsgebundene Zugriffsprüfung. Für die spätere Testinstallation werden der aktuelle Website-Build einschließlich der Rechtsseiten und die Produktionsabhängigkeiten aus dem Lockfile benötigt.
+
+Vier Zähler öffnen die zugehörigen Buchungslisten: bestätigte Buchungen ohne Bearbeitungsstand, Rechnungsvorbereitung, ausstehende Gästekarten und Gästeinformationen. Grundlage sind die gespeicherten Bearbeitungsstände. Technische Karteneinwilligungen sind aufklappbar. Geldbeträge in der Arbeitsansicht beziehen sich auf Buchungspreis und Zahlungsplan.
+
+Geprüft mit synthetischen Daten: Build, 30 Buchungs- und Diensttests, Chromium bei 1440, 390 und 320 Pixeln, öffentliche Formularvorschau bis 200 % Schriftgröße, erneuter Aufruf nach Buchungsabschluss, Website-Menü, Original-Logo, fremde Gastsitzung für beide PDF-Versionen, Aufgabenfilter und Exporte. Der Textvergleich beider PDF-Dateien einschließlich internationaler Gastnamen, Preis und Zahlungsplan war identisch. Der Lesedienst-Vertrag wurde lokal über Loopback geprüft. Die persönliche Safari-/VoiceOver- und Druckabnahme von 7.4 steht aus. Die geschützte VPS-Testumgebung bleibt auf 7.3.

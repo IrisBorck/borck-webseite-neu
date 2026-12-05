@@ -46,6 +46,19 @@ try{
    const journey=page.locator('#saphir-travel-form');
    assert.equal(await journey.locator('[name=infants2]').inputValue(),'0');
    assert.equal(await journey.locator('[name=children3to15]').inputValue(),'0');
+   if(width===1440){
+    // Isolated fixture for the dates of the second Safari availability check.
+    r.provider.records.set(42,{arrival:'2026-12-14',departure:'2026-12-21'});
+    await journey.locator('[name=arrival]').fill('2026-12-14');
+    await journey.locator('[name=departure]').fill('2026-12-21');
+    await journey.locator('[name=adults16]').selectOption('3');
+    const check=page.locator('[form=saphir-travel-form][type=submit]');
+    for(let n=0;n<2;n++){
+     await check.click();
+     await page.locator('[data-result-title]').filter({hasText:'Leider ist dein Wunschtermin belegt.'}).waitFor();
+     assert(await journey.locator('details').evaluate(d=>d.open));
+    }
+   }
    for(const [key,value] of [['arrival','2026-12-07'],['departure','2026-12-14']])
     await journey.locator('[name='+key+']').fill(value);
    await journey.locator('[name=adults16]').selectOption('2');
@@ -59,6 +72,8 @@ try{
     await page.waitForFunction(value=>['[data-price-sum]','[data-stay-price]','[data-total]','.finish [data-total]'].every(s=>document.querySelector(s)?.textContent?.includes(value)),total);
     assert.match(await page.locator('[data-base-price]').innerText(),/550,00/);
    }
+   assert(await root.isHidden());
+   await page.locator('[data-book-saphir]').click();
    await form.getByText('Aktuelles Serverangebot für Saphir',{exact:false}).waitFor();
    await totals('657,80');
    assert.match(await page.locator('[data-tax-price]').innerText(),/44,80/);
@@ -129,16 +144,29 @@ try{
    assert.match(await page.getByRole('heading',{name:/deine Auszeit ist gebucht/}).locator('..').innerText(),width===1440?/657,80/:/602,80/);
    await page.reload();await page.getByRole('heading',{name:'Anker gesetzt – deine Auszeit ist gebucht!'}).waitFor();assert.equal(r.provider.calls,1);
    assert.equal(await page.locator('form,[data-saphir-booking]').count(),0);
+   await page.waitForFunction(()=>document.querySelector('.site-header .brand img')?.naturalWidth>0);
+   if(width<1281){
+    const menu=page.getByRole('button',{name:'Menü öffnen'});
+    await menu.click();await page.getByRole('navigation',{name:'Hauptnavigation'}).getByText('Apartments').waitFor();
+    await page.keyboard.press('Escape');await menu.waitFor();
+   }
    const pdf=page.url()+'.pdf';
    const file=await guest.request.get(pdf);
    assert.equal(file.status(),200);assert.equal((await file.body()).subarray(0,5).toString(),'%PDF-');
+   const printUrl=page.url()+'-druck.pdf';
+   const printable=await guest.request.get(printUrl);
+   assert.equal(printable.status(),200);assert.equal((await printable.body()).subarray(0,5).toString(),'%PDF-');
+   assert.match(await page.locator('article').innerText(),/Test Simulation/);
    const other=await context('DIRECT');
-   try{await other.request.get(config.origin+'/pilot/direct/');assert.equal((await other.request.get(pdf)).status(),404);}finally{await other.close();}
+   try{await other.request.get(config.origin+'/pilot/direct/');for(const url of [pdf,printUrl])assert.equal((await other.request.get(url)).status(),404);}finally{await other.close();}
    await page.getByText('Zurück zur Startseite').click();await page.getByText('Apartment Saphir ansehen und buchen').click();
    await page.locator('#saphir-travel-form').waitFor({state:'attached'});await page.waitForFunction(()=>sessionStorage.getItem('aq-direct-pending')===null);
    const screen=await admin.newPage();screen.setDefaultTimeout(9000);
-   await screen.goto(config.origin+'/pilot/manage/');await screen.locator('#results button').first().click();
-   await screen.locator('#detail').waitFor();assert.match(await screen.locator('#people').innerText(),/1980-02-04/);
+   await screen.goto(config.origin+'/pilot/manage/');
+   await screen.locator('#tasks button[data-filter="information"]').click();
+   assert.equal(await screen.locator('#filters select').inputValue(),'information');
+   assert.equal(await screen.locator('#tasks button[data-filter="information"] strong').innerText(),'1');await screen.locator('#results button').first().click();
+   await screen.locator('#detail').waitFor();assert.match(await screen.locator('#people').innerText(),/04\.02\.1980/);
    await screen.locator('[name=note]').fill('Interne Testnotiz');await screen.getByRole('button',{name:'Bearbeitungsstand speichern'}).click();await screen.getByText('Gespeichert.',{exact:true}).waitFor();
    assert(await screen.locator('#payment').isHidden());
    await screen.reload();await screen.locator('#results button').first().press('Enter');await screen.locator('#detail').waitFor();assert.equal(await screen.locator('[name=note]').inputValue(),'Interne Testnotiz');
