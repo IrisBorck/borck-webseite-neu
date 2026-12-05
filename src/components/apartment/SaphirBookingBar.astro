@@ -1,4 +1,6 @@
 ---
+import {publicOrigin} from '../../data/site.mjs';
+const liveWishes=Astro.site?.origin===publicOrigin && import.meta.env.PUBLIC_TRAVEL_WISHES==='enabled';
 import DepartureDate from "../DepartureDate.astro";
 import ShortInquiry from "../ShortInquiry.astro";
 import Icon from '../Icon.astro';
@@ -34,12 +36,12 @@ const { endpoint = '' } = Astro.props;
   <strong data-result-amount hidden></strong>
   <span data-result-description></span>
 </div>
-<form data-wish hidden>
+<form data-wish data-live-wishes={liveWishes || undefined} hidden>
 <p><strong>Noch ist nicht aller Tage Ebbe! Lass dich benachrichtigen, sobald dein Wunschtermin wieder frei wird.</strong></p>
-<p>Geschützte Simulation mit Testpostfach. Es wird keine echte E-Mail versendet. Eine Nachricht reserviert keinen Zeitraum.</p>
-<label>Fiktive E-Mail-Adresse (z. B. gast@example.invalid)<input name="email" type="email" required maxlength="254" /></label>
+<p>{liveWishes ? 'Du erhältst zunächst eine E-Mail zur Bestätigung. Der Alarm ist freiwillig und reserviert keinen Zeitraum.' : 'Geschützte Simulation mit Testpostfach. Es wird keine echte E-Mail versendet. Eine Nachricht reserviert keinen Zeitraum.'}</p>
+<label>{liveWishes ? 'E-Mail-Adresse' : 'Fiktive E-Mail-Adresse (z. B. gast@example.invalid)'}<input name="email" type="email" required maxlength="254" /></label>
 <label><input name="consent" type="checkbox" required /> Ich möchte für diesen Reisewunsch einmalig benachrichtigt werden. Ich kann mich jederzeit abmelden.</label>
-<button type="submit" class="button">Verfügbarkeitsalarm testen</button><output aria-live="polite"></output>
+<button type="submit" class="button">{liveWishes ? 'Benachrichtigung anfordern' : 'Verfügbarkeitsalarm testen'}</button><output aria-live="polite"></output>
 </form>
 <details data-test-inbox hidden><summary>Simuliertes Testpostfach</summary><button type="button">Testpostfach aktualisieren</button><div role="status"></div></details>
 <p><a data-back-apartments href={`${base}/apartments/`}>Zurück zur Apartments-Übersicht</a></p>

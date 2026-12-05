@@ -6,7 +6,7 @@ const countPages=Astro.site?.origin===publicOrigin && import.meta.env.PUBLIC_SIT
 import Metadata from '../components/PageMetadata.astro';
 const { title = 'Haus Aquamarin · Deine Auszeit in Büsum', description } = Astro.props;
 const { bookingEnabled = false, searchEndpoint = '' } = Astro.props;
-const connectSources = [searchEndpoint && new URL(searchEndpoint).origin,countPages && "'self'"].filter(Boolean).join(" ") || "'none'";
+const connectSources = [searchEndpoint && new URL(searchEndpoint).origin,(countPages || (Astro.site?.origin===publicOrigin && import.meta.env.PUBLIC_TRAVEL_WISHES==='enabled')) && "'self'"].filter(Boolean).join(" ") || "'none'";
 const frameSources = bookingEnabled ? "'self' https://booking.smoobu.com" : "'self'";
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---

@@ -11,3 +11,10 @@ CREATE TABLE IF NOT EXISTS aq_wish_test_mail (
  kind text NOT NULL, message jsonb NOT NULL, expires_at timestamptz NOT NULL,
  UNIQUE(wish_id,kind)
 );
+CREATE TABLE IF NOT EXISTS aq_wish_delivery (
+ wish_id uuid NOT NULL REFERENCES aq_wishes(id) ON DELETE CASCADE,
+ kind text NOT NULL CHECK(kind IN ('confirm','available')), message jsonb NOT NULL,
+ last_checked timestamptz,
+ state text NOT NULL DEFAULT 'ready' CHECK(state IN ('ready','sending','uncertain')),
+ PRIMARY KEY(wish_id,kind)
+);

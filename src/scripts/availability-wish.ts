@@ -1,14 +1,15 @@
-// The mailbox belongs to the protected simulation session. No external delivery.
+import {publicOrigin} from '../data/site.mjs';
 export function setupWish(simulation:boolean){
  const form=document.querySelector<HTMLFormElement>('[data-wish]');
- if(!form || !simulation)return ()=>{};
+ const live=!simulation && form?.hasAttribute('data-live-wishes') && location.origin===publicOrigin;
+ if(!form || (!simulation && !live))return ()=>{};
  const mailbox=document.querySelector<HTMLDetailsElement>('[data-test-inbox]')!;
- mailbox.hidden=false;
+ mailbox.hidden=!simulation;
  const list=mailbox.querySelector('div')!;
  const notice=form.querySelector('output')!;
  let journey:Record<string,unknown>|null=null;
  async function call(path:string,data:unknown){
-  const res=await fetch('/pilot/direct/wishes/'+path,{method:'POST',credentials:'same-origin',cache:'no-store',
+  const res=await fetch((live?'/reisewunsch/':'/pilot/direct/wishes/')+path,{method:'POST',credentials:live?'omit':'same-origin',referrerPolicy:'origin',cache:'no-store',
    headers:{'Content-Type':'application/json','X-Aquamarin-Request':'booking'},body:JSON.stringify(data)});
   if(!res.ok)throw Error('wish_request');
   return res.json();
@@ -39,8 +40,8 @@ export function setupWish(simulation:boolean){
   e.preventDefault();if(!journey)return;
   const data=new FormData(form);
   try{await call('request',{apartment:'saphir',journey,email:data.get('email'),consent:data.has('consent')});
-   notice.textContent='Bitte öffne das Testpostfach, um deinen Reisewunsch zu bestätigen.';form.reset();await messages();}
-  catch{notice.textContent='Der Reisewunsch konnte nicht erfasst werden. Bitte prüfe die Testadresse und den Zeitraum.';}
+   notice.textContent=live?'Bitte prüfe dein E-Mail-Postfach.':'Bitte öffne das Testpostfach, um deinen Reisewunsch zu bestätigen.';form.reset();if(simulation)await messages();}
+  catch{notice.textContent='Der Reisewunsch konnte nicht erfasst werden. Bitte prüfe die E-Mail-Adresse und den Zeitraum.';}
  };
  return (next:Record<string,unknown>|null)=>{journey=next;form.hidden=!next;form.reset();notice.textContent='';};
 }
