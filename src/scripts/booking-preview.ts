@@ -18,6 +18,11 @@ function partyLabel(p:Counts) {
 }
 
 export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=>boolean, retry:()=>void) {
+  for(const link of document.querySelectorAll<HTMLAnchorElement>('a[href]')){
+    if(link.origin!==location.origin || !/\/(agb|datenschutz|impressum)\/?$/.test(link.pathname))continue;
+    link.target='_blank';link.relList.add('noopener');
+    link.setAttribute('aria-description','Öffnet in einem neuen Tab');
+  }
   const form = root.querySelector('form')!;
   const get = <T extends HTMLElement = HTMLElement>(selector:string) => form.querySelector<T>(selector)!;
   const list = get('[data-list]');
@@ -290,7 +295,7 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
     const lines=[['Unterkunftspreis',euro(quote.baseCents)]];
     if(quote.shortStayCents) lines.push(['Kurzreisezuschlag',euro(quote.shortStayCents)]);
     for (const item of extraLines(extras)) lines.push([item.quantity+' × '+item.label,euro(item.cents)]);
-    lines.push(['Kurabgabe',taxCents==null?'noch offen':euro(taxCents)]);
+    if(taxCents!==0)lines.push(['Kurabgabe',taxCents==null?'noch offen':euro(taxCents)]);
     get('[data-lines]').replaceChildren(...lines.map(([label,amount])=>{
       const row=document.createElement('div'), term=document.createElement('dt'), value=document.createElement('dd');
       term.textContent=label;value.textContent=amount;row.append(term,value);return row;

@@ -1,3 +1,4 @@
+import {bookingLineLabel} from '../lib/booking-line-label.mjs';
 import {termsVersion} from '../data/legal-version.mjs';
 import {euro} from '../data/booking-policy.mjs';
 import {extraLines} from '../data/extras.mjs';
@@ -61,7 +62,7 @@ export function directCheckout(root:HTMLElement){
  form.querySelector('a[href$="/datenschutz/"]')?.setAttribute('href','/pilot/direct/datenschutz');
  const demo=form.querySelector<HTMLElement>('[data-code-demo]')!;
  const input=document.createElement('input'),codeLabel=document.createElement('label');
- input.maxLength=80;input.autocomplete='off';codeLabel.append(root.hasAttribute('data-real-offers')?'Smoobu-Aktionscode (optional)':'Aktionscode (optional, Simulation: TEST-10)',input);
+ input.maxLength=80;input.autocomplete='off';codeLabel.append(root.hasAttribute('data-real-offers')?'Aktionscode (optional)':'Aktionscode (optional, Simulation: TEST-10)',input);
  const codeStatus=document.createElement('p');
  codeStatus.id='direct-code-status';codeStatus.setAttribute('role','status');
  input.setAttribute('aria-describedby',codeStatus.id);
@@ -87,8 +88,8 @@ export function directCheckout(root:HTMLElement){
  }
  let pending=JSON.parse(sessionStorage.getItem(storage)||'null');
  function controls(){button.disabled=busy||!!pending||!quote||!accept.checked;label.hidden=!quote||!!pending;retry.hidden=busy||!!pending||!payload||!!quote;}
- function amountRows(rows:{label:string;cents:number}[]){
-  return rows.map(row=>{const dt=document.createElement('dt'),dd=document.createElement('dd'),group=document.createElement('div');dt.textContent=row.label;dd.textContent=euro(row.cents);group.append(dt,dd);return group;});
+ function amountRows(rows:{key?:string;quantity?:number;label:string;cents:number}[]){
+  return rows.filter(row=>row.cents!==0 || row.key==='total').map(row=>{const dt=document.createElement('dt'),dd=document.createElement('dd'),group=document.createElement('div');if(row.key==='total')group.className='offer-total';dt.textContent=bookingLineLabel(row);dd.textContent=euro(row.cents);group.append(dt,dd);return group;});
  }
  function sync(){
   if(!payload||!estimate||pending)return;
@@ -117,7 +118,7 @@ export function directCheckout(root:HTMLElement){
  }
  function estimateLines(){
   return [
-   {key:'accommodation',label:'Übernachtungspreis',cents:estimate.quote.baseCents},
+   {key:'accommodation',label:'Unterkunftspreis',cents:estimate.quote.baseCents},
    {key:'shortStay',label:'Kurzreisezuschlag',cents:estimate.quote.shortStayCents},
    ...extraLines(estimate.extras),
    {key:'visitorTax',label:'Kurabgabe',cents:estimate.taxCents}
@@ -145,7 +146,7 @@ export function directCheckout(root:HTMLElement){
     codeStatus.textContent='Ahoi, Sparfuchs! Dein Rabatt von '+euro(-coupon.cents)+' wurde verrechnet.';
    }
    message.textContent=(previous!=null&&previous!==next.price.totalCents?'Bisheriger Gesamtpreis '+euro(previous)+'. ':'')+'Aktuelles Serverangebot für Saphir · '+next.selection.arrival.split('-').reverse().join('.')+' bis '+next.selection.departure.split('-').reverse().join('.')+' · '+next.selection.totalPeople+(next.selection.totalPeople===1?' Person.':' Reisende.');
-   sums.replaceChildren(...amountRows([...next.price.lines,{label:'Gesamtpreis',cents:next.price.totalCents},...dates(next.price.payments)]));sync();
+   sums.replaceChildren(...amountRows([...next.price.lines,{key:'total',label:'Gesamtpreis',cents:next.price.totalCents},...dates(next.price.payments)]));sync();
   }catch(e){
    if(run!==generation)return;
    const reason=(e as Error).message;

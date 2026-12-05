@@ -6,12 +6,13 @@ interface Props {
 }
 const {kind,fullUrl}=Astro.props;
 const title=kind==='terms'?'Klar Schiff vor der Buchung!':'Deine Daten bleiben auf Kurs.';
+const description=kind==='terms'?'Kurzfassung der Buchungs- und Stornierungsbedingungen.':'Kurzfassung der Datenschutzhinweise.';
 const id='booking-summary-'+kind;
 ---
 <div data-legal-summary>
-  <button type="button" data-open={id} aria-haspopup="dialog" aria-controls={id}>{title}</button>
+  <button type="button" data-open={id} aria-haspopup="dialog" aria-controls={id}><strong>{title}</strong><span>{description}</span></button>
   <dialog id={id} aria-labelledby={id+'-title'}>
-    <h2 id={id+'-title'}>{title}</h2><p>{kind==='terms'?'Wenig Seemannsgarn, dafür alles Wichtige auf einen Blick.':'Deine Urlaubspläne gehen nicht jeden etwas an.'}</p>
+    <h2 id={id+'-title'}>{title}</h2><strong>{description}</strong><p>{kind==='terms'?'Wenig Seemannsgarn, dafür alles Wichtige auf einen Blick.':'Deine Urlaubspläne gehen nicht jeden etwas an.'}</p>
     {kind==='terms' ? <ul>
       <li>50,00 € Anzahlung innerhalb von sieben Tagen nach Bestätigung. Restzahlung spätestens 30 Tage vor Anreise. Liegt dieser Termin früher, wird dann der gesamte Betrag fällig.</li>
       <li>Bei Buchung bis zu 30 Tage vor Anreise ist der Gesamtbetrag sofort fällig.</li>
@@ -19,12 +20,13 @@ const id='booking-summary-'+kind;
       <li>Für einen vereinbarten Reisezeitraum besteht kein gesetzliches Widerrufsrecht.</li>
       <li>Anreise in der Regel ab 15 Uhr, Abreise bis 10 Uhr, sofern nichts anderes vereinbart ist.</li>
     </ul> : <p>Wir verwenden Reise- und Kontaktangaben für Angebot und Buchung. Die digitale Zusendung der Gästekarte ist freiwillig. In der Formularsimulation verwende bitte ausschließlich erfundene Daten.</p>}
-    <a href={fullUrl}>{kind==='terms'?'Vollständige Buchungsbedingungen':'Vollständige Datenschutzerklärung'}</a>
+    <a href={fullUrl} target="_blank" rel="noopener">{kind==='terms'?'Vollständige Buchungsbedingungen':'Vollständige Datenschutzerklärung'} (neuer Tab)</a>
     <button type="button" class="dialog-close-legal dialog-close" autofocus>Schließen</button>
   </dialog>
 </div>
 
 <style>
+[data-open]{display:grid;gap:.25rem;text-align:left;background:white;color:var(--navy);border:1px solid var(--green);border-radius:.7rem;padding:.75rem 1rem;margin-block:.5rem;cursor:pointer}[data-open] span{font-size:.9rem}
 dialog{max-width:min(36rem,92vw);max-height:80vh;border:0;border-radius:1rem;padding:1.5rem;color:#1e375a}
 dialog::backdrop{background:#1e375ab3}dialog .dialog-close-legal{position:static;width:auto;height:auto;display:block;margin-top:1rem}
 </style>

@@ -99,7 +99,7 @@ export function protectedRoutes(service,config){
    if(path===base+'start')return send(200,await startPage(),'text/html; charset=utf-8');
    const ref=/^\/pilot\/direct\/confirmed\/B-([1-9]\d{0,17})(\.pdf|-druck\.pdf)?$/.exec(path);
    if(ref){
-    const row=(await store.db.query("SELECT b.booking_no,b.guest->>'firstName' AS first_name,b.guest->>'lastName' AS last_name,q.document AS quote FROM aq_bookings b JOIN aq_quotes q ON q.id=b.quote_id WHERE b.booking_no=$1 AND b.state='confirmed' AND q.owner_hash=$2",[ref[1],key])).rows[0];
+    const row=(await store.db.query("SELECT b.booking_no,b.guest->>'firstName' AS first_name,b.guest->>'lastName' AS last_name,b.guest->>'payment' AS payment,q.document AS quote FROM aq_bookings b JOIN aq_quotes q ON q.id=b.quote_id WHERE b.booking_no=$1 AND b.state='confirmed' AND q.owner_hash=$2",[ref[1],key])).rows[0];
     requireThat(row,'booking_not_found',404);
     if(ref[2])return send(200,await confirmationPdf(row,ref[2]==='-druck.pdf'),'application/pdf',{'Content-Disposition':'attachment; filename="Buchungsbestaetigung-B-'+row.booking_no+ref[2]+'"'});
     return send(200,await confirmationHtml(row),'text/html; charset=utf-8');

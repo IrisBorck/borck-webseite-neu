@@ -3,7 +3,7 @@
 export const taxSource = 'https://www.buesum.de/urlaub-planen/buesumer-gaestekarte';
 export const taxStatute = 'https://www.buesum.de/fileadmin/Mediendatenbank/PDF/Dokumente/251114-Kurabgabesatzung-2026-webKA01.pdf';
 export const taxNotice = 'Die Angaben zur Kurabgabe entsprechen der aktuell gültigen Kurabgabesatzung der Gemeinde Büsum. Maßgeblich sind die zum Zeitpunkt des Aufenthalts geltenden Tarife und Bestimmungen.';
-export const separateTax = 'Die Kurabgabe wird separat abgerechnet und ist nicht im Übernachtungspreis enthalten.';
+export const separateTax = 'Die Kurabgabe wird separat abgerechnet und ist nicht im Unterkunftspreis enthalten.';
 export const unknownTariff = 'Für diesen Reisezeitraum sind die aktuellen Kurabgaben noch nicht vollständig hinterlegt. Bitte beachte die jeweils gültigen Angaben der Gemeinde Büsum.';
 export const taxRules = {
   adultAge: 16,

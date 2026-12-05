@@ -42,7 +42,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/,'');
       <div class="choices">{[['transfer','bank','Überweisung'],['card','card','Kreditkarte']].map(([value,icon,label])=><div class="choice"><label><input type="radio" name="payment" required {value}/><Icon name={icon}/><strong>{label}</strong></label></div>)}</div>
       <div data-plan aria-live="polite"></div>
     </fieldset>
-    <section class="finish"><h3>Abschluss der Formularvorschau</h3><p><a href={base+"/agb/"}>Buchungs- und Stornierungsbedingungen</a> · <a href={base+'/datenschutz/'}>Datenschutz</a></p>
+    <section class="finish"><h3>Abschluss der Formularvorschau</h3><p><a target="_blank" rel="noopener" href={base+"/agb/"}>Buchungs- und Stornierungsbedingungen</a> · <a target="_blank" rel="noopener" href={base+'/datenschutz/'}>Datenschutz</a> (jeweils in einem neuen Tab)</p>
       <BookingLegalSummary kind="terms" fullUrl={base+"/agb/"} /><BookingLegalSummary kind="privacy" fullUrl={base+"/datenschutz/"} />
       <p class="total" data-total></p><button class="button" type="submit"><Icon name="lock"/> Buchung simulieren</button>
       <p class="trust">Sicher buchen · Direkt bei deiner Gastgeberin</p><p>Beim späteren verbindlichen Abschluss lautet der Button „Zahlungspflichtig buchen“.</p>
@@ -76,7 +76,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/,'');
 [data-booking-preview] .finish button{width:100%;min-height:3rem}
 [data-booking-preview] .trust{text-align:center}
 [data-booking-preview] [data-total],[data-booking-preview] dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;flex-wrap:wrap}
-[data-booking-preview] [data-total]{font-weight:800;margin-block:1rem}
+[data-booking-preview] [data-total]{font-weight:800;margin-block:1rem;justify-content:flex-end;text-align:right;font-size:1.2rem}
 [data-booking-preview] dl>div{border-bottom:1px solid var(--line);padding:.45rem 0}
 [data-booking-preview] dd{margin-inline-start:auto;text-align:right}
 [data-booking-preview] .traveller,[data-booking-preview] .choice{background:white;border:1px solid #637790;border-radius:12px;padding:.35rem .8rem;margin:.5rem 0}
@@ -98,4 +98,5 @@ const base = import.meta.env.BASE_URL.replace(/\/$/,'');
 </style>
 <style is:global>
 #preview-title{scroll-margin-block-start:1rem}
+[data-booking-preview] .offer-total{font-weight:800;border-top:1px solid var(--line);font-size:1.15rem}[data-booking-preview] dl dd{margin-left:auto;text-align:right}
 </style>

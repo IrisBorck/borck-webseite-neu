@@ -91,6 +91,7 @@ function renderPrice(failure?:string) {
   breakdown.hidden = !quote; empty.hidden = Boolean(quote);
   flow.hidden = !quote && !correcting;
   flow.toggleAttribute('data-repricing',!quote && correcting);
+  action.hidden=false;
   if (!quote) { updatePreview(null, travel, failure); if(providerBooking)providerBooking.open=false; return; }
   const write = (selector:string,value:string) => { breakdown.querySelector<HTMLElement>(selector)!.textContent=value; };
   const validTax = compatibleTax(tax,travel) && tax.adults16===travel?.adults16 && tax.children15===travel?.children15;
@@ -102,8 +103,12 @@ function renderPrice(failure?:string) {
   write('[data-sum-label]',validTax?'Voraussichtliche Aufenthaltsgesamtkosten':'Zwischensumme ohne Kurabgabe');
   const total = euro(quote.totalCents+extrasCents(extras)+(validTax?tax.cents:0));
   preview.hidden = !validTax || !requestedForm;
+  action.hidden=simulation && !preview.hidden;
+  for(const [selector,hide] of [['[data-short-price]',!quote.shortStayCents],['[data-extras-price]',!extrasCents(extras)],['[data-tax-price]',validTax && tax.cents===0]] as const){
+    breakdown.querySelector(selector)!.parentElement!.hidden=Boolean(hide);
+  }
   const link=document.querySelector<HTMLElement>('[data-preview-link]') || directLink;
-  if(link)link.hidden=!validTax;
+  if(link)link.hidden=!validTax || (simulation && !preview.hidden);
   write('[data-price-sum]',total);
   price.textContent = total;
   status.textContent = stayPriceLabel(false,validTax?tax.cents:null,extrasCents(extras));

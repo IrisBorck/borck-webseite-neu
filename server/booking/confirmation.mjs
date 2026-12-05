@@ -1,10 +1,11 @@
+import {bookingLineLabel} from '../../src/lib/booking-line-label.mjs';
 import fontkit from '@pdf-lib/fontkit';
 import {house} from '../../src/data/house.mjs';
 import {readFile} from 'node:fs/promises';
 import {PDFDocument,StandardFonts,rgb} from 'pdf-lib';
 import photos from '../../src/data/saphir-images.json' with {type:'json'};
 import {previewOrigin,previewBase} from '../../src/data/site.mjs';
-import {euro} from '../../src/data/booking-policy.mjs';
+import {apartmentBooking,euro} from '../../src/data/booking-policy.mjs';
 
 const photo=photos.find(image=>image.file.includes('Saphir'));
 const photoPath=previewBase+'/images/saphir/'+encodeURIComponent(photo.file);
@@ -20,11 +21,12 @@ function summary(b){
  const {price,selection:s}=b.quote;
  const nights=(Date.parse(s.departure)-Date.parse(s.arrival))/86400000;
  return [
-  ['Buchungsnummer','B-'+b.booking_no],['Apartment','Saphir'],['Gast',[b.first_name,b.last_name].filter(Boolean).join(' ')],
+  ['Buchungsnummer','B-'+b.booking_no],['Apartment',apartmentBooking[s.apartment].name],['Urlaubsanschrift',house.name+' · '+house.addressLine],['Lage',apartmentBooking[s.apartment].floor],['Gast',[b.first_name,b.last_name].filter(Boolean).join(' ')],
   ['Anreise',day(s.arrival)+' · ab 15 Uhr'],['Abreise',day(s.departure)+' · bis 10 Uhr'],
   ['Übernachtungen',String(nights)],['Reisegruppe',[s.adults16+' '+(s.adults16===1?'Erwachsener':'Erwachsene'),s.children3to15 && s.children3to15+' '+(s.children3to15===1?'Kind':'Kinder'),s.infants2 && s.infants2+' '+(s.infants2===1?'Kleinkind':'Kleinkinder')].filter(Boolean).join(' · ')],
-  ...price.lines.filter(l=>l.cents!==0).map(l=>[(l.quantity>1?l.quantity+' × ':'')+l.label,euro(l.cents)]),
+  ...price.lines.filter(l=>l.cents!==0).map(l=>[bookingLineLabel(l),euro(l.cents)]),
   ['Gesamtpreis',euro(price.totalCents)],
+  ['Zahlungsart',b.payment==='transfer'?'Überweisung':'Nicht hinterlegt'],
   ...price.payments.map(p=>[({full:'Gesamtzahlung',deposit:'Anzahlung',balance:'Restzahlung'})[p.kind]+' bis '+day(p.due),euro(p.cents)])
  ];
 }
@@ -42,8 +44,11 @@ async function page(title,body){
 export function startPage(){
  return page('Haus Aquamarin','<h1>Haus Aquamarin</h1><p>Geschützte Testumgebung · Buchungen werden simuliert.</p><a class="button" href="/pilot/direct/?neu=1">Apartment Saphir ansehen und buchen</a>');
 }
+const icon=path=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="'+path+'"/></svg>';
+const downloadIcon=icon('M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5');
+const printerIcon=icon('M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7z');
 export function confirmationHtml(b){
- return page('Buchungsbestätigung','<article><p class="badge">Simulierte Buchung · keine Zahlungsaufforderung</p><h1>'+heading+'</h1><p>'+welcome+'</p><p>'+intro+'</p><img class="photo" src="'+photoPath+'" alt="'+escape(photo.alt)+'"><dl>'+summary(b).map(([label,value])=>'<div'+(label==='Gesamtpreis'?' class="grand-total"':'')+'><dt>'+escape(label)+'</dt><dd>'+escape(value.replace(/ · (ab 15 Uhr|bis 10 Uhr)$/,''))+'</dd></div>').join('')+'</dl><p>Leinen los Richtung Nordsee! Ab 15 Uhr ist deine Kajüte bezugsfertig.</p><p>Zeit zum Ankerlichten. Bis 10 Uhr heißt es leider wieder Leinen los.</p><p>'+goodbye+'<br>Iris</p><address>'+provider+'<br>'+contact+'</address><footer><a class="button" href="B-'+b.booking_no+'.pdf">Buchungsbestätigung als PDF herunterladen</a><a class="button" href="B-'+b.booking_no+'-druck.pdf">Druckfreundliche PDF-Version</a><a class="button" href="/pilot/direct/start">Zurück zur Startseite</a></footer></article>');
+ return page('Buchungsbestätigung','<article><p class="badge">Simulierte Buchung · keine Zahlungsaufforderung</p><h1>'+heading+'</h1><p>'+welcome+'</p><p>'+intro+'</p><img class="photo" src="'+photoPath+'" alt="'+escape(photo.alt)+'"><dl>'+summary(b).map(([label,value])=>'<div'+(label==='Gesamtpreis'?' class="grand-total"':'')+'><dt>'+escape(label)+'</dt><dd>'+escape(value.replace(/ · (ab 15 Uhr|bis 10 Uhr)$/,''))+'</dd></div>').join('')+'</dl><p>Leinen los Richtung Nordsee! Ab 15 Uhr ist deine Kajüte bezugsfertig.</p><p>Zeit zum Ankerlichten. Bis 10 Uhr heißt es leider wieder Leinen los.</p><p>'+goodbye+'<br>Iris</p><address>Geschäftliche Kontaktanschrift<br>'+provider+'<br>'+contact+'</address><section class="documents"><h2>Deine Buchungsbestätigung</h2><p>Hier kannst du deine Buchungsunterlagen herunterladen und für deine Nordsee-Auszeit aufbewahren.</p><div><a class="button" href="B-'+b.booking_no+'.pdf">'+downloadIcon+'Buchungsbestätigung als PDF herunterladen</a><small>Farbige Originalversion</small></div><div><a class="button secondary" href="B-'+b.booking_no+'-druck.pdf">'+printerIcon+'Druckfreundliche PDF-Version</a><small>Für deine Unterlagen – tintensparend gestaltet</small></div><a href="/pilot/direct/start">Zurück zur Startseite</a></section></article>');
 }
 export async function confirmationPdf(b,print=false){
  const pdf=await PDFDocument.create();
@@ -53,35 +58,72 @@ export async function confirmationPdf(b,print=false){
  const font=await pdf.embedFont(StandardFonts.Helvetica);
  const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
  const navy=rgb(.118,.216,.353);
- const sheet=pdf.addPage([595,842]);
- if(!print)sheet.drawRectangle({x:0,y:762,width:595,height:80,color:navy});
- sheet.drawText('Haus Aquamarin  |  Buchungsbestätigung',{x:40,y:796,font:bold,size:21,color:print?navy:rgb(1,1,1)});
- sheet.drawText('Simulation · keine Rechnung oder Zahlungsaufforderung',{x:40,y:774,font,size:11,color:print?navy:rgb(.8,.95,.94)});
+ const logo=await pdf.embedPng(await readFile(new URL('../../dist/images/logo.png',import.meta.url)));
  const image=await pdf.embedJpg(await readFile(new URL('../../dist/images/saphir/'+photo.file,import.meta.url)));
- const size=image.scaleToFit(print?110:180,print?75:110);
- sheet.drawImage(image,{x:375,y:640,...size});
- sheet.drawText('Apartment Saphir',{x:40,y:705,font:bold,size:19,color:navy});
- sheet.drawText(welcome,{x:40,y:680,font,size:12,color:navy});
- let y=610;
- for(const [label,value] of summary(b)){
-  const face=label==='Gast'?nameFont:label==='Gesamtpreis'?bold:font;
-  const point=label==='Gesamtpreis'?15:11;
-  sheet.drawText(label,{x:40,y,font:label==='Gesamtpreis'?bold:font,size:point,color:navy});
-  const amount=String(value).replace(/[\u202f\u00a0]/g,' ');
-  let line='';
-  for(const char of amount){
-   if(line && face.widthOfTextAtSize(line+char,point)>340){
-    sheet.drawText(line,{x:554-face.widthOfTextAtSize(line,point),y,font:face,size:point,color:navy});
-    y-=16;line='';
-   }
-   line+=char;
-  }
-  sheet.drawText(line,{x:554-face.widthOfTextAtSize(line,point),y,font:face,size:point,color:navy});
-  if(print)sheet.drawLine({start:{x:40,y:y-5},end:{x:554,y:y-5},thickness:.4,color:rgb(.8,.84,.86)});
-  y-=23;
+ let sheet,y;
+ function newPage(){
+  sheet=pdf.addPage([595,842]);
+  if(!print)sheet.drawRectangle({x:0,y:774,width:595,height:68,color:navy});
+  sheet.drawImage(logo,{x:40,y:784,...logo.scaleToFit(48,48)});
+  const ink=print?navy:rgb(1,1,1);
+  sheet.drawText('Haus Aquamarin · Buchungsbestätigung',{x:102,y:809,font:bold,size:19,color:ink});
+  sheet.drawText('Simulation · keine Rechnung oder Zahlungsaufforderung',{x:102,y:789,font,size:11,color:ink});
+  y=752;
  }
- sheet.drawText(goodbye+'  Iris',{x:40,y:y-18,font:bold,size:12,color:navy});
- sheet.drawText(provider,{x:40,y:48,font,size:10,color:navy});
- sheet.drawText(contact,{x:40,y:32,font,size:10,color:navy});
+ function room(height){if(y-height<68)newPage();}
+ // Measure each line using the actual embedded face, including long guest names.
+ function wrap(text,face,size,width){
+  const lines=[];let line='';
+  for(const word of String(text).replace(/[\u202f\u00a0]/g,' ').split(/\s+/)){
+   const combined=line?line+' '+word:word;
+   if(face.widthOfTextAtSize(combined,size)<=width){line=combined;continue;}
+   if(line)lines.push(line);
+   line='';
+   for(const char of word){
+    if(line && face.widthOfTextAtSize(line+char,size)>width){lines.push(line);line='';}
+    line+=char;
+   }
+  }
+  if(line)lines.push(line);
+  return lines;
+ }
+ function paragraph(text,face=font,size=11){
+  for(const line of wrap(text,face,size,515)){
+   room(15);sheet.drawText(line,{x:40,y,font:face,size,color:navy});y-=15;
+  }
+ }
+ function section(title){room(54);y-=6;paragraph(title,bold,13);}
+ newPage();
+ const size=image.scaleToFit(print?92:145,print?62:86);
+ sheet.drawImage(image,{x:555-size.width,y:y+12-size.height,...size});
+ paragraph(heading,bold,16);paragraph(welcome);
+ y-=print?34:52;
+ for(const [label,value] of summary(b)){
+  if(label==='Zahlungsart'){
+   section('Deine Zahlung');
+   paragraph('Damit wir alles in trockene Tücher bringen, findest du hier deine vereinbarten Zahlungsinformationen.');
+  }
+  const total=label==='Gesamtpreis',point=total?15:11,face=label==='Gast'?nameFont:total?bold:font;
+  const left=wrap(label,total?bold:font,point,227),right=wrap(value,face,point,275);
+  const height=Math.max(left.length,right.length)*15+(total?6:1);
+  room(height+4);
+  if(total)y-=4;
+  left.forEach((line,i)=>sheet.drawText(line,{x:40,y:y-15*i,font:total?bold:font,size:point,color:navy}));
+  right.forEach((line,i)=>sheet.drawText(line,{x:555-face.widthOfTextAtSize(line,point),y:y-15*i,font:face,size:point,color:navy}));
+  y-=height;
+  if(print)sheet.drawLine({start:{x:40,y:y+9},end:{x:555,y:y+9},thickness:.35,color:rgb(.83,.86,.88)});
+ }
+ section('Falls sich deine Reisepläne ändern');
+ paragraph('Bis einschließlich 30 Tage vor Anreise kannst du kostenfrei stornieren. Danach gelten grundsätzlich 90 % Stornierungskosten gemäß den vereinbarten Buchungsbedingungen.');
+ paragraph('Bitte informiere mich schriftlich, falls du deine Reise nicht antreten kannst.');
+ section('Gut zu wissen');
+ paragraph('Dein Apartment ist am Anreisetag ab 15 Uhr bezugsfertig und steht dir am Abreisetag bis 10 Uhr zur Verfügung.');
+ paragraph('Alle wichtigen Informationen zur Anreise, zum Parkplatz und zur Schlüsselübergabe erhältst du rechtzeitig vor deinem Aufenthalt.');
+ room(71);y-=6;paragraph(intro);paragraph(goodbye,bold);paragraph('Iris');
+ for(const [i,page] of pdf.getPages().entries()){
+  page.drawText('Geschäftliche Kontaktanschrift: '+provider,{x:40,y:42,font,size:10,color:navy});
+  page.drawText(contact,{x:40,y:27,font,size:10,color:navy});
+  page.drawText(String(i+1)+' / '+pdf.getPageCount(),{x:520,y:27,font,size:10,color:navy});
+ }
  return Buffer.from(await pdf.save());
 }

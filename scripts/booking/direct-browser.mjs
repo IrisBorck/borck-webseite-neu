@@ -32,7 +32,7 @@ try{
   config.origin='https://127.0.0.1:'+proxy.address().port;
   const context=async role=>{
    const user=env['BOOKING_'+role+'_USER'],password=env['BOOKING_'+role+'_PASSWORD'];
-   const c=await browser.newContext({viewport:{width,height:900},httpCredentials:{username:user,password},locale:'de-DE',ignoreHTTPSErrors:true});
+   const c=await browser.newContext({viewport:{width,height:900},hasTouch:width<600,httpCredentials:{username:user,password},locale:'de-DE',ignoreHTTPSErrors:true});
    await c.route(url=>url.origin!==config.origin,route=>route.abort());return c;
   };
   const guest=await context('DIRECT'),admin=await context('ADMIN');
@@ -103,20 +103,9 @@ try{
    await totals('657,80');
    assert.match(await page.locator('[data-tax-price]').innerText(),/44,80/);
    assert.equal(await page.locator('[data-booking-frame],[data-booking-window],a[href*="booking.smoobu.com"],[data-preview-link]').count(),0);
-   await page.locator('[data-book-saphir]').click();
+   assert(await page.locator('[data-book-saphir]').isHidden());
    await page.waitForFunction(()=>document.activeElement?.id==='preview-title');
    await page.waitForFunction(()=>document.querySelector('#preview-title').getBoundingClientRect().top>=document.querySelector('[data-saphir-booking]').getBoundingClientRect().bottom-1);
-   for(const kind of ['terms','privacy']){
-    const trigger=form.locator('[aria-controls="booking-summary-'+kind+'"]');
-    await trigger.focus();await trigger.press('Enter');
-    const dialog=form.locator('dialog[open]');
-    assert.equal(await dialog.count(),1);
-    const response=await guest.request.get(new URL(await dialog.locator('a').getAttribute('href'),config.origin).href);
-    assert.equal(response.status(),200);
-    assert.match(await response.text(),kind==='terms'?/Schlussbestimmungen/:/Widerspruchsrecht/);
-    await page.keyboard.press('Escape');
-    assert(await trigger.evaluate(el=>el===document.activeElement));
-   }
    const session=(await guest.cookies()).find(c=>c.name==='aq_guest');
    assert(session.secure && session.httpOnly && session.sameSite==='Strict');
    const main=form.locator('[data-main-person]');
@@ -137,6 +126,24 @@ try{
    assert.match(await form.locator('[data-outcome]').innerText(),/Fast auf Kurs!.*Gästekarte/);
    await form.locator('[value=digital]').check();
    await form.locator('[value=transfer]').check();
+   assert(await page.locator('[data-book-saphir]').isHidden());
+   const capture=()=>form.evaluate(f=>Array.from(f.elements).filter(e=>e.matches('input,select,textarea')).map(e=>[e.value,e.checked]));
+   const beforeLegal=await capture();
+   for(const kind of ['terms','privacy']){
+    const trigger=form.locator('[aria-controls="booking-summary-'+kind+'"]');
+    if(width===1440)await trigger.click();else if(width===390)await trigger.tap();else await trigger.press('Enter');
+    const dialog=form.locator('dialog[open]');
+    const popup=page.waitForEvent('popup');
+    await dialog.locator('a').click();
+    const legal=await popup;await legal.waitForLoadState();
+    assert.match(await legal.locator('main').innerText(),kind==='terms'?/Schlussbestimmungen/:/Widerspruchsrecht/);
+    await legal.close();
+    if(kind==='terms')await page.keyboard.press('Escape');else await dialog.getByRole('button',{name:'Schließen'}).click();
+    assert(await trigger.evaluate(e=>e===document.activeElement));
+    assert(await form.isVisible());assert.deepEqual(await capture(),beforeLegal);
+    for(const key of ['linen','towels'])assert.equal(await page.locator('[data-extra='+key+']').inputValue(),'3');
+    assert(await page.locator('[data-short-price]').isHidden());
+   }
    const code=form.getByLabel(/Aktionscode \(optional/);
    if(width===390){
     rejectQuoteOrigin=true;

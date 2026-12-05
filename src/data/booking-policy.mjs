@@ -11,7 +11,7 @@ export const bookingPolicy = {
 };
 export const apartmentBooking = {
   saphir: {
-    name: 'Saphir',
+    name: 'Saphir', floor: 'Erdgeschoss',
     apartmentId: String(saphir.providerId),
     // Exakte iframe-Adresse aus dem bestehenden Smoobu-Embed der Produktivseite.
     url: `https://booking.smoobu.com/9A40536?apartmentId=${saphir.providerId}`,
