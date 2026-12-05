@@ -152,3 +152,22 @@ el('wish-overview').ontoggle=()=>guard(async()=>{
  }
  if(!rows.length)list.textContent='Keine aktuellen Reisewünsche.';
 });
+
+async function showStatistics(period){
+ const data=await api('statistics',period);
+ const form=el('stats-period');form.elements.from.value=data.from;form.elements.until.value=data.until;
+ const target=el('stats-result');
+ const titles={page:'Seitenaufrufe',availability:'Preis- und Verfügbarkeitsabfragen',occupied:'Anfragen für belegte Zeiträume',form:'Geöffnete Buchungsformulare'};
+ target.replaceChildren(p(day(data.from)+' – '+day(data.until)));
+ for(const [event,label] of Object.entries(titles)){
+  const rows=data.totals.filter(row=>row.event===event);
+  const section=document.createElement('details'),heading=document.createElement('summary');
+  heading.textContent=label+' · '+rows.reduce((total,row)=>total+Number(row.hits),0);
+  section.append(heading);
+  for(const row of rows)section.append(p([row.page,row.source,row.stay_month&&row.stay_month.split('-').reverse().join('.')].filter(Boolean).join(' · ')+' · '+row.hits));
+  target.append(section);
+ }
+ target.append(p('Bestätigte Direktbuchungen: '+data.bookings.count+' · Buchungswert: '+money(Number(data.bookings.cents))));
+}
+el('statistics').ontoggle=()=>{if(el('statistics').open)guard(()=>showStatistics({}));};
+el('stats-period').onsubmit=e=>{e.preventDefault();guard(()=>showStatistics(Object.fromEntries(new FormData(e.target))));};

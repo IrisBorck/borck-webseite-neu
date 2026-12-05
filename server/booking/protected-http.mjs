@@ -1,3 +1,4 @@
+import {statistics} from '../statistics/service.mjs';
 import {wishes} from '../wishes/service.mjs';
 import {confirmationHtml,confirmationPdf,startPage} from './confirmation.mjs';
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
@@ -20,6 +21,7 @@ function legalLinks(html){
 
 export function protectedRoutes(service,config){
  const env=service.env||{},admins=new Map();
+ const stats=service.store && service.provider.mode==='simulation' ? statistics(service.store.db,'test',service.clock):null;
  const alerts=service.store && service.provider.mode==='simulation' ? wishes({
   store:service.store,clock:service.clock,lookup:(id,journey)=>{
    requireThat(id==='saphir','invalid_apartment');
@@ -59,6 +61,7 @@ export function protectedRoutes(service,config){
     const css=path.endsWith('.css');return send(200,await readFile(new URL(css?'ui/style.css':'ui/manage.js',import.meta.url)),css?'text/css':'text/javascript');
    }
    const action=path.slice(base.length),data=await readBody();
+   if(action==='statistics' && stats)return send(200,await stats.report(data));
    if(action==='wishes' && alerts)return send(200,await alerts.overview());
    const result=await manage(store,action,data);
    if(action==='detail')result.allowTestXml=service.provider.mode==='simulation';
@@ -82,10 +85,12 @@ export function protectedRoutes(service,config){
     .replace(/connect-src [^;"]+/,"connect-src 'self'");
    requireThat(html.includes('data-direct-link') && !html.includes('data-booking-frame') && !html.includes('data-booking-window'),'simulation_build_required',503);
    const policy="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'";
+   await stats?.page('/apartments/saphir/',req.headers.referer,config.origin);
    return send(200,legalLinks(html),'text/html; charset=utf-8',{'Content-Security-Policy':policy,'Referrer-Policy':'same-origin'});
   }
   if(req.method==='GET' && ['agb','datenschutz','impressum'].includes(path.slice(base.length))){
    const html=await readFile(new URL(path.slice(base.length)+'/index.html',staticRoot),'utf8');
+   await stats?.page('/'+path.slice(base.length)+'/',req.headers.referer,config.origin);
    return send(200,legalLinks(html).replaceAll(/href="(\/borck-webseite-neu\/(?!_astro|fonts|images)[^"]*)"/g,'href="https://irisborck.github.io$1"'),'text/html; charset=utf-8');
   }
   requireThat(session,'session_required',403);
@@ -108,9 +113,12 @@ export function protectedRoutes(service,config){
   if(req.method==='GET'&&path===base+'availability'){
    const travel=readTravel(url.searchParams,bookingWindow(service.clock()).today);
    requireThat(travel&&travel.guests<=4,'invalid_party');
-   return send(200,{travel,apartments:[{id:'saphir',...await service.provider.availability(travel)}]});
+   const offer=await service.provider.availability(travel);
+   await stats?.availability('saphir',travel.arrival,offer.status);
+   return send(200,{travel,apartments:[{id:'saphir',...offer}]});
   }
   const data=await readBody();
+  if(path===base+'form-open' && stats){await stats.form('saphir');return send(200,{ok:true});}
   if(path.startsWith(base+'wishes/') && alerts){
    const action=path.slice((base+'wishes/').length);
    if(action==='inbox')return send(200,await alerts.inbox(key));

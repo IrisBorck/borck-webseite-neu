@@ -8,6 +8,16 @@ if(!env.SMOOBU_API_KEY || !env.SMOOBU_API_SECRET || !/^[1-9]\d*$/.test(env.SMOOB
 const port=Number(env.PORT||8787);
 if(!Number.isInteger(port)||port<1||port>65535) throw Error('Invalid PORT');
 // Default: local reverse proxy with HTTPS. HOST=0.0.0.0 only in a managed container.
-const server=createAvailabilityServer(env);
+let metrics=null;
+if(env.STATISTICS_DATABASE_URL){
+ const {default:pg}=await import('pg');
+ const {statistics}=await import('./statistics/service.mjs');
+ const {collector}=await import('./statistics/collector.mjs');
+ const {publicOrigin}=await import('../src/data/site.mjs');
+ const db=new pg.Pool({connectionString:env.STATISTICS_DATABASE_URL,max:2,connectionTimeoutMillis:1000,statement_timeout:1000});
+ const stats=statistics(db,'production');
+ metrics={stats,origin:publicOrigin,collect:collector(stats,publicOrigin)};
+}
+const server=createAvailabilityServer(env,undefined,metrics);
 server.listen(port,env.HOST||'127.0.0.1',()=>console.log('Read-only availability server started.'));
 for(const signal of ['SIGINT','SIGTERM']) process.on(signal,()=>server.close(()=>process.exit(0)));

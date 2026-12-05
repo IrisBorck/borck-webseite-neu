@@ -62,6 +62,8 @@ Meine Website verzichtet auf eigene Werbe-Cookies und personenbezogene Besucherp
 
 Diese Website verwendet kein Google Analytics und keine externen Dienste zur Analyse des Besucherverhaltens.
 
+In der geschützten Simulation zählen wir Seitenaufrufe, Preisabfragen, Anfragen für belegte Aufenthaltsmonate und geöffnete Buchungsformulare tageweise zusammen. Für Seitenaufrufe wird die Herkunft nur als Gruppe gespeichert, etwa Suchmaschine oder direkt/unbekannt. Bestätigte Testbuchungen werden als Anzahl und Gesamtwert ausgewertet. Die Statistik speichert keine IP-Adressen, vollständigen Referrer, Gäste- oder Buchungskennungen. Sie verwendet keine Tracking-Cookies, kein Fingerprinting und keine Besucherprofile. In der öffentlichen Vorschau ist diese Erfassung ausgeschaltet.
+
 Technisch erforderliche Cookies oder vergleichbare Speichertechniken können eingesetzt werden, um ausdrücklich gewünschte Funktionen bereitzustellen, insbesondere zur sicheren Durchführung des Buchungsvorgangs und zur Verwaltung von Sitzungen.
 
 Die hierfür erforderliche Speicherung oder der Zugriff auf Informationen auf deinem Endgerät erfolgt nach § 25 Abs. 2 Nr. 2 TDDDG. Die damit verbundene Verarbeitung personenbezogener Daten erfolgt je nach Zweck auf Grundlage von Art. 6 Abs. 1 lit. b oder lit. f DSGVO.

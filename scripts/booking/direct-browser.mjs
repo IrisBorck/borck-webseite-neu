@@ -172,6 +172,10 @@ try{
    await page.locator('#saphir-travel-form').waitFor({state:'attached'});await page.waitForFunction(()=>sessionStorage.getItem('aq-direct-pending')===null);
    const screen=await admin.newPage();screen.setDefaultTimeout(9000);
    await screen.goto(config.origin+'/pilot/manage/');
+   await screen.locator('#statistics summary').first().click();
+   await screen.locator('#stats-result').getByText('Geöffnete Buchungsformulare · 1',{exact:true}).waitFor();
+   await screen.locator('#stats-result').getByText(/Bestätigte Direktbuchungen/).waitFor();
+   await screen.locator('#statistics summary').first().click();
    await screen.locator('#tasks button[data-filter="information"]').click();
    assert.equal(await screen.locator('#filters select').inputValue(),'information');
    assert.equal(await screen.locator('#tasks button[data-filter="information"] strong').innerText(),'1');await screen.locator('#results button').first().click();

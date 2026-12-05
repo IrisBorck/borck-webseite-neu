@@ -42,9 +42,9 @@ export function signedHeaders(body,key,secret,method='POST',url=new URL(upstream
   const canonical=[method,url.pathname,url.search.slice(1),timestamp,nonce,digest,key].join('\n');
   return {'Content-Type':'application/json','X-API-Key':key,'X-Timestamp':timestamp,'X-Nonce':nonce,'X-Signature':createHmac('sha256',secret).update(canonical).digest('base64')};
 }
-export async function handleAvailability(request,env,fetchImpl=fetch) {
+export async function handleAvailability(request,env,fetchImpl=fetch,allowed='https://irisborck.github.io') {
   const origin=request.headers.get('Origin');
-  const allowed='https://irisborck.github.io';
+
   const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin','X-Content-Type-Options':'nosniff'};
   if (origin && origin!==allowed) return new Response(null,{status:403,headers});
   if (origin===allowed) headers['Access-Control-Allow-Origin']=allowed;

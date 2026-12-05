@@ -36,8 +36,13 @@ const providerFrame=document.querySelector<HTMLIFrameElement>('[data-booking-fra
 const directLink=document.querySelector<HTMLAnchorElement>('[data-direct-link]');
 let requestedForm=false;
 function openDirectForm(){
+  const wasHidden=preview.hidden;
   requestedForm=true;
   renderPrice();
+  if(simulation && wasHidden && !preview.hidden){
+    void fetch('/pilot/direct/form-open',{method:'POST',credentials:'same-origin',referrerPolicy:'no-referrer',
+      headers:{'Content-Type':'application/json','X-Aquamarin-Request':'booking'},body:'{}'}).catch(()=>{});
+  }
   const target=preview.hidden ? document.querySelector<HTMLElement>('#tax-special')! : preview.querySelector<HTMLElement>('h2')!;
   target.tabIndex=-1;
   target.focus({preventScroll:true});
