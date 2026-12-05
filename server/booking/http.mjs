@@ -12,7 +12,7 @@ export async function createBookingServer({service,config}){
  const routes=protectedRoutes(service,config);
  let assetReads=0;
  let active=0,count=0,start=Date.now(),authFailures=0;
- return createServer({requestTimeout:20000,headersTimeout:10000,maxHeaderSize:8192},async(req,res)=>{
+ const server=createServer({requestTimeout:20000,headersTimeout:10000,maxHeaderSize:8192},async(req,res)=>{
   const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"};
   const send=(status,data,type='application/json; charset=utf-8',extra={})=>{res.writeHead(status,{...headers,'Content-Type':type,...extra});res.end(type.startsWith('application/json')?JSON.stringify(data):data);};
   if(Date.now()-start>60000){start=Date.now();count=0;authFailures=0;}
@@ -56,4 +56,15 @@ export async function createBookingServer({service,config}){
   }catch(e){send(e instanceof BookingError?e.status:503,{error:e instanceof BookingError?e.code:'temporarily_unavailable'});}
   finally{if(staticAsset)assetReads--;else active--;}
  });
+ if(routes.alerts){
+  let running=false;
+  const timer=setInterval(async()=>{
+   if(running)return;
+   running=true;
+   try{await routes.alerts.check();}catch{console.error('Reisewunschprüfung vorübergehend unterbrochen.');}
+   finally{running=false;}
+  },10*60000);
+  timer.unref();server.once('close',()=>clearInterval(timer));
+ }
+ return server;
 }

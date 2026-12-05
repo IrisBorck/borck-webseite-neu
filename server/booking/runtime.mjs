@@ -11,6 +11,7 @@ export async function runtime(env,{migrate=false,readerTransport}={}){
   // Separate local PostgreSQL/WASM database, never pointed at production.
   const {PGlite}=await import('@electric-sql/pglite');if(env.BOOKING_SIMULATION_DIRECTORY&&!env.BOOKING_SIMULATION_DIRECTORY.startsWith('/'))throw Error('Absolute simulation directory required');
   db=new PGlite(env.BOOKING_SIMULATION_DIRECTORY||undefined);await db.exec(await migration());
+  await db.exec(await readFile(new URL('../wishes/schema.sql',import.meta.url),'utf8'));
  }else{
   if(!env.DATABASE_URL)throw Error('DATABASE_URL required');
   db=new pg.Pool({connectionString:env.DATABASE_URL,max:4,connectionTimeoutMillis:5000,statement_timeout:15000});

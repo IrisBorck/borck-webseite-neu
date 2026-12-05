@@ -139,3 +139,16 @@ el('avs-settings').onsubmit=e=>{e.preventDefault();guard(async()=>{
  await api('avs-settings',{identifier});current.testIdentifier=identifier;
  el('status').textContent='Betriebskennung für Testexporte gespeichert.';
 });};
+
+el('wish-overview').ontoggle=()=>guard(async()=>{
+ if(!el('wish-overview').open)return;
+ const list=el('wish-overview').querySelector('ul');
+ const rows=await api('wishes',{});
+ list.replaceChildren();
+ for(const row of rows){
+  const li=document.createElement('li'),j=row.journey;
+  li.textContent=row.count+' × '+row.apartment+' · '+day(j.arrival)+' – '+day(j.departure)+' · '+j.totalPeople+' Pers. · '+(row.confirmed?'bestätigt':'Bestätigung ausstehend');
+  list.append(li);
+ }
+ if(!rows.length)list.textContent='Keine aktuellen Reisewünsche.';
+});

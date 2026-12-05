@@ -1,3 +1,4 @@
+import {setupWish} from './availability-wish';
 import { initBookingPreview } from './booking-preview';
 import {addDays,arrivalStatus} from '../lib/booking-window.mjs';
 import { todayISO, travelURL, validDate, smoobuApartmentURL } from '../lib/travel-search.mjs';
@@ -29,6 +30,7 @@ const extraFields = [...document.querySelectorAll<HTMLSelectElement>('[data-extr
 const extraNote = document.querySelector<HTMLElement>('[data-extras-note]')!;
 const preview = document.querySelector<HTMLElement>('[data-booking-preview]')!;
 const simulation=preview.hasAttribute('data-server-simulation');
+const showWish=setupWish(simulation);
 const providerBooking=document.querySelector<HTMLDetailsElement>('[data-booking]');
 const providerFrame=document.querySelector<HTMLIFrameElement>('[data-booking-frame]');
 const directLink=document.querySelector<HTMLAnchorElement>('[data-direct-link]');
@@ -116,7 +118,7 @@ function updateURL(next:Journey|null) {
   history.replaceState(null,'',url);
 }
 function acceptJourney(next:Journey|null) {
-  clearTimeout(timer);generation++;request?.abort();request=null;travel=next;quote=null;tax=null;checked=false;
+  showWish(null);clearTimeout(timer);generation++;request?.abort();request=null;travel=next;quote=null;tax=null;checked=false;
   action.disabled=false;action.textContent=automatic?'Reisedaten ändern':'Preis prüfen'; submit.disabled=false;submit.hidden=automatic;
   accepted=new Map(['arrival','departure',...partyKeys].map(k=>[k,field(k).value]));
   groupNote.textContent=next?`Deine Reisegruppe: ${next.totalPeople} ${next.totalPeople===1?'Person':'Personen'} insgesamt · ${next.guests} ${next.guests===1?'regulärer Schlafplatz':'reguläre Schlafplätze'}.`:'Bitte vervollständige die drei Altersgruppen. Kleinkinder bis 2 Jahre zählen nicht zur regulären Belegung.';
@@ -152,6 +154,7 @@ function applyForm() {
 async function checkPrice() {
   if(!travel || request || quote || arrivalStatus(travel.arrival)!=='regular')return;
   clearTimeout(timer);
+  showWish(null);
   const selected=travel,run=++generation;
   request?.abort();const controller=new AbortController();request=controller;
   action.disabled=true;submit.disabled=true;quote=null;checked=false;renderPrice();
@@ -165,6 +168,7 @@ async function checkPrice() {
     if(!response.ok)throw Error('Unavailable');
     const item=saphirResult(await response.json(),selected);
     if(run!==generation)return;
+    if(item.status==='unavailable')showWish({...selected});
     checked=true;
     if(item.status==='available') {
       quote=item.quote;
@@ -182,7 +186,7 @@ async function checkPrice() {
   } finally {clearTimeout(timeout);if(run===generation){action.disabled=false;submit.disabled=false;request=null;}}
 }
 document.addEventListener('booking-window-closed',()=>{
-  clearTimeout(timer);generation++;request?.abort();request=null;quote=null;checked=false;correcting=false;renderPrice();
+  showWish(null);clearTimeout(timer);generation++;request?.abort();request=null;quote=null;checked=false;correcting=false;renderPrice();
   action.disabled=false;submit.disabled=false;action.textContent='Persönlich anfragen';
   showState('Auf Anfrage','Für diese Anreise bitte persönlich melden.');
 });
@@ -239,6 +243,6 @@ function restore(){
   }
   validate();
 }
-window.addEventListener('pagehide',()=>{clearTimeout(timer);generation++;request?.abort();request=null;});
+window.addEventListener('pagehide',()=>{showWish(null);clearTimeout(timer);generation++;request?.abort();request=null;});
 window.addEventListener('pageshow',event=>{if(event.persisted)restore();});
 restore();

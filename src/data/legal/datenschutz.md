@@ -250,6 +250,26 @@ Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen.
 
 Die gesetzlichen Pflichten zur Erhebung der Kurabgabe und zur Verarbeitung der hierfür erforderlichen Meldedaten bleiben hiervon unberührt.
 
+## 15. Verfügbarkeitsbenachrichtigung
+
+**Teststand:** In der geschützten Vorschau werden ausschließlich fiktive Adressen unter example.invalid verwendet. Die Bestätigung und die Benachrichtigung erscheinen im privaten simulierten Postfach. Es erfolgt kein externer Versand. Unbestätigte Wünsche verfallen spätestens nach 24 Stunden, bestätigte mit Ablauf der Online-Buchungsfrist. Die simulierte Verfügbarkeitsnachricht wird spätestens nach 24 Stunden gelöscht.
+
+Für den vorgesehenen späteren Betrieb gilt: Ist eine Ferienwohnung im gewünschten Reisezeitraum belegt, kannst du dich freiwillig per E-Mail benachrichtigen lassen, sobald der gewünschte Zeitraum wieder buchbar ist.
+
+Hierfür werden deine E-Mail-Adresse, die ausgewählte Ferienwohnung, der gewünschte Reisezeitraum, die Angaben zur Reisegruppe sowie die Bestätigung deiner Einwilligung verarbeitet.
+
+Die Verarbeitung erfolgt ausschließlich zur Verwaltung deines Reisewunsches und zur gewünschten Verfügbarkeitsbenachrichtigung.
+
+Rechtsgrundlage ist Art. 6 Abs. 1 lit. a DSGVO.
+
+Deine E-Mail-Adresse wird durch eine Bestätigungsnachricht überprüft.
+
+Eine Anmeldung zu einem Newsletter oder eine Nutzung für andere Werbezwecke erfolgt dadurch nicht.
+
+Du kannst deine Einwilligung jederzeit über den Abmeldelink in der E-Mail oder durch eine Nachricht an mich widerrufen.
+
+Nach erfolgter Benachrichtigung, Ablauf des Reisewunsches oder deinem Widerruf werden die nicht mehr benötigten Daten gelöscht. Erforderliche Nachweise über die Einwilligung können zur Erfüllung datenschutzrechtlicher Nachweispflichten und zur Rechtsverteidigung im erforderlichen Umfang gesondert aufbewahrt werden.
+
 ## 16. Karten, Routenplanung und Videos
 
 Meine Website verwendet lokal gespeicherte Bilder, Karten und Schriftarten. Die bloße Anzeige dieser Inhalte führt nicht zu einer Verbindung mit externen Karten- oder Videoanbietern.

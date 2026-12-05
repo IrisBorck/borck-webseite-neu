@@ -58,6 +58,15 @@ try{
      await page.locator('[data-result-title]').filter({hasText:'Leider ist dein Wunschtermin belegt.'}).waitFor();
      assert(await journey.locator('details').evaluate(d=>d.open));
     }
+    const wish=page.locator('[data-wish]');
+    await wish.locator('[name=email]').fill('reise@example.invalid');
+    await wish.locator('[name=consent]').check();await wish.getByRole('button').click();
+    await wish.locator('output').filter({hasText:'Testpostfach'}).waitFor();
+    await page.locator('[data-test-inbox] summary').click();
+    await page.getByRole('button',{name:'E-Mail-Adresse bestätigen'}).click();
+    await page.getByText('Testadresse bestätigt.',{exact:false}).last().waitFor();
+    await page.getByRole('button',{name:'Reisewunsch abmelden'}).click();
+    await page.getByText('Reisewunsch gelöscht.',{exact:false}).last().waitFor();
    }
    for(const [key,value] of [['arrival','2026-12-07'],['departure','2026-12-14']])
     await journey.locator('[name='+key+']').fill(value);

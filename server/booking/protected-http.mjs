@@ -1,3 +1,4 @@
+import {wishes} from '../wishes/service.mjs';
 import {confirmationHtml,confirmationPdf,startPage} from './confirmation.mjs';
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
@@ -19,6 +20,12 @@ function legalLinks(html){
 
 export function protectedRoutes(service,config){
  const env=service.env||{},admins=new Map();
+ const alerts=service.store && service.provider.mode==='simulation' ? wishes({
+  store:service.store,clock:service.clock,lookup:(id,journey)=>{
+   requireThat(id==='saphir','invalid_apartment');
+   return service.provider.availability(journey);
+  },bookingUrl:()=>new URL('/pilot/direct/',config.origin)
+ }):null;
  function role(req,path){
   const admin=path.startsWith('/pilot/manage/');
   const direct=path.startsWith('/pilot/direct/')||path.startsWith(prefix);
@@ -52,6 +59,7 @@ export function protectedRoutes(service,config){
     const css=path.endsWith('.css');return send(200,await readFile(new URL(css?'ui/style.css':'ui/manage.js',import.meta.url)),css?'text/css':'text/javascript');
    }
    const action=path.slice(base.length),data=await readBody();
+   if(action==='wishes' && alerts)return send(200,await alerts.overview());
    const result=await manage(store,action,data);
    if(action==='detail')result.allowTestXml=service.provider.mode==='simulation';
    return send(200,result);
@@ -103,6 +111,13 @@ export function protectedRoutes(service,config){
    return send(200,{travel,apartments:[{id:'saphir',...await service.provider.availability(travel)}]});
   }
   const data=await readBody();
+  if(path.startsWith(base+'wishes/') && alerts){
+   const action=path.slice((base+'wishes/').length);
+   if(action==='inbox')return send(200,await alerts.inbox(key));
+   if(action==='request')await alerts.request(data,key);
+   else await alerts.act(action,data?.token);
+   return send(200,{ok:true});
+  }
   if(path===base+'quotes'){requireThat(data?.apartment==='saphir','invalid_apartment');return send(200,await service.offer(data,key));}
   requireThat(typeof data?.quoteId==='string'&&/^[a-f0-9-]{36}$/i.test(data.quoteId),'invalid_id');
   const owns=(await store.db.query('SELECT 1 FROM aq_quotes WHERE id=$1 AND owner_hash=$2',[data.quoteId,key])).rows.length;
@@ -113,5 +128,5 @@ export function protectedRoutes(service,config){
   requireThat(attempt&&attempt.quote.id===data.quoteId,'booking_not_found',404);
   return send(200,await service.reconcile(attempt.id));
  }
- return {role,handle};
+ return {role,handle,alerts};
 }
