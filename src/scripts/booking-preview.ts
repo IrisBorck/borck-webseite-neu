@@ -38,6 +38,7 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
   const signature = () => selection ? JSON.stringify(selection) : '';
   let attempted = false;
   let errorId = 0;
+  const leftBirth = new WeakSet<HTMLElement>();
   function setText(el:HTMLElement, value:string) {
     if (el.textContent !== value) el.textContent = value;
   }
@@ -62,16 +63,17 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
   }
 
   function fieldError(el:HTMLInputElement, message:string) {
-    let note = el.parentElement!.querySelector<HTMLElement>('.field-error');
+    const container = el.type==='radio' ? el.closest('fieldset')! : el.parentElement!;
+    let note = container.querySelector<HTMLElement>('.field-error');
     if (!message && !note) return;
     if (!note) {
       note = document.createElement('span');
       note.className = 'field-error';
       note.id = 'preview-error-'+(++errorId);
-      el.parentElement!.append(note);
-      el.setAttribute('aria-describedby',note.id);
+      container.append(note);
     }
-    note.textContent = message;
+    el.setAttribute('aria-describedby',note.id);
+    setText(note,message);
     if (message) el.setAttribute('aria-invalid','true');
     else el.removeAttribute('aria-invalid');
   }
@@ -109,26 +111,30 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
 
 
     for (const el of form.querySelectorAll<HTMLInputElement>('input[data-field][required]')) {
-      el.setCustomValidity(el.value.trim() ? '' : 'Bitte fülle dieses Feld aus.');
+      const value=el.value.trim();
+      const emailInvalid=el.type==='email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+      el.setCustomValidity(!value?'Bitte fülle dieses Feld aus.':emailInvalid?'Bitte gib eine gültige E-Mail-Adresse ein.':'');
     }
     for (const [i,person] of persons.entries()) {
       const date = readBirth(person);
       const parts = Array.from(person.querySelectorAll<HTMLInputElement>('[data-part]'));
-      const datesFilled = parts.every(el=>el.value);
+      const band = date?.band as keyof Counts;
+      if (date) counts[band]++;
+      const excess = date && counts[band]>selection.travel[band];
       const message = person.querySelector<HTMLElement>('[data-birth-status]')!;
-      const invalid = !date && (datesFilled || attempted);
-      setText(message, date ? '✓ Gültiges Geburtsdatum: '+deDate(date.iso)
-        : invalid ? 'Bitte gib ein gültiges Geburtsdatum mit vierstelligem Jahr ein.' : '');
-      message.classList.toggle('field-error',invalid);
+      const invalid = !date && (leftBirth.has(person) || attempted);
+      setText(message, excess ? 'Dieses Geburtsdatum passt nicht zur gewählten Reisegruppe. Bitte prüfe die Altersgruppen.' : date ? '✓ Gültiges Geburtsdatum: '+deDate(date.iso)
+        : invalid ? 'Bitte gib ein vollständiges und gültiges Geburtsdatum ein.' : '');
+      message.classList.toggle('field-error',invalid || Boolean(excess));
       if (!message.id) message.id = 'preview-birth-'+(++errorId);
       for (const el of parts) {
         el.setAttribute('aria-describedby',message.id);
         el.setCustomValidity(!date ? 'Bitte prüfe das Geburtsdatum.' : '');
-        if (invalid) el.setAttribute('aria-invalid','true'); else el.removeAttribute('aria-invalid');
+        if (invalid || excess) el.setAttribute('aria-invalid','true'); else el.removeAttribute('aria-invalid');
       }
-      if (date) counts[date.band as keyof typeof counts]++;
+
       const fields = i===0 ? form.querySelectorAll<HTMLInputElement>('[data-main-person] [data-field]') : person.querySelectorAll<HTMLInputElement>('[data-field]');
-      const filled = Boolean(date) && Array.from(fields).every(el=>(!el.required || el.value.trim()) && el.validity.valid);
+      const filled = Boolean(date) && !excess && Array.from(fields).every(el=>(!el.required || el.value.trim()) && el.validity.valid);
       if (filled) complete++;
       if (i) {
         const names = Array.from(fields,el=>el.value.trim());
@@ -157,7 +163,7 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
         '. Bisheriger Gesamtpreis: '+euro(previousTotal)+'. Neuer Gesamtpreis: '+euro(selection.totalCents)+'.');
     }
     for (const el of form.querySelectorAll<HTMLInputElement>('input:not([data-part])')) {
-      if (attempted) fieldError(el,el.validity.valid?'':el.validity.typeMismatch?'Bitte gib eine gültige E-Mail-Adresse ein.':el.type==='radio'?'Bitte wähle eine Option.':el.type==='checkbox'?'Bitte bestätige die digitale Zusendung oder wähle Papier.':'Bitte fülle dieses Feld aus.');
+      if (attempted && !el.disabled) fieldError(el,el.validity.valid?'':el.type==='email'?'Bitte gib eine gültige E-Mail-Adresse ein.':el.type==='radio'?'Bitte wähle eine Option.':el.type==='checkbox'?'Bitte bestätige das angezeigte Angebot und die Buchungsbedingungen.':'Bitte fülle dieses Feld aus.');
     }
     payment();
     return !reviewing && !mismatch && selection.totalCents!=null;
@@ -222,6 +228,7 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
     const el = event.target as HTMLInputElement;
     if (!currentParty || !el.dataset.part) return;
     const person = el.closest<HTMLElement>('[data-person]')!;
+    if (!person.querySelector('[data-birth]')!.contains(event.relatedTarget as Node|null)) leftBirth.add(person);
     if (el.dataset.part!=='year' && /^\d$/.test(el.value)) el.value=el.value.padStart(2,'0');
     const year=input(person,'[data-part=year]');
     if (/^\d{2}$/.test(year.value)) {
@@ -239,7 +246,8 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
     event.preventDefault();
     attempted=true;
     const consistent=refresh();
-    const invalid=form.querySelector<HTMLInputElement>('input:invalid');
+    const first=form.querySelector<HTMLInputElement>('input:invalid');
+    const invalid=first?.dataset.part ? (first.closest('[data-birth]')!.querySelector<HTMLInputElement>('input:placeholder-shown') || first) : first;
     if (invalid) {
       const panel=invalid.closest('details');
       if (panel) panel.open=true;
@@ -248,13 +256,15 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
       const name=invalid.closest('fieldset')?.querySelector('legend')?.textContent || invalid.labels?.[0]?.firstChild?.textContent || 'Persönliche Angaben';
       const hint='Fast auf Kurs! Es fehlen noch ein paar Angaben. '+name+': '+invalid.validationMessage;
       get('[data-outcome]').textContent=hint;
-      fieldError(invalid,hint);
     } else if (consistent) {
       const draft = readDraft();
       if(server){void server.submit(draft);return;}
       get('[data-outcome]').textContent='Simulation abgeschlossen für Apartment '+draft.apartment+
         ' · Anzahl Reisende: '+draft.travellers.length+'. Deine Angaben wurden lokal geprüft. Es wurde weder gebucht noch bezahlt.';
-    } else get('[data-outcome]').textContent='Simulation noch nicht möglich. Bitte prüfe die Reisegruppe und den Gesamtpreis.';
+    } else {
+      get('[data-outcome]').textContent='Simulation noch nicht möglich. Bitte prüfe die Reisegruppe und den Gesamtpreis.';
+      if(inferred)get('[data-edit-birth]').focus();
+    }
   });
 
   return (next:Selection|null, pendingParty?:Party|null, stateMessage?:string)=>{

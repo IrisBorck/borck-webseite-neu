@@ -55,7 +55,7 @@ export function directCheckout(root:HTMLElement){
  const button=form.querySelector<HTMLButtonElement>('[type=submit]')!;
  const review=document.createElement('section'),message=document.createElement('p'),accept=document.createElement('input'),label=document.createElement('label');
  message.setAttribute('role','status');message.tabIndex=-1;
- accept.type='checkbox';label.append(accept,' Ich bestätige das angezeigte Serverangebot, die Buchungs- und Stornierungsbedingungen und die Zahlungstermine für diese Simulation.');
+ accept.type='checkbox';accept.required=true;label.className='offer-accept';label.append(accept,' Ich bestätige das angezeigte Serverangebot, die Buchungs- und Stornierungsbedingungen und die Zahlungstermine für diese Simulation.');
  const sums=document.createElement('dl'),retry=document.createElement('button');
  retry.type='button';retry.textContent='Angebot erneut prüfen';
  review.className='notice';review.append(message,sums,label,retry);finish.insertBefore(review,button);
@@ -87,7 +87,7 @@ export function directCheckout(root:HTMLElement){
   history.replaceState(null,'','/pilot/direct/');
  }
  let pending=JSON.parse(sessionStorage.getItem(storage)||'null');
- function controls(){button.disabled=busy||!!pending||!quote||!accept.checked;label.hidden=!quote||!!pending;retry.hidden=busy||!!pending||!payload||!!quote;}
+ function controls(){button.disabled=busy||!!pending||!quote;label.hidden=!quote||!!pending;retry.hidden=busy||!!pending||!payload||!!quote;}
  function amountRows(rows:{key?:string;quantity?:number;label:string;cents:number}[]){
   return rows.filter(row=>row.cents!==0 || row.key==='total').map(row=>{const dt=document.createElement('dt'),dd=document.createElement('dd'),group=document.createElement('div');if(row.key==='total')group.className='offer-total';dt.textContent=bookingLineLabel(row);dd.textContent=euro(row.cents);group.append(dt,dd);return group;});
  }

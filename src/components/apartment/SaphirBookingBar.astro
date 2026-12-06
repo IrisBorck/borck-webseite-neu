@@ -46,8 +46,10 @@ const { endpoint = '' } = Astro.props;
 <p>Leider ist dein Wunschtermin belegt.</p>
 <p class="wish-invitation"><strong>Noch ist nicht aller Tage Ebbe!</strong><br />Lass dich benachrichtigen, sobald dein Wunschtermin wieder frei wird.</p>
 <p>{liveWishes ? 'Du erhältst zunächst eine E-Mail zur Bestätigung. Der Alarm ist freiwillig und reserviert keinen Zeitraum.' : 'Geschützte Simulation mit Testpostfach. Es wird keine echte E-Mail versendet. Eine Nachricht reserviert keinen Zeitraum.'}</p>
-<label>{liveWishes ? 'E-Mail-Adresse' : 'Fiktive E-Mail-Adresse (z. B. gast@example.invalid)'}<input name="email" type="email" required maxlength="254" /></label>
-<label class="wish-consent"><input name="consent" type="checkbox" required /> Ich möchte für diesen Reisewunsch einmalig benachrichtigt werden. Ich kann mich jederzeit abmelden.</label>
+<label>{liveWishes ? 'E-Mail-Adresse' : 'Fiktive E-Mail-Adresse (z. B. gast@example.invalid)'}<input name="email" type="email" required maxlength="254" aria-describedby="wish-email-error" /></label>
+<span id="wish-email-error" class="wish-error" hidden></span>
+<label class="wish-consent"><input name="consent" type="checkbox" required aria-describedby="wish-consent-error" /> Ich möchte für diesen Reisewunsch einmalig benachrichtigt werden. Ich kann mich jederzeit abmelden.</label>
+<span id="wish-consent-error" class="wish-error" hidden></span>
 <button type="submit" class="button">{liveWishes ? 'Benachrichtigung anfordern' : 'Verfügbarkeitsalarm testen'}</button><output aria-live="polite" aria-atomic="true"></output>
 </form>
 <details data-test-inbox hidden><summary>Simuliertes Testpostfach</summary><button type="button">Testpostfach aktualisieren</button><div role="status"></div></details>
@@ -72,7 +74,7 @@ const { endpoint = '' } = Astro.props;
   .travel-box .primary-status[data-available]{grid-column:2;grid-row:1 / span 3;align-self:center;border:0;padding:0;margin:0}
 }
 .saphir-booking-bar[data-box-visible]{visibility:hidden}
-.saphir-booking-bar{position:sticky;top:var(--saphir-header-height,83px);z-index:40;background:rgba(255,255,255,.98);border-block:1px solid var(--line);box-shadow:0 8px 20px rgba(30,55,90,.04)}.bar-inner{display:flex;align-items:center;gap:24px;padding-block:12px}.bar-heading{flex-shrink:0}.bar-heading strong{display:block;font:700 16px Manrope,sans-serif}.bar-heading span,.bar-price span{display:block;font-size:13px;line-height:1.4}.travel-edit{display:flex;align-items:center;gap:10px;min-height:44px;text-align:left;font-size:14px;line-height:1.4;min-width:0}.travel-edit>span{overflow-wrap:anywhere}.edit-word{font-size:12px;text-decoration:underline}.bar-price{margin-left:auto;max-width:250px;min-width:0}.bar-price strong{font:800 18px Manrope,sans-serif;display:block;overflow-wrap:anywhere}.bar-inner>.button{flex-shrink:0;font-size:14px}
+.saphir-booking-bar{position:sticky;top:var(--saphir-header-height,83px);z-index:40;background:rgba(255,255,255,.98);border-block:1px solid var(--line);box-shadow:0 8px 20px rgba(30,55,90,.04)}.bar-inner{display:flex;align-items:center;gap:24px;padding-block:12px}.bar-heading{flex-shrink:0}.bar-heading strong{display:block;font:700 16px Manrope,sans-serif}.bar-heading span,.bar-price span{display:block;font-size:13px;line-height:1.4}.travel-edit{display:flex;align-items:center;gap:10px;min-height:44px;text-align:left;font-size:14px;line-height:1.4;min-width:0}.travel-edit>span{overflow-wrap:anywhere}.edit-word{white-space:nowrap;flex:none;font-size:12px;text-decoration:underline}.bar-price{margin-left:auto;max-width:250px;min-width:0}.bar-price strong{font:800 18px Manrope,sans-serif;display:block;overflow-wrap:anywhere}.bar-inner>.button{flex-shrink:0;font-size:14px}
 @media(max-width:1050px){.bar-heading{display:none}.bar-inner{gap:16px}.travel-fields{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.travel-box{padding:20px 16px}h2{font-size:22px}.search-footer{flex-direction:column;align-items:stretch;gap:14px}.search-footer .button{white-space:normal}.bar-inner{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding-block:8px}.travel-edit{grid-column:1/-1;min-height:44px;font-size:12px;padding:0}.travel-edit .icon{width:17px;height:17px}.edit-word{margin-left:auto}.bar-price{margin-left:0;max-width:none}.bar-price strong{font-size:16px}.bar-price span{font-size:12px}.bar-inner>.button{font-size:12px;min-height:44px;padding:8px 12px}}
 @media(max-width:480px){.travel-fields{grid-template-columns:1fr}}
@@ -95,6 +97,8 @@ const { endpoint = '' } = Astro.props;
 .wish-consent{display:flex;align-items:flex-start;gap:.7rem;min-height:44px;cursor:pointer}
 .wish-consent input{width:1.4rem;height:1.4rem;flex:none;margin:.1rem 0;accent-color:var(--navy)}
 [data-wish] .button{justify-self:start;max-width:100%;white-space:normal;background:#43b5ae;color:var(--navy);font-weight:700}
+.wish-error{font-weight:700;color:var(--navy)}
+[data-wish] input[aria-invalid=true]{outline:2px solid var(--navy);outline-offset:2px}
 [data-wish] output:empty{margin:0}
 .travel-box[data-occupied] [data-test-inbox]{margin-block:1rem}
 @media(min-width:800px){

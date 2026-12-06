@@ -40,14 +40,10 @@ const providerBooking=document.querySelector<HTMLDetailsElement>('[data-booking]
 const providerFrame=document.querySelector<HTMLIFrameElement>('[data-booking-frame]');
 const directLink=document.querySelector<HTMLAnchorElement>('[data-direct-link]');
 let requestedForm=false;
+let openingCounted=false;
 function openDirectForm(){
-  const wasHidden=preview.hidden;
   requestedForm=true;
   renderPrice();
-  if(simulation && wasHidden && !preview.hidden){
-    void fetch('/pilot/direct/form-open',{method:'POST',credentials:'same-origin',referrerPolicy:'no-referrer',
-      headers:{'Content-Type':'application/json','X-Aquamarin-Request':'booking'},body:'{}'}).catch(()=>{});
-  }
   const target=preview.hidden ? document.querySelector<HTMLElement>('#tax-special')! : preview.querySelector<HTMLElement>('h2')!;
   target.tabIndex=-1;
   target.focus({preventScroll:true});
@@ -103,6 +99,11 @@ function renderPrice(failure?:string) {
   write('[data-sum-label]',validTax?'Voraussichtliche Aufenthaltsgesamtkosten':'Zwischensumme ohne Kurabgabe');
   const total = euro(quote.totalCents+extrasCents(extras)+(validTax?tax.cents:0));
   preview.hidden = !validTax || !requestedForm;
+  if(simulation && !openingCounted && !preview.hidden){
+    openingCounted=true;
+    void fetch('/pilot/direct/form-open',{method:'POST',credentials:'same-origin',referrerPolicy:'no-referrer',
+      headers:{'Content-Type':'application/json','X-Aquamarin-Request':'booking'},body:'{}'}).catch(()=>{});
+  }
   action.hidden=simulation && !preview.hidden;
   for(const [selector,hide] of [['[data-short-price]',!quote.shortStayCents],['[data-extras-price]',!extrasCents(extras)],['[data-tax-price]',validTax && tax.cents===0]] as const){
     breakdown.querySelector(selector)!.parentElement!.hidden=Boolean(hide);
@@ -168,7 +169,7 @@ function applyForm() {
     for(const [key,value] of accepted)field(key).value=value;
     validate();return false;
   }
-  if(!preserveTax){correcting=false;requestedForm=false;}
+  if(!preserveTax){correcting=false;requestedForm=false;openingCounted=false;}
   acceptJourney(next);if(automatic && next)timer=setTimeout(()=>void checkPrice(),300);return true;
 }
 async function checkPrice() {

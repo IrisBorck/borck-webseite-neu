@@ -36,8 +36,25 @@ export function setupWish(simulation:boolean){
  }
  mailbox.querySelector('button')!.onclick=()=>void messages();
  mailbox.ontoggle=()=>{if(mailbox.open)void messages();};
+ const required=Array.from(form.querySelectorAll<HTMLInputElement>('input[required]'));
+ form.noValidate=true;
+ let attempted=false;
+ function validate(){
+  for(const field of required){
+   const note=document.getElementById(field.getAttribute('aria-describedby')!)!;
+   const invalid=attempted && !field.validity.valid;
+   note.hidden=!invalid;
+   note.textContent=invalid?(field.type==='checkbox'?'Bitte bestätige die Benachrichtigung für diesen Reisewunsch.':'Bitte gib eine gültige E-Mail-Adresse ein.'):'';
+   if(invalid)field.setAttribute('aria-invalid','true');else field.removeAttribute('aria-invalid');
+  }
+ }
+ form.addEventListener('input',validate);
+ form.addEventListener('reset',()=>{attempted=false;validate();});
  form.onsubmit=async e=>{
   e.preventDefault();if(!journey)return;
+  attempted=true;validate();
+  const invalid=required.find(field=>!field.validity.valid);
+  if(invalid){invalid.focus();return;}
   const data=new FormData(form);
   try{await call('request',{apartment:'saphir',journey,email:data.get('email'),consent:data.has('consent')});
    notice.textContent=live?'Bitte prüfe dein E-Mail-Postfach.':'Bitte öffne das Testpostfach, um deinen Reisewunsch zu bestätigen.';form.reset();if(simulation)await messages();}

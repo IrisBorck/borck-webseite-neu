@@ -93,7 +93,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/,'');
 [data-booking-preview] [data-consent]{padding:0 1rem 1rem}
 [data-booking-preview] [data-edit-birth]{display:block;margin-top:.7rem}
 [data-booking-preview] .icon{flex-shrink:0}
-[data-booking-preview] .choice input{accent-color:#1e375a}
+[data-booking-preview] .offer-accept:not([hidden]){display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:.6rem;min-height:44px;cursor:pointer}
+[data-booking-preview] .offer-accept .field-error{grid-column:1/-1}
+[data-booking-preview] input:is([type=checkbox],[type=radio]){width:22px;height:22px;flex:none;accent-color:#1e375a}
+[data-booking-preview] input[aria-invalid=true]{outline:2px solid #923423;outline-offset:1px}
+[data-booking-preview] .field-error:not(:empty){display:block;font-weight:600}
+[data-booking-preview] input:focus-visible{outline:3px solid #1e375a;outline-offset:3px}
 [data-booking-flow][data-repricing] .flow-inner>:not([data-booking-preview]){visibility:hidden}
 </style>
 <style is:global>

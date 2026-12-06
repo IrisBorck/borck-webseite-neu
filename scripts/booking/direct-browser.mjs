@@ -60,9 +60,12 @@ try{
     const trip=page.locator('.occupied-journey');
     assert.match(await trip.innerText(),/7 Nächte/);
     assert.match(await trip.innerText(),/3 Erwachsene/);
-    const left=await trip.boundingBox(),right=await wish.boundingBox();
+    const [left,right]=await page.evaluate(()=>['.occupied-journey','[data-wish]'].map(selector=>document.querySelector(selector).getBoundingClientRect().toJSON()));
     assert(width===1440 ? left.x+left.width<=right.x : left.y+left.height<=right.y+1);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await wish.getByRole('button').click();
+    assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('name')),'email');
+    assert(await wish.locator('#wish-consent-error').isVisible());
     await wish.locator('[name=email]').fill('reise@example.invalid');
     await wish.locator('[name=consent]').check();await wish.getByRole('button').click();
     await wish.locator('output').filter({hasText:'Testpostfach'}).waitFor();
@@ -98,14 +101,36 @@ try{
     assert.match(await page.locator('[data-base-price]').innerText(),/550,00/);
    }
    assert(await root.isHidden());
+   if(width===320){
+    await page.locator('[data-book-saphir]').click();
+    await form.getByText('Aktuelles Serverangebot für Saphir',{exact:false}).waitFor();
+    await page.locator('[data-edit-travel]').click();
+    const children=journey.locator('[name=children3to15]');
+    await children.selectOption('0');
+    await children.selectOption('1');
+    await page.getByRole('button',{name:'Zur Buchung',exact:true}).waitFor();
+    await page.locator('[data-extra=linen]').selectOption('3');
+    await page.locator('[data-extra=towels]').selectOption('3');
+   }
+   const delayed=width===390;
+   if(delayed)await page.evaluate(()=>document.dispatchEvent(new CustomEvent('saphir-tax-result',{detail:null})));
    await page.locator('[data-book-saphir]').click();
+   if(delayed){
+    assert(await root.isHidden());
+    await page.locator('[data-book-saphir]').click();
+    await page.locator('#tax-special').check();
+    await page.locator('#tax-special').uncheck();
+   }
+   assert(await page.locator('.edit-word').evaluate(el=>{
+    const word=document.createRange();word.selectNodeContents(el);return word.getClientRects().length===1;
+   }));
    await form.getByText('Aktuelles Serverangebot für Saphir',{exact:false}).waitFor();
    await totals('657,80');
    assert.match(await page.locator('[data-tax-price]').innerText(),/44,80/);
    assert.equal(await page.locator('[data-booking-frame],[data-booking-window],a[href*="booking.smoobu.com"],[data-preview-link]').count(),0);
    assert(await page.locator('[data-book-saphir]').isHidden());
-   await page.waitForFunction(()=>document.activeElement?.id==='preview-title');
-   await page.waitForFunction(()=>document.querySelector('#preview-title').getBoundingClientRect().top>=document.querySelector('[data-saphir-booking]').getBoundingClientRect().bottom-1);
+   if(!delayed)await page.waitForFunction(()=>document.activeElement?.id==='preview-title');
+   if(!delayed)await page.waitForFunction(()=>document.querySelector('#preview-title').getBoundingClientRect().top>=document.querySelector('[data-saphir-booking]').getBoundingClientRect().bottom-1);
    const session=(await guest.cookies()).find(c=>c.name==='aq_guest');
    assert(session.secure && session.httpOnly && session.sameSite==='Strict');
    const main=form.locator('[data-main-person]');
@@ -119,10 +144,21 @@ try{
     }
     for(const [part,value] of [['day','4'],['month','2'],['year',year]])await person.locator('[data-part='+part+']').fill(value);
    }
+   const companion=form.locator('[data-person]').nth(1);
+   const dobError=companion.locator('[data-birth-status]');
+   const day=companion.locator('[data-part=day]'),month=companion.locator('[data-part=month]'),year=companion.locator('[data-part=year]');
+   for(const [field,bad,good] of [[day,'31','04'],[month,' ?','02'],[year,'2099','1985'],[day,'','04'],[month,'','02'],[year,'','1985']]){
+    await field.fill(bad);await main.locator('[data-field=street]').focus();
+    assert.match(await dobError.innerText(),/vollständiges und gültiges Geburtsdatum/);
+    await field.fill(good);assert(!(await dobError.evaluate(el=>el.classList.contains('field-error'))));
+   }
+   await year.fill('');await form.locator('details.traveller > summary').first().click();
+   await form.locator('[type=submit]').click();assert(await year.evaluate(el=>el===document.activeElement));
+   await year.fill('1985');assert.equal(await main.locator('[data-field=street]').inputValue(),'Testweg');
    assert(!await form.locator('[value=digital]').isChecked());
    await form.getByLabel(/Ich bestätige das angezeigte Serverangebot/).check();
    await form.locator('[type=submit]').click();
-   assert.equal(await page.locator(':focus').getAttribute('name'),'guestCard');
+   assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('name')),'guestCard');
    assert.match(await form.locator('[data-outcome]').innerText(),/Fast auf Kurs!.*Gästekarte/);
    await form.locator('[value=digital]').check();
    await form.locator('[value=transfer]').check();
@@ -165,6 +201,10 @@ try{
    assert.match(await page.locator('[data-price-breakdown]').innerText(),/-55,00/);
    assert.match(await page.locator('[data-result-amount]').innerText(),/495,00/);
    if(width===1440){await code.fill('');await totals('657,80');}
+   await form.locator('[type=submit]').click();
+   const acceptance=form.getByRole('checkbox',{name:/Ich bestätige das angezeigte Serverangebot/});
+   assert(await acceptance.evaluate(el=>el===document.activeElement && el.getAttribute('aria-invalid')==='true'));
+   assert(await form.locator('.offer-accept .field-error').isVisible());
    await form.getByLabel(/Ich bestätige das angezeigte Serverangebot/).check();
    if(width===390)r.provider.fault='after_create';
    await form.locator('[type=submit]').click();
@@ -198,7 +238,7 @@ try{
    await screen.locator('#statistics summary').first().click();
    const dashboard=screen.locator('#stats-result');
    await dashboard.locator('dt',{hasText:'Geöffnete Buchungsformulare'}).waitFor();
-   assert.equal(await dashboard.locator('.stats-metrics div').filter({hasText:'Geöffnete Buchungsformulare'}).locator('dd').innerText(),'1');
+   assert.equal(await dashboard.locator('.stats-metrics div').filter({hasText:'Geöffnete Buchungsformulare'}).locator('dd').innerText(),width===320?'2':'1');
    await dashboard.getByRole('heading',{name:'Apartmentaufrufe'}).waitFor();
    for(const preset of ['Heute','7 Tage','Dieses Jahr','30 Tage']){
     const button=screen.getByRole('button',{name:preset,exact:true});

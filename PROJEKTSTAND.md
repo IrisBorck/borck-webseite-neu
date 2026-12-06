@@ -245,3 +245,11 @@ Die Kennzahl für den gesamten Buchungswert erhält Platz für das ungetrennte W
 **Statistikabgleich.** B-1 und B-2 bestanden laut Abnahme bereits vor Einführung der Formularstatistik mit 7.5. Das Dashboard zählt bestätigte Direktbuchungen aus dem Buchungsbestand nach dem Berliner Datum der letzten Buchungsaktualisierung und Formularöffnungen als getrennte Tagesereignisse. Eine nachträgliche Zuordnung einzelner Öffnungen zu Buchungen ist mit diesen Aggregaten nicht möglich.
 
 **Offener Erfassungsfehler.** Im simulierten Browserablauf wird eine unmittelbar erfolgreiche Formularöffnung einmal gezählt. Bei gezielt verzögertem Kurabgabenergebnis blieb das Formular nach dem Buchungsklick zunächst verborgen. Nach dem gültigen Ergebnis wurde es sichtbar, ohne dass eine Formularöffnung gemeldet wurde. Ob dieser Ablauf bei der persönlichen Abnahme auftrat, ist offen. Die Erfassung und die historischen Zähler wurden in 7.9 nicht geändert.
+
+## 7.10 · Eingabeprüfung und tatsächliche Formularöffnungen · 06.12.2026
+
+Die Geburtsdatumsfelder einer Person werden gemeinsam geprüft, sobald die Eingabegruppe verlassen oder der Abschluss versucht wird. Unvollständige Angaben, ungültige Daten und eine unpassende Altersverteilung erhalten Hinweise an der Eingabe. Beim Abschluss öffnet sich bei Bedarf der betroffene Mitreisendenbereich. Die Angebotsbestätigung, die Gästekartenauswahl und der Verfügbarkeitsalarm zeigen fehlende Pflichtangaben am jeweiligen Feld an. Auswahlfelder in der Buchung sind 22 Pixel groß.
+
+Das Statistikereignis entsteht beim Sichtbarwerden des angeforderten Formulars, auch wenn die Kurabgabe erst nach dem Klick vorliegt. Die Hinweise zur Zahlung und Anreise auf der Bestätigungsseite und in beiden PDFs nutzen gemeinsame Textbausteine. „Ändern“ bleibt in der fixierten Reiseübersicht zusammen.
+
+Die persönliche Safari-Abnahme und der Papierausdruck stehen aus. Die gemeinsame Bereitstellung mit 7.9 benötigt eine eigene Freigabe.

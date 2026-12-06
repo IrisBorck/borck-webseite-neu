@@ -26,7 +26,8 @@ try {
   const base=`http://127.0.0.1:${server.address().port}/borck-webseite-neu`;
   await page.goto(base+'/');
   assert.equal(await page.title(),'Ferienwohnungen in Büsum an der Perlebucht | Haus Aquamarin');
-  assert.equal(await page.locator('h1').innerText(),'Zeit für Nordseeluft.');
+  assert.equal(await page.locator('h1').innerText(),'Ferienwohnungen in Büsum an der Perlebucht');
+  assert.equal(await page.locator('.hero-claim').innerText(),'Zeit für Nordseeluft.');
   assert.equal(await page.locator('.benefits>div').count(),6);
   assert.match(await page.locator('.benefits').innerText(),/Glasfaser-WLAN/);
   if(name==='mobile'){

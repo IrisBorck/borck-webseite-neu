@@ -13,6 +13,9 @@ const heading='Anker gesetzt – deine Auszeit ist gebucht!';
 const welcome='Deine Buchung ist sicher im Hafen angekommen.';
 const intro='Ab jetzt darfst du schon mal von salziger Meeresluft, Sand zwischen den Zehen und einer ordentlichen Portion Nordsee träumen.';
 const goodbye='Die Nordsee wartet auf dich. Und ich auch!';
+const paymentIntro='Damit wir alles in trockene Tücher bringen, findest du hier deine vereinbarten Zahlungsinformationen.';
+const arrivalInfo='Dein Apartment ist am Anreisetag ab 15 Uhr bezugsfertig und steht dir am Abreisetag bis 10 Uhr zur Verfügung.';
+const arrivalDetails='Alle wichtigen Informationen zur Anreise, zum Parkplatz und zur Schlüsselübergabe erhältst du rechtzeitig vor deinem Aufenthalt.';
 const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const provider='Iris Borck-Martin · Haus Aquamarin · Rehdamm 2 · 25746 Heide';
 const contact=house.phoneDisplay+' · '+house.email;
@@ -48,7 +51,7 @@ const icon=path=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" st
 const downloadIcon=icon('M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5');
 const printerIcon=icon('M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7z');
 export function confirmationHtml(b){
- return page('Buchungsbestätigung','<article><p class="badge">Simulierte Buchung · keine Zahlungsaufforderung</p><h1>'+heading+'</h1><p>'+welcome+'</p><p>'+intro+'</p><img class="photo" src="'+photoPath+'" alt="'+escape(photo.alt)+'"><dl>'+summary(b).map(([label,value])=>'<div'+(label==='Gesamtpreis'?' class="grand-total"':'')+'><dt>'+escape(label)+'</dt><dd>'+escape(value.replace(/ · (ab 15 Uhr|bis 10 Uhr)$/,''))+'</dd></div>').join('')+'</dl><p>Leinen los Richtung Nordsee! Ab 15 Uhr ist deine Kajüte bezugsfertig.</p><p>Zeit zum Ankerlichten. Bis 10 Uhr heißt es leider wieder Leinen los.</p><p>'+goodbye+'<br>Iris</p><address>Geschäftliche Kontaktanschrift<br>'+provider+'<br>'+contact+'</address><section class="documents"><h2>Deine Buchungsbestätigung</h2><p>Hier kannst du deine Buchungsunterlagen herunterladen und für deine Nordsee-Auszeit aufbewahren.</p><div><a class="button" href="B-'+b.booking_no+'.pdf">'+downloadIcon+'Buchungsbestätigung als PDF herunterladen</a><small>Farbige Originalversion</small></div><div><a class="button secondary" href="B-'+b.booking_no+'-druck.pdf">'+printerIcon+'Druckfreundliche PDF-Version</a><small>Für deine Unterlagen – tintensparend gestaltet</small></div><a href="/pilot/direct/start">Zurück zur Startseite</a></section></article>');
+ return page('Buchungsbestätigung','<article><p class="badge">Simulierte Buchung · keine Zahlungsaufforderung</p><h1>'+heading+'</h1><p>'+welcome+'</p><p>'+intro+'</p><img class="photo" src="'+photoPath+'" alt="'+escape(photo.alt)+'"><dl>'+summary(b).map(([label,value])=>(label==='Zahlungsart'?'</dl><h2>Deine Zahlung</h2><p>'+paymentIntro+'</p><dl>':'')+'<div'+(label==='Gesamtpreis'?' class="grand-total"':'')+'><dt>'+escape(label)+'</dt><dd>'+escape(value.replace(/ · (ab 15 Uhr|bis 10 Uhr)$/,''))+'</dd></div>').join('')+'</dl><p>'+arrivalInfo+'</p><p>'+arrivalDetails+'</p><p>'+goodbye+'<br>Iris</p><address>Geschäftliche Kontaktanschrift<br>'+provider+'<br>'+contact+'</address><section class="documents"><h2>Deine Buchungsbestätigung</h2><p>Hier kannst du deine Buchungsunterlagen herunterladen und für deine Nordsee-Auszeit aufbewahren.</p><div><a class="button" href="B-'+b.booking_no+'.pdf">'+downloadIcon+'Buchungsbestätigung als PDF herunterladen</a><small>Farbige Originalversion</small></div><div><a class="button secondary" href="B-'+b.booking_no+'-druck.pdf">'+printerIcon+'Druckfreundliche PDF-Version</a><small>Für deine Unterlagen – tintensparend gestaltet</small></div><a href="/pilot/direct/start">Zurück zur Startseite</a></section></article>');
 }
 export async function confirmationPdf(b,print=false){
  const pdf=await PDFDocument.create();
@@ -101,7 +104,7 @@ export async function confirmationPdf(b,print=false){
  for(const [label,value] of summary(b)){
   if(label==='Zahlungsart'){
    section('Deine Zahlung');
-   paragraph('Damit wir alles in trockene Tücher bringen, findest du hier deine vereinbarten Zahlungsinformationen.');
+   paragraph(paymentIntro);
   }
   const total=label==='Gesamtpreis',point=total?15:11,face=label==='Gast'?nameFont:total?bold:font;
   const left=wrap(label,total?bold:font,point,227),right=wrap(value,face,point,275);
@@ -117,8 +120,8 @@ export async function confirmationPdf(b,print=false){
  paragraph('Bis einschließlich 30 Tage vor Anreise kannst du kostenfrei stornieren. Danach gelten grundsätzlich 90 % Stornierungskosten gemäß den vereinbarten Buchungsbedingungen.');
  paragraph('Bitte informiere mich schriftlich, falls du deine Reise nicht antreten kannst.');
  section('Gut zu wissen');
- paragraph('Dein Apartment ist am Anreisetag ab 15 Uhr bezugsfertig und steht dir am Abreisetag bis 10 Uhr zur Verfügung.');
- paragraph('Alle wichtigen Informationen zur Anreise, zum Parkplatz und zur Schlüsselübergabe erhältst du rechtzeitig vor deinem Aufenthalt.');
+ paragraph(arrivalInfo);
+ paragraph(arrivalDetails);
  room(71);y-=6;paragraph(intro);paragraph(goodbye,bold);paragraph('Iris');
  for(const [i,page] of pdf.getPages().entries()){
   page.drawText('Geschäftliche Kontaktanschrift: '+provider,{x:40,y:42,font,size:10,color:navy});
