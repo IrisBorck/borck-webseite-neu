@@ -20,7 +20,9 @@ main{max-width:96rem}#tasks,#cards{display:grid;grid-template-columns:repeat(aut
 #stats-result{color:#1e375a;padding-bottom:1rem}
 .stats-metrics,.stats-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.75rem}
 .stats-metrics>div,.stats-charts>section{padding:1rem;margin:0;border:1px solid #d5e4e3;border-radius:12px;background:white}
-.stats-metrics>div{border-top:3px solid #43b5ae}
+.stats-metrics{display:flex;flex-wrap:wrap}
+.stats-metrics>div{flex:1 1 11rem;border-top:3px solid #43b5ae}
+.stats-metrics>div:last-child{display:block;overflow-wrap:normal}
 .stats-metrics dt{font-size:.92rem}.stats-metrics dd{margin:.35rem 0 0;font:700 1.45rem Manrope,sans-serif}
 .stats-charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));margin-block:1rem}
 .stats-charts h3{margin:0 0 .75rem}.stats-charts ul{list-style:none;padding:0;margin:0}.stats-charts li{margin-block:.35rem}

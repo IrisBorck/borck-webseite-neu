@@ -59,8 +59,9 @@ async function openBooking(id){
  }
  const plan=price.payments.map(line=>p(({full:'Gesamtzahlung',deposit:'Anzahlung',balance:'Restzahlung'})[line.kind]+' bis '+day(line.due)+' · '+money(line.cents)));
  const positions=price.lines.filter(l=>l.cents).map(l=>{
-  const line=p((l.quantity>1?l.quantity+' × ':'')+l.label+' · '),copy=document.createElement('button');
-  copy.type='button';copy.textContent=money(l.cents);copy.setAttribute('aria-label',l.label+': '+money(l.cents)+' kopieren');
+  const label=l.displayLabel;
+  const line=p(label+' · '),copy=document.createElement('button');
+  copy.type='button';copy.textContent=money(l.cents);copy.setAttribute('aria-label',label+': '+money(l.cents)+' kopieren');
   copy.onclick=()=>guard(async()=>{await navigator.clipboard.writeText(money(l.cents));el('status').textContent='Betrag kopiert.';});
   line.append(copy);return line;
  });
@@ -119,7 +120,7 @@ el('csv').onclick=()=>guard(async()=>{
   const detail=await api('detail',{id:b.id});if(current===b)current.work=detail.work;await refreshTasks();}
 });
 el('copy').onclick=()=>guard(async()=>{
- await navigator.clipboard.writeText(current.quote.price.lines.filter(l=>l.cents).map(l=>l.label+' · '+l.quantity+' · '+money(l.cents)).concat('Gesamt '+money(current.quote.price.totalCents)).join('\n'));
+ await navigator.clipboard.writeText(current.quote.price.lines.filter(l=>l.cents).map(l=>l.displayLabel+' · '+money(l.cents)).concat('Gesamt '+money(current.quote.price.totalCents)).join('\n'));
  el('status').textContent='Rechnungspositionen kopiert.';
 });
 el('avs').onsubmit=e=>{e.preventDefault();guard(()=>{

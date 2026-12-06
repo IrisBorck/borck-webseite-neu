@@ -1,3 +1,4 @@
+import {bookingLineLabel} from '../../src/lib/booking-line-label.mjs';
 import {customerCsv} from './exports.mjs';
 import {requireThat,exactKeys} from './domain.mjs';
 import {textField} from './direct.mjs';
@@ -49,7 +50,10 @@ export async function manage(store,action,input){
   const receipts=await rows('SELECT amount_cents,paid_on::text,recorded_at,reason FROM aq_receipts WHERE booking_id=$1 ORDER BY recorded_at,id');
   const guestNumber=b.guest_id?(await store.db.query('SELECT guest_no FROM aq_guests WHERE id=$1',[b.guest_id])).rows[0]?.guest_no:null;
   const settings=(await store.db.query('SELECT test_identifier FROM aq_avs_settings')).rows[0];
-  return {id,bookingNumber:b.booking_no,guestNumber,testIdentifier:settings?.test_identifier||'',state:b.state,reason:b.reason,reservationId:b.reservation_id,guestId:b.guest_id,guest:b.guest,quote:b.quote,travellers,card,work,receipts};
+  const price=b.quote.price;
+  const lines=price.lines.map(line=>({...line,displayLabel:bookingLineLabel(line)}));
+  const quote={...b.quote,price:{...price,lines}};
+  return {id,bookingNumber:b.booking_no,guestNumber,testIdentifier:settings?.test_identifier||'',state:b.state,reason:b.reason,reservationId:b.reservation_id,guestId:b.guest_id,guest:b.guest,quote,travellers,card,work,receipts};
  }
  return store.transaction(async db=>{
   const b=(await db.query('SELECT state,document,b.guest FROM aq_bookings b JOIN aq_quotes q ON b.quote_id=q.id WHERE b.id=$1 FOR UPDATE OF b',[id])).rows[0];

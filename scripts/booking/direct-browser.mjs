@@ -206,6 +206,15 @@ try{
     await screen.waitForFunction(label=>[...document.querySelectorAll('[data-period]')].some(b=>b.textContent===label&&b.getAttribute('aria-pressed')==='true'),preset);
    }
    assert(await screen.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   const valueTile=dashboard.locator('.stats-metrics div').filter({hasText:'Gesamter Buchungswert'});
+   assert(await valueTile.evaluate(tile=>{
+    const term=tile.querySelector('dt').firstChild,word=document.createRange();
+    word.setStart(term,term.textContent.indexOf('Buchungswert'));word.setEnd(term,term.length);
+    const value=tile.querySelector('dd');
+    value.textContent='12.345.678,90 €';
+    return word.getClientRects().length===1 && value.scrollWidth<=value.clientWidth+1 &&
+     document.documentElement.scrollWidth<=innerWidth+1;
+   }));
    const fromField=screen.locator('#stats-period [name=from]'),untilField=screen.locator('#stats-period [name=until]');
    const fromBox=await fromField.boundingBox(),untilBox=await untilField.boundingBox();
    assert(width===1440 ? fromBox.y===untilBox.y : untilBox.y>fromBox.y);
@@ -217,6 +226,10 @@ try{
    assert.equal(await screen.locator('#filters select').inputValue(),'information');
    assert.equal(await screen.locator('#tasks button[data-filter="information"] strong').innerText(),'1');await screen.locator('#results button').first().click();
    await screen.locator('#detail').waitFor();assert.match(await screen.locator('#people').innerText(),/04\.02\.1980/);
+   const positions=await screen.locator('#finance').innerText();
+   assert.match(positions,/Unterkunftspreis/);
+   assert.match(positions,/Kurabgabe ·/);
+   assert.doesNotMatch(positions,/Übernachtungspreis|× Kurabgabe/);
    await screen.locator('[name=note]').fill('Interne Testnotiz');await screen.getByRole('button',{name:'Bearbeitungsstand speichern'}).click();await screen.getByText('Gespeichert.',{exact:true}).waitFor();
    assert(await screen.locator('#payment').isHidden());
    await screen.reload();await screen.locator('#results button').first().press('Enter');await screen.locator('#detail').waitFor();assert.equal(await screen.locator('[name=note]').inputValue(),'Interne Testnotiz');
