@@ -42,7 +42,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/,'');
       <div class="choices">{[['transfer','bank','Überweisung'],['card','card','Kreditkarte']].map(([value,icon,label])=><div class="choice"><label><input type="radio" name="payment" required {value}/><Icon name={icon}/><strong>{label}</strong></label></div>)}</div>
       <div data-plan aria-live="polite"></div>
     </fieldset>
-    <section class="finish"><h3>Abschluss der Formularvorschau</h3><p><a target="_blank" rel="noopener" href={base+"/agb/"}>Buchungs- und Stornierungsbedingungen</a> · <a target="_blank" rel="noopener" href={base+'/datenschutz/'}>Datenschutz</a> (jeweils in einem neuen Tab)</p>
+    <section class="finish"><h3>Abschluss der Formularvorschau</h3>
       <BookingLegalSummary kind="terms" fullUrl={base+"/agb/"} /><BookingLegalSummary kind="privacy" fullUrl={base+"/datenschutz/"} />
       <p class="total" data-total></p><button class="button" type="submit"><Icon name="lock"/> Buchung simulieren</button>
       <p class="trust">Sicher buchen · Direkt bei deiner Gastgeberin</p><p>Beim späteren verbindlichen Abschluss lautet der Button „Zahlungspflichtig buchen“.</p>
@@ -68,7 +68,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/,'');
 [data-booking-preview] summary{cursor:pointer;padding:.5rem 0}
 [data-booking-preview] .total{font-weight:700;font-size:1.4rem}
 [data-booking-preview] [data-birth-status]{color:#145c64}
-[data-booking-preview] .field-error,[data-booking-preview] [data-birth-status].field-error{color:#923423}
+[data-booking-preview] .field-error,[data-booking-preview] [data-birth-status].field-error{color:#c00068}
 [data-booking-preview] :focus-visible{outline:3px solid #1e375a;outline-offset:3px}
 
 [data-booking-preview] .overview,[data-booking-preview] .finish{padding:clamp(1rem,3vw,2rem);border-radius:16px}
@@ -96,7 +96,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/,'');
 [data-booking-preview] .offer-accept:not([hidden]){display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:.6rem;min-height:44px;cursor:pointer}
 [data-booking-preview] .offer-accept .field-error{grid-column:1/-1}
 [data-booking-preview] input:is([type=checkbox],[type=radio]){width:22px;height:22px;flex:none;accent-color:#1e375a}
-[data-booking-preview] input[aria-invalid=true]{outline:2px solid #923423;outline-offset:1px}
+[data-booking-preview] input[aria-invalid=true]{outline:2px solid #c00068;outline-offset:1px}
 [data-booking-preview] .field-error:not(:empty){display:block;font-weight:600}
 [data-booking-preview] input:focus-visible{outline:3px solid #1e375a;outline-offset:3px}
 [data-booking-flow][data-repricing] .flow-inner>:not([data-booking-preview]){visibility:hidden}

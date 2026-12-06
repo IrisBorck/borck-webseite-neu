@@ -253,3 +253,9 @@ Die Geburtsdatumsfelder einer Person werden gemeinsam geprüft, sobald die Einga
 Das Statistikereignis entsteht beim Sichtbarwerden des angeforderten Formulars, auch wenn die Kurabgabe erst nach dem Klick vorliegt. Die Hinweise zur Zahlung und Anreise auf der Bestätigungsseite und in beiden PDFs nutzen gemeinsame Textbausteine. „Ändern“ bleibt in der fixierten Reiseübersicht zusammen.
 
 Die persönliche Safari-Abnahme und der Papierausdruck stehen aus. Die gemeinsame Bereitstellung mit 7.9 benötigt eine eigene Freigabe.
+
+## 7.11 · Bedienung und Bestätigungs-PDF
+
+Bei regulärer Anreise wechselt die Datumsauswahl zur Abreise. Die vollständigen Rechtstexte sind über die gekennzeichneten Kurzdialoge im eigenen Tab erreichbar. Eingabefehler verwenden das bestehende Pink. Browser und Server prüfen das PLZ-Format anhand des angegebenen Landes. Weitere Länder können in der gemeinsamen Formattabelle ergänzt werden. Unbekannte Länder behalten die internationale Freitexteingabe.
+
+Der Beginn der PDF-Datentabelle orientiert sich an der tatsächlichen Unterkante des Apartmentfotos. Persönliche Safari-Abnahme und Papierausdruck stehen aus. Für die spätere Hafenmeisterei sind komfortable Anmeldung mit Passwortspeicherung, Abmeldung, sichere Sitzungsverwaltung und konfliktfreie parallele Gast- und Verwaltungszugänge vorgemerkt.

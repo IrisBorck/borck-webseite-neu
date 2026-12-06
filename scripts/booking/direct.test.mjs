@@ -8,7 +8,7 @@ import {PostgresStore} from '../../server/booking/store.mjs';
 import {SimulationProvider,SmoobuProvider} from '../../server/booking/provider.mjs';
 import {BookingService} from '../../server/booking/service.mjs';
 import {manage} from '../../server/booking/management.mjs';
-import {termsVersion} from '../../server/booking/direct.mjs';
+import {directGuest,termsVersion} from '../../server/booking/direct.mjs';
 import {createBookingServer} from '../../server/booking/http.mjs';
 const date=new Date('2026-12-02T12:00Z');
 const selection={apartment:'saphir',arrival:'2026-12-04',departure:'2026-12-12',adults16:2,children3to15:1,infants2:1,extras:{dogs:2,linen:2,towels:1,cot:1,chair:0},categories:['regular','regular']};
@@ -174,4 +174,13 @@ test('7.3 preserves a confirmed guest booking when upgrading the 7.2 database tw
  await db.exec(await migration());
  assert.equal((await store.byKey(key)).booking_no,upgraded.booking_no);
  assert.equal(provider.calls,1);
+});
+
+test('Postleitzahl beim Abschluss nach dem angegebenen Land prüfen',()=>{
+ const s={...selection,totalPeople:4},g=guest();
+ for(const [country,postalCode,valid] of [['Deutschland','1234',false],[' DE ','01A23',false],['Germany','01234',true],['Österreich','0123',true],['Kanada','A1B 2C3',true],['NL','1234 AB',true],['England','SW1A 1AA',true]]){
+  Object.assign(g.lead,{country,postalCode});
+  if(valid)assert.equal(directGuest(g,s,date).postalCode,postalCode);
+  else assert.throws(()=>directGuest(g,s,date));
+ }
 });

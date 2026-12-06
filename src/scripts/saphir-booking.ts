@@ -222,6 +222,23 @@ function editTravel(){if(!wishForm.hidden){showWish(null);submit.hidden=false;}e
 bar.querySelector('[data-edit-travel]')!.addEventListener('click',editTravel);
 form.addEventListener('input',()=>{validate();if(!providerFrame?.hasAttribute('src'))applyForm();});
 form.addEventListener('change',applyForm);
+// Segment editing can emit change while the year is still being typed.
+let typingArrival=false;
+function advanceToDeparture(){
+  if(document.activeElement!==arrival || arrivalStatus(arrival.value)!=='regular' || !arrival.validity.valid)return;
+  departure.focus();
+  try { departure.showPicker?.(); } catch { /* Focus still permits manual date entry. */ }
+}
+arrival.addEventListener('pointerdown',()=>{typingArrival=false;});
+arrival.addEventListener('focus',()=>{typingArrival=false;});
+arrival.addEventListener('keydown',event=>{
+  if(event.key==='Enter' && typingArrival && arrivalStatus(arrival.value)==='regular'){
+    event.preventDefault();advanceToDeparture();
+  } else if(/^\d$/.test(event.key) || ['ArrowUp','ArrowDown','Backspace','Delete'].includes(event.key)){
+    typingArrival=true;
+  }
+});
+arrival.addEventListener('change',()=>{if(!typingArrival)advanceToDeparture();});
 form.addEventListener('submit',event=>{event.preventDefault();if(!applyForm() || !form.reportValidity() || !travel)return;void checkPrice();});
 action.addEventListener('click',()=>{
   if(!travel || (checked && !quote)){editTravel();return;}

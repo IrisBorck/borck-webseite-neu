@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PDFDocument} from 'pdf-lib';
+import {PDFDocument,decodePDFRawStream} from 'pdf-lib';
 import {paymentPlan} from '../../src/lib/payment-plan.mjs';
 import {copyFile,mkdir,mkdtemp,rm,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -32,6 +32,13 @@ test('Bestätigungs-PDFs haben eingebettete Bilder und umbrechende Preislisten',
  for(const print of [false,true]){
   const pdf=await PDFDocument.load(await confirmationPdf(booking,print));
   assert.equal(pdf.getPageCount(),1);
+  // Check positions in the rendered page, including the text above its baseline.
+  const content=Buffer.from(decodePDFRawStream(pdf.getPage(0).node.Contents().lookup(0)).decode()).toString();
+  const images=[...content.matchAll(/q\n1 0 0 1 [\d.]+ ([\d.]+) cm\n[^Q]+?\/Image-[\d]+ Do/g)];
+  const label=Buffer.from('Buchungsnummer').toString('hex').toUpperCase();
+  const row=content.match(new RegExp('1 0 0 1 40 ([\\d.]+) Tm\\n<'+label+'> Tj'));
+  assert.equal(images.length,2);
+  assert(row && Number(images[1][1])-Number(row[1])>=21,'Foto braucht Abstand zur ersten Datenzeile');
   assert(pdf.getPage(0).node.normalizedEntries().XObject.keys().length>=2);
   const extended={...booking,quote:{selection,price:{...price,lines:Array(12).fill(lines).flat()}}};
   assert((await PDFDocument.load(await confirmationPdf(extended,print))).getPageCount()>1);

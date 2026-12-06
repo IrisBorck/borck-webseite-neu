@@ -1,3 +1,4 @@
+import {postalCodeError} from '../lib/postal-code.mjs';
 import {directCheckout} from './direct-checkout';
 import {euro} from '../data/booking-policy.mjs';
 import {extraLines} from '../data/extras.mjs';
@@ -113,7 +114,8 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
     for (const el of form.querySelectorAll<HTMLInputElement>('input[data-field][required]')) {
       const value=el.value.trim();
       const emailInvalid=el.type==='email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-      el.setCustomValidity(!value?'Bitte fülle dieses Feld aus.':emailInvalid?'Bitte gib eine gültige E-Mail-Adresse ein.':'');
+      const postalHint=el.dataset.field==='postalCode' ? postalCodeError(input(form,'[data-field=country]').value,value) : '';
+      el.setCustomValidity(postalHint || (!value?'Bitte fülle dieses Feld aus.':emailInvalid?'Bitte gib eine gültige E-Mail-Adresse ein.':''));
     }
     for (const [i,person] of persons.entries()) {
       const date = readBirth(person);
@@ -163,7 +165,7 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
         '. Bisheriger Gesamtpreis: '+euro(previousTotal)+'. Neuer Gesamtpreis: '+euro(selection.totalCents)+'.');
     }
     for (const el of form.querySelectorAll<HTMLInputElement>('input:not([data-part])')) {
-      if (attempted && !el.disabled) fieldError(el,el.validity.valid?'':el.type==='email'?'Bitte gib eine gültige E-Mail-Adresse ein.':el.type==='radio'?'Bitte wähle eine Option.':el.type==='checkbox'?'Bitte bestätige das angezeigte Angebot und die Buchungsbedingungen.':'Bitte fülle dieses Feld aus.');
+      if (attempted && !el.disabled) fieldError(el,el.validity.valid?'':el.validity.customError?el.validationMessage:el.type==='email'?'Bitte gib eine gültige E-Mail-Adresse ein.':el.type==='radio'?'Bitte wähle eine Option.':el.type==='checkbox'?'Bitte bestätige das angezeigte Angebot und die Buchungsbedingungen.':'Bitte fülle dieses Feld aus.');
     }
     payment();
     return !reviewing && !mismatch && selection.totalCents!=null;

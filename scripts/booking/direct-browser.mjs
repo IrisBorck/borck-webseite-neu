@@ -135,6 +135,15 @@ try{
    assert(session.secure && session.httpOnly && session.sameSite==='Strict');
    const main=form.locator('[data-main-person]');
    for(const [key,value] of Object.entries({firstName:'Test',lastName:'Simulation',street:'Testweg',houseNumber:'7 B',postalCode:'00000',city:'Testort',email:randomUUID()+'@example.invalid'}))await main.locator('[data-field='+key+']').fill(value);
+   const postal=main.locator('[data-field=postalCode]');
+   await postal.fill('0123');
+   await form.locator('[type=submit]').click();
+   assert.match(await postal.evaluate(el=>el.validationMessage),/fünf Ziffern/);
+   assert(await postal.locator('..').getByText(/fünf Ziffern/).isVisible());
+   await main.locator('[data-field=country]').fill('Österreich');
+   assert(await postal.evaluate(el=>el.validity.valid));
+   await main.locator('[data-field=country]').fill('Deutschland');
+   await postal.fill('01234');
    for(const [i,year] of ['1980','1985','2018'].entries()){
     const person=form.locator('[data-person]').nth(i);
     if(i){

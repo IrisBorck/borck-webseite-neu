@@ -98,9 +98,10 @@ export async function confirmationPdf(b,print=false){
  function section(title){room(54);y-=6;paragraph(title,bold,13);}
  newPage();
  const size=image.scaleToFit(print?92:145,print?62:86);
- sheet.drawImage(image,{x:555-size.width,y:y+12-size.height,...size});
+ const photoBottom=y+12-size.height;
+ sheet.drawImage(image,{x:555-size.width,y:photoBottom,...size});
  paragraph(heading,bold,16);paragraph(welcome);
- y-=print?34:52;
+ y=Math.min(y,photoBottom-22);
  for(const [label,value] of summary(b)){
   if(label==='Zahlungsart'){
    section('Deine Zahlung');

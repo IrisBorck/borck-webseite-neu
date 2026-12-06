@@ -1,3 +1,4 @@
+import {postalCodeError} from '../../src/lib/postal-code.mjs';
 import {readSaphirJourney,selectedExtras} from '../../src/lib/saphir-travel.mjs';
 import {bookingWindow} from '../../src/lib/booking-window.mjs';
 import {birthDate} from '../../src/lib/birth-date.mjs';
@@ -40,6 +41,7 @@ export function directGuest(input,s,now){
  const limits={firstName:80,lastName:80,email:254,phone:40,street:160,houseNumber:32,postalCode:20,city:100,country:100};
  exactKeys(input.lead,Object.keys(limits));
  const lead=Object.fromEntries(Object.entries(limits).map(([k,max])=>[k,textField(input.lead[k] ?? '',max,k==='phone'||k==='houseNumber')]));
+ requireThat(!postalCodeError(lead.country,lead.postalCode),'invalid_guest');
  requireThat(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)&&(!lead.phone||/^[+\d ()/.-]{5,40}$/.test(lead.phone)),'invalid_guest');
  requireThat(Array.isArray(input.travellers)&&input.travellers.length===s.totalPeople,'invalid_party');
  const counts={adults16:0,children3to15:0,infants2:0};
