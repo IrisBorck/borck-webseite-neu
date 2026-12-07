@@ -1,3 +1,4 @@
+import {guestEntryURL, readEntry} from '../lib/saphir-handoff.mjs';
 import {setupWish} from './availability-wish';
 import { initBookingPreview } from './booking-preview';
 import {addDays,arrivalStatus} from '../lib/booking-window.mjs';
@@ -39,6 +40,17 @@ function showWish(next:Journey|null){
 const providerBooking=document.querySelector<HTMLDetailsElement>('[data-booking]');
 const providerFrame=document.querySelector<HTMLIFrameElement>('[data-booking-frame]');
 const directLink=document.querySelector<HTMLAnchorElement>('[data-direct-link]');
+const handoff=document.querySelector<HTMLAnchorElement>('[data-preview-handoff]');
+const guestDestination=handoff?.href;
+const taxChoice=document.querySelector<HTMLInputElement>('#tax-special')!;
+const taxLink=handoff ? document.createElement('a') : null;
+if(taxLink){
+  taxChoice.closest('label')!.hidden=true;
+  taxChoice.disabled=true;
+  taxLink.textContent='Kurabgabe im geschützten Test anpassen';
+  taxChoice.closest('label')!.after(taxLink);
+}
+let entryStep:string|null=null;
 let requestedForm=false;
 let openingCounted=false;
 function openDirectForm(){
@@ -113,6 +125,10 @@ function renderPrice(failure?:string) {
   write('[data-price-sum]',total);
   price.textContent = total;
   status.textContent = stayPriceLabel(false,validTax?tax.cents:null,extrasCents(extras));
+  if(handoff && travel && taxLink){
+    handoff.href=guestEntryURL(travel,extras,'formular',guestDestination);
+    taxLink.href=guestEntryURL(travel,extras,'auswahl',guestDestination);
+  }
   if (validTax) updatePreview({travel: travel!, quote, extras, taxCents: validTax ? tax.cents : null,
     totalCents: validTax ? quote.totalCents + extrasCents(extras) + tax.cents : null});
   else updatePreview(null,travel,'Die Kurabgabe ist noch offen.');
@@ -169,7 +185,7 @@ function applyForm() {
     for(const [key,value] of accepted)field(key).value=value;
     validate();return false;
   }
-  if(!preserveTax){correcting=false;requestedForm=false;openingCounted=false;}
+  if(!preserveTax){entryStep=null;correcting=false;requestedForm=false;openingCounted=false;}
   acceptJourney(next);if(automatic && next)timer=setTimeout(()=>void checkPrice(),300);return true;
 }
 async function checkPrice() {
@@ -206,6 +222,14 @@ async function checkPrice() {
       }
     }
     renderPrice(quote?undefined:price.textContent || 'Kein Angebot verfügbar.');
+    if(quote && entryStep){
+      if(entryStep==='formular')openDirectForm();
+      else {
+        taxChoice.focus({preventScroll:true});
+        taxChoice.scrollIntoView({block:'center'});
+      }
+      entryStep=null;
+    }
   } catch {
     if(run!==generation)return;
     showState('Preis derzeit nicht abrufbar','Iris hilft: 0172 7952082');
@@ -244,6 +268,7 @@ action.addEventListener('click',()=>{
   if(!travel || (checked && !quote)){editTravel();return;}
   if(!quote){void checkPrice();return;}
   if(simulation){openDirectForm();return;}
+  if(handoff){location.assign(handoff.href);return;}
   const booking=document.querySelector<HTMLDetailsElement>('[data-booking]')!;booking.open=true;booking.scrollIntoView({block:'start'});booking.querySelector<HTMLElement>('summary')!.focus({preventScroll:true});
 });
 for(const input of extraFields)input.addEventListener('change',()=>{extras={...extras,[input.dataset.extra!]:Number(input.value)};updateExtras();renderPrice();});
@@ -279,6 +304,12 @@ function restore(){
   const params=new URLSearchParams(location.search),legacy=saphirTravel(params),next=readSaphirJourney(params);
   for(const key of ['arrival','departure'])field(key).value=validDate(params.get(key))?params.get(key)!:'';
   for(const key of partyKeys)field(key).value=next?String(next[key]):key!=='adults16' && !legacy ? (params.get(key) ?? '0') : '';
+  const entry=simulation && readEntry(location.hash,next);
+  if(entry){
+    extras=entry.extras;
+    entryStep=entry.step;
+    history.replaceState(null,'',location.pathname+location.search);
+  }
   automatic=Boolean(next);editor.open=!next;
   acceptJourney(next);
   if(next)void checkPrice();

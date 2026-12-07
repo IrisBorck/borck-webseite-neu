@@ -47,7 +47,7 @@ try {
       if(path.endsWith('/apartments/saphir/index.html')){
         const html=await readFile(path,'utf8');
         // Builds without an availability URL can exercise the same fixture.
-        return route.fulfill({contentType:'text/html',body:html.replace(/data-saphir-booking data-endpoint(?:="")?(?=\s)/,'data-saphir-booking data-endpoint="https://api.nordsee-buesum-fewo.de/availability"').replace("connect-src 'none'",'connect-src https://api.nordsee-buesum-fewo.de')});
+        return route.fulfill({contentType:'text/html',body:html.replace(/<a class="button" data-preview-handoff[^>]*>Zur Buchung<\/a>/,'<p data-preview-link><a href="#formularvorschau">Formularvorschau</a></p>').replace(/data-saphir-booking data-endpoint(?:="")?(?=\s)/,'data-saphir-booking data-endpoint="https://api.nordsee-buesum-fewo.de/availability"').replace("connect-src 'none'",'connect-src https://api.nordsee-buesum-fewo.de')});
       }
       return route.fulfill({path});
     });

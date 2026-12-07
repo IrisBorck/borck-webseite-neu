@@ -1,3 +1,4 @@
+import {pagesHandoff} from './pages-handoff.mjs';
 import {chromium,webkit} from 'playwright';
 import executable from '@sparticuz/chromium';
 import assert from 'node:assert/strict';
@@ -21,9 +22,10 @@ try{
   const r=await runtime(env),service=new BookingService({...r,env,clock:()=>now});
   const config={user:'pilot',password:randomUUID(),origin:''},server=await createBookingServer({service,config});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  let rejectQuoteOrigin=false;
+  let rejectQuoteOrigin=false, handoffChallenges=0;
   const proxy=createHttpsServer({key:readFileSync(join(certDir,'key')),cert:readFileSync(join(certDir,'crt'))},(req,res)=>{
    const upstream=forward({hostname:'127.0.0.1',port:server.address().port,path:req.url,method:req.method,headers:{...req.headers,host:'127.0.0.1:'+server.address().port,...(rejectQuoteOrigin && req.url==='/pilot/direct/quotes'?{origin:'https://example.invalid'}:{})}},reply=>{
+    if(reply.statusCode===401 && req.url.startsWith('/pilot/direct/?'))handoffChallenges++;
     res.writeHead(reply.statusCode,reply.headers);reply.pipe(res);
    });
    upstream.on('error',()=>res.destroy());req.pipe(upstream);
@@ -32,18 +34,18 @@ try{
   config.origin='https://127.0.0.1:'+proxy.address().port;
   const context=async role=>{
    const user=env['BOOKING_'+role+'_USER'],password=env['BOOKING_'+role+'_PASSWORD'];
-   const c=await browser.newContext({viewport:{width,height:900},hasTouch:width<600,httpCredentials:{username:user,password},locale:'de-DE',ignoreHTTPSErrors:true});
+   const c=await browser.newContext({viewport:{width,height:900},hasTouch:width<600,httpCredentials:{username:user,password,origin:config.origin},locale:'de-DE',ignoreHTTPSErrors:true});
    await c.route(url=>url.origin!==config.origin,route=>route.abort());return c;
   };
-  const guest=await context('DIRECT'),admin=await context('ADMIN');
+  let guest=await context('DIRECT');const admin=await context('ADMIN');
   try{
-   const page=await guest.newPage();await page.clock.setFixedTime(now);const errors=[];
+   let page=await guest.newPage();await page.clock.setFixedTime(now);const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    page.setDefaultTimeout(9000);
    if(width===390)await page.addInitScript(()=>Object.defineProperty(AbortSignal,'timeout',{value:undefined}));
    await page.goto(config.origin+'/pilot/direct/');
-   const root=page.locator('[data-server-simulation]'), form=root.locator('form');
-   const journey=page.locator('#saphir-travel-form');
+   let root=page.locator('[data-server-simulation]'), form=root.locator('form');
+   let journey=page.locator('#saphir-travel-form');
    assert.equal(await journey.locator('[name=infants2]').inputValue(),'0');
    assert.equal(await journey.locator('[name=children3to15]').inputValue(),'0');
    {
@@ -87,6 +89,17 @@ try{
     assert.equal(await journey.locator('[name=arrival]').inputValue(),'2026-12-14');
     r.provider.records.delete(42);
    }
+   if(width===1440){
+    await guest.close();
+    guest=await context('DIRECT');
+    page=await guest.newPage();
+    await page.clock.setFixedTime(now);
+    page.on('pageerror',e=>errors.push(e.message));
+    root=page.locator('[data-server-simulation]');form=root.locator('form');
+    journey=page.locator('#saphir-travel-form');
+    await pagesHandoff(page, config.origin);
+    assert(handoffChallenges>0,'Anmeldung beim Übergang in eine neue Gastsitzung');
+   }else{
    for(const [key,value] of [['arrival','2026-12-07'],['departure','2026-12-14']])
     await journey.locator('[name='+key+']').fill(value);
    await journey.locator('[name=adults16]').selectOption('2');
@@ -96,11 +109,12 @@ try{
    assert.match(await page.locator('[data-stay-status]').innerText(),/Gesamtpreis inkl. 44,80.*Kurabgabe$/);
    await page.locator('[data-extra=linen]').selectOption('3');
    await page.locator('[data-extra=towels]').selectOption('3');
+   }
    async function totals(total){
     await page.waitForFunction(value=>['[data-price-sum]','[data-stay-price]','[data-total]','.finish [data-total]'].every(s=>document.querySelector(s)?.textContent?.includes(value)),total);
     assert.match(await page.locator('[data-base-price]').innerText(),/550,00/);
    }
-   assert(await root.isHidden());
+   if(width!==1440)assert(await root.isHidden());
    if(width===320){
     await page.locator('[data-book-saphir]').click();
     await form.getByText('Aktuelles Serverangebot für Saphir',{exact:false}).waitFor();
@@ -114,7 +128,7 @@ try{
    }
    const delayed=width===390;
    if(delayed)await page.evaluate(()=>document.dispatchEvent(new CustomEvent('saphir-tax-result',{detail:null})));
-   await page.locator('[data-book-saphir]').click();
+   if(width!==1440)await page.locator('[data-book-saphir]').click();
    if(delayed){
     assert(await root.isHidden());
     await page.locator('[data-book-saphir]').click();

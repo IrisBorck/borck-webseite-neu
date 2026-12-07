@@ -18,6 +18,9 @@ import SaphirBookingBar from '../../components/apartment/SaphirBookingBar.astro'
 import SaphirExtras from '../../components/apartment/SaphirExtras.astro';
 import SaphirPriceSummary from '../../components/apartment/SaphirPriceSummary.astro';
 import { apartmentBooking } from '../../data/booking-policy.mjs';
+import {guestEntry} from '../../lib/saphir-handoff.mjs';
+import {previewOrigin} from '../../data/site.mjs';
+const testEntry = Astro.site?.origin === previewOrigin;
 const endpoint = import.meta.env.PUBLIC_AVAILABILITY_URL || '';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const photos = images.filter(p => p.file.includes('Saphir'));
@@ -30,7 +33,7 @@ function routeText(route: {meters:number|null, minutes:number|null}) {
 }
 const previewIndexes = [0, 1, 2, 3, 5, 13];
 ---
-<Layout bookingEnabled searchEndpoint={endpoint} title="Saphir · Terrasse & Gartenblick · Haus Aquamarin Büsum" description="Saphir im Haus Aquamarin: 60 m² im Erdgeschoss, bis zu vier Personen, zwei Schlafzimmer und Terrasse mit Gartenblick. Alle Fotos, Ausstattung, Belegungskalender, Kurabgaben-Rechner und direkte Buchung.">
+<Layout bookingEnabled={!testEntry} searchEndpoint={endpoint} title="Saphir · Terrasse & Gartenblick · Haus Aquamarin Büsum" description="Saphir im Haus Aquamarin: 60 m² im Erdgeschoss, bis zu vier Personen, zwei Schlafzimmer und Terrasse mit Gartenblick. Alle Fotos, Ausstattung, Belegungskalender, Kurabgaben-Rechner und direkte Buchung.">
 <a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a>
 <div class="preview-banner">Neue Website · Vorschau <span>— Saphir direkt buchen.</span></div>
 <Header availabilityHref="#saphir-price-entry" />
@@ -55,9 +58,9 @@ const previewIndexes = [0, 1, 2, 3, 5, 13];
 <PersonalBooking variant="apartment" />
 <section class="booking-flow" data-booking-flow hidden aria-label="Dein Aufenthalt in Saphir">
 <div class="container flow-inner">
-<div class="flow-card"><SaphirExtras /></div>
+<div class="flow-card"><SaphirExtras testEntry={testEntry} /></div>
 <VisitorTaxCalculator maxPeople={4} />
-<div class="flow-card"><SaphirPriceSummary /><!--saphir-provider-start--><p data-preview-link><a href="#formularvorschau">Eigenes Buchungsformular mit Testdaten ausprobieren</a></p><h3>Bisheriger Buchungsweg über Smoobu</h3><BookingSection apartment={apartmentBooking.saphir} compact /><!--saphir-provider-end--></div>
+<div class="flow-card"><SaphirPriceSummary testEntry={testEntry} /><!--saphir-provider-start-->{testEntry ? <div id="buchung"><p>Geschützte Testbuchung · Gastlogin erforderlich. Der Abschluss ist simuliert.</p><a class="button" data-preview-handoff href={guestEntry}>Zur Buchung</a></div> : <><p data-preview-link><a href="#formularvorschau">Eigenes Buchungsformular mit Testdaten ausprobieren</a></p><h3>Bisheriger Buchungsweg über Smoobu</h3><BookingSection apartment={apartmentBooking.saphir} compact /></>}<!--saphir-provider-end--></div>
 <BookingPreview apartment={apartmentBooking.saphir.name} />
 </div>
 </section>

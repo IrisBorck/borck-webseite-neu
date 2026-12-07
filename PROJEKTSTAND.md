@@ -259,3 +259,11 @@ Die persönliche Safari-Abnahme und der Papierausdruck stehen aus. Die gemeinsam
 Bei regulärer Anreise wechselt die Datumsauswahl zur Abreise. Die vollständigen Rechtstexte sind über die gekennzeichneten Kurzdialoge im eigenen Tab erreichbar. Eingabefehler verwenden das bestehende Pink. Browser und Server prüfen das PLZ-Format anhand des angegebenen Landes. Weitere Länder können in der gemeinsamen Formattabelle ergänzt werden. Unbekannte Länder behalten die internationale Freitexteingabe.
 
 Der Beginn der PDF-Datentabelle orientiert sich an der tatsächlichen Unterkante des Apartmentfotos. Persönliche Safari-Abnahme und Papierausdruck stehen aus. Für die spätere Hafenmeisterei sind komfortable Anmeldung mit Passwortspeicherung, Abmeldung, sichere Sitzungsverwaltung und konfliktfreie parallele Gast- und Verwaltungszugänge vorgemerkt.
+
+## Paket 7.12 – Saphir von der Startseite bis zur Testbestätigung
+
+Die Saphir-Seite der Pages-Vorschau übernimmt nach „Zur Buchung“ Reisedaten, Altersgruppen und Zusatzleistungen in die geschützte Gastansicht. Die reguläre Kurabgabe wird dort erneut berechnet. Wer die Kurabgabe individuell anpassen möchte, wechselt schon an dieser Stelle in den geschützten Bereich und trifft die Auswahl dort einmalig. Zugangsdaten, personenbezogene Angaben und Preise werden nicht über den Einstiegslink übertragen.
+
+Der geschützte Dienst prüft den Zeitraum erneut und erstellt das maßgebliche Serverangebot. Der Kalender kann freie Nächte ausweisen, die durch lokale Simulationsbuchungen inzwischen belegt sind. Für Marvins Prüfung ist der 08.–15.03.2027 mit zwei Personen ein Kandidat (lesende Unterkunftsabfrage: 840,00 €). Vor der persönlichen Abnahme die Verfügbarkeit auf der aktualisierten geschützten Instanz erneut prüfen.
+
+Geprüft mit synthetischen Daten: Startseite, Saphir, tatsächliche HTTP-Anmeldeanforderung beim Wechsel des Ursprungs, Übernahme von zwei Erwachsenen, einem Kind und je drei Wäschepaketen, abweichender neu berechneter Serverpreis, simulierter Abschluss, Wiederaufnahme, beide PDFs und Hafenmeisterei. Die Chromium-Buchungsprüfung umfasst 1440, 390 und 320 Pixel. Vorschau- und Produktionsbuild, Apartmentprüfungen, 37 Buchungstests und sechs Kontaktprüfungen erfolgreich. Gemeinsame Veröffentlichung und persönliche Safari-Abnahme stehen aus.

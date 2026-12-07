@@ -5,7 +5,9 @@ import { JSDOM } from 'jsdom';
 
 // Execute the actual page scripts against the built HTML, with no external
 // resources or booking requests. This is DOM verification, not a visual test.
-const html = fs.readFileSync('dist/apartments/saphir/index.html','utf8');
+const legacy = process.argv[2] === 'production';
+const html = fs.readFileSync((legacy?'dist-production':'dist')+'/apartments/saphir/index.html','utf8');
+const booking = legacy?'[data-booking]':'[data-preview-handoff]';
 const {outputFiles} = await build({stdin:{contents:"import './src/scripts/saphir-booking.ts'; import './src/scripts/visitor-tax.ts'; import './src/scripts/apartment-booking.ts'; import './src/scripts/saphir-gallery.ts';",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',platform:'browser'});
 const dom = new JSDOM(html,{url:'https://irisborck.github.io/borck-webseite-neu/apartments/saphir/?arrival=2026-10-05&departure=2026-10-09&guests=2',runScripts:'outside-only',pretendToBeVisual:true});
 const {window:w} = dom;
@@ -77,13 +79,14 @@ $('[data-tax-details] summary').click();assert.equal($('[data-tax-details]').ope
 $('[data-tax-details] summary').click();assert.equal($('[data-tax-details]').open,false);
 assert.equal($('[data-tax-calculator] button[type=submit]'),null);
 const flow=$('[data-booking-flow]');
-for(const selector of ['.optional','[data-tax-calculator]','.price-summary','[data-booking]'])assert.ok(flow.contains($(selector)));
-for(const [a,b] of [['#saphir-price-entry','.optional'],['.optional','[data-tax-calculator]'],['[data-tax-calculator]','.price-summary'],['.price-summary','[data-booking]'],['[data-booking]','#equipment-title']])assert.ok($(a).compareDocumentPosition($(b)) & w.Node.DOCUMENT_POSITION_FOLLOWING);
-assert.match(text('[data-booking] .closed-label'),/Zur Buchung/);
+for(const selector of ['.optional','[data-tax-calculator]','.price-summary',booking])assert.ok(flow.contains($(selector)));
+for(const [a,b] of [['#saphir-price-entry','.optional'],['.optional','[data-tax-calculator]'],['[data-tax-calculator]','.price-summary'],['.price-summary',booking],[booking,'#equipment-title']])assert.ok($(a).compareDocumentPosition($(b)) & w.Node.DOCUMENT_POSITION_FOLLOWING);
+assert.match(text(legacy?'[data-booking] .closed-label':booking),/Zur Buchung/);
 assert.ok(w.document.querySelector('header a[href="#saphir-price-entry"]'));
 assertTotal();
 for(const [key,value] of Object.entries({linen:'2',towels:'3',cot:'1',chair:'1',dogs:'2'}))fill(`[data-extra=${key}]`,value);
 assert.match(text('[data-extras-price]'),/130,00/);assert.match(text('[data-price-sum]'),/655,00/);assertTotal();
+if(legacy){
 $('#tax-special').checked=true;event($('#tax-special'),'change');
 assert.equal($('#tax-people').hidden,false);assert.equal($('[data-person-fields]').children.length,1);
 fill('[data-person-fields] select','gdb80');assert.match(text('[data-tax-price]'),/14,00/);assert.match(text('[data-price-sum]'),/649,00/);assertTotal();
@@ -98,9 +101,17 @@ fill('[name=departure]','2026-10-10');assert.equal(warnings,1);
 assert.equal($('[name=departure]').value,'2026-10-09');assert.match(text('[data-stay-price]'),/655,00/);
 w.confirm=()=>{warnings++;return true;};
 fill('[name=departure]','2026-10-10');
-assert.equal($('[data-price-breakdown]').hidden,true);hiddenFlow();assert.equal($('[data-booking]').open,false);
+assert.equal($('[data-price-breakdown]').hidden,true);hiddenFlow();if(legacy)assert.equal($('[data-booking]').open,false);
 assert.match($('[data-booking-window]').href,/departureDate=10%2F10%2F2026/);
 assert.equal($('[data-booking-frame]').src,$('[data-booking-window]').href);
+ }else{
+  assert.equal($('#tax-special').disabled,true);
+  const target=new URL($(booking).href);
+  assert.equal(target.origin+target.pathname,'https://api.nordsee-buesum-fewo.de/pilot/direct/');
+  assert.equal(target.hash,'#schritt=formular&linen=2&towels=3&cot=1&chair=1&dogs=2');
+  fill('[name=departure]','2026-10-10');
+  hiddenFlow();
+}
 search();reply(pending.at(-1),{status:'available',baseCents:52000,currency:'EUR'});await tick();
 assert.match(text('[data-short-price]'),/^0,00/);assert.match(text('[data-tax-price]'),/24,00/);assert.match(text('[data-price-sum]'),/674,00/);
 fill('[name=departure]','2026-10-11');search();const stale=pending.at(-1);
@@ -109,7 +120,7 @@ assert.equal(stale.options.signal.aborted,true);
 reply(current,{status:'minimum_stay',minimumNights:4});await tick();
 reply(stale,{status:'available',baseCents:99900,currency:'EUR'});await tick();
 assert.match(text('[data-stay-price]'),/Mindestaufenthalt: 4 Nächte · gewählt: 3 Nächte/);
-assert.equal($('[data-price-breakdown]').hidden,true);hiddenFlow();assert.equal($('[data-booking]').open,false);
+assert.equal($('[data-price-breakdown]').hidden,true);hiddenFlow();if(legacy)assert.equal($('[data-booking]').open,false);
 $('[data-book-saphir]').click();assert.equal(w.document.activeElement,$('[name=arrival]'));
 fill('[name=departure]','2026-10-09');search();pending.at(-1).reject(new Error('Network unavailable'));await tick();
 assert.match(text('[data-book-saphir]'),/Erneut prüfen/);
@@ -126,8 +137,8 @@ fill('[name=arrival]','2027-01-05');fill('[name=departure]','2027-01-09');search
 reply(pending.at(-1),{status:'available',baseCents:42000,currency:'EUR'});await tick();
 assert.doesNotMatch(text('[data-sum-label]'),/ohne Kurabgabe/,'2027 includes centrally calculated tax');
 assert.match(text('[data-tax-price]'),/17,60/);assertTotal();assert.doesNotMatch(text('[data-stay-status]'),/ohne Kurabgabe/);
-$('[data-booking] summary').click();await tick();assert.equal($('[data-booking]').open,true);
-$('[data-booking] summary').click();await tick();assert.equal($('[data-booking]').open,false);
+if(legacy){$('[data-booking] summary').click();await tick();assert.equal($('[data-booking]').open,true);
+$('[data-booking] summary').click();await tick();assert.equal($('[data-booking]').open,false);}
 // Reload/BFCache journey contains only explicitly provided age bands.
 w.history.replaceState(null,'','?arrival=2026-10-05&departure=2026-10-09&guests=3&adults16=2&children3to15=1&infants2=0');
 w.dispatchEvent(new w.PageTransitionEvent('pageshow',{persisted:true}));
@@ -194,7 +205,7 @@ assert.equal(f('[data-booking-flow]').hidden,false);
 assert.match(f('[data-price-sum]').textContent,/545,00/);
 assert.equal(f('[data-book-saphir]').textContent,'Zur Buchung');
 assert.match(f('[data-travel-summary]').textContent,/2 Erwachsene · 2 Kinder · 1 Kleinkind/);
-assert.equal(f('[data-booking-frame]').hasAttribute('src'),false,'Background price check never opens provider booking');
+assert.equal(Boolean(f('[data-booking-frame]')?.hasAttribute('src')),false,'Background price check never opens provider booking');
 f('#saphir-travel-form').dispatchEvent(new family.w.Event('submit',{bubbles:true,cancelable:true}));assert.equal(family.requests.length,1,'Enter on confirmed state cannot repeat the check');
 f('[data-edit-travel]').click();assert.equal(f('[data-journey-editor]').open,true);
 family.change('departure','2026-10-10');family.change('departure','2026-10-11');await debounce();assert.equal(family.requests.length,2);
@@ -202,7 +213,7 @@ assert.equal(f('[data-booking-flow]').hidden,true);
 const obsolete=family.requests[1];family.change('infants2','2');assert.equal(obsolete.options.signal.aborted,true);await debounce();assert.equal(family.requests.length,3);
 reply(family.requests[2],{status:'unavailable'});await tick();reply(obsolete,{status:'available',baseCents:1,currency:'EUR'});await tick();
 assert.equal(f('[data-booking-flow]').hidden,true);assert.match(f('[data-primary-status]').textContent,/Wunschtermin belegt/);
-const back=new URL(f('[data-back-apartments]').href);assert.equal(back.pathname,'/borck-webseite-neu/apartments/');assert.equal(back.searchParams.get('infants2'),'2');
+const back=new URL(f('[data-back-apartments]').href);assert.equal(back.pathname,legacy?'/apartments/':'/borck-webseite-neu/apartments/');assert.equal(back.searchParams.get('infants2'),'2');
 assert.equal(f('[data-book-saphir]').textContent,'Zeitraum ändern');
 family.change('departure','2026-10-05');await debounce();assert.equal(family.requests.length,3,'Invalid dates never requery');
 family.w.close();
