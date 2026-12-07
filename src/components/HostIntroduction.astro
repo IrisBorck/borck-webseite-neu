@@ -1,0 +1,37 @@
+---
+import NewTabHint from "./NewTabHint.astro";
+import Photo from './Photo.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<section class="section host" id="iris" aria-labelledby="host-title">
+  <div class="container split portrait">
+    <Photo stem="iris-mia" alt="Iris, Gastgeberin im Haus Aquamarin in Büsum, mit ihrer Hündin Mia." class="host-photo" />
+    <div>
+      <p class="eyebrow">Deine Gastgeberin</p>
+      <h2 id="host-title">Moin, ich bin Iris.</h2>
+      <p class="lead">Deine Gastgeberin im Haus Aquamarin in Büsum.</p>
+      <p>Vom gemütlichen Studio-Apartment bis zur geräumigen Familienferienwohnung – bei mir findest du dein Zuhause fernab von Zuhause.</p>
+      <p>Mir ist wichtig, dass du dich von Anfang an wohlfühlst, unkompliziert ankommst und die Nordsee ganz nach deinen Vorstellungen genießen kannst.</p>
+      <h3>Herzlichkeit &amp; Vielfalt</h3>
+      <p>Bei mir sind alle Gäste willkommen – unabhängig von Herkunft, Alter oder persönlichen Lebensumständen. Ich möchte, dass du dich willkommen und wertgeschätzt fühlst.</p>
+      <p>Ob du Fragen zu deiner Buchung hast oder persönliche Tipps für deinen Aufenthalt suchst – ich helfe dir gerne weiter.</p>
+      <p>Ich freue mich darauf, deine Gastgeberin zu sein!</p>
+      <p>💙 Mit maritimen Grüßen<br />Iris</p>
+      <a class="button" href={base+'/kontakt/'}>Schreib mir gerne</a>
+    </div>
+  </div>
+</section>
+<section class="section sand" aria-labelledby="ocean-title"><div class="container">
+  <p class="eyebrow">Meeresschutz</p><h2 id="ocean-title">Man schützt nur, was man liebt.</h2>
+  <p>Als Gastgeberin an der Nordsee liegt mir der Schutz unserer Meere besonders am Herzen.</p>
+  <p>Ich möchte dir nicht nur ein schönes Zuhause auf Zeit bieten, sondern auch den Blick für die Schönheit und Zerbrechlichkeit unserer Ozeane schärfen.</p>
+  <div class="recommend-grid">
+    <article><h3><a target="_blank" rel="noopener noreferrer" href="https://missionerde.de/">Mission Erde – Robert Marc Lehmann <NewTabHint /></a></h3><p>Aufklärung und Einsatz für den Schutz unserer Natur und ihrer Bewohner – direkt vor unserer Küste und weltweit.</p></article>
+    <article><h3><a target="_blank" rel="noopener noreferrer" href="https://www.heroesofthesea.com/">Heroes of the Sea – York Hovest <NewTabHint /></a></h3><p>Expeditionen, Bildbände und starke Geschichten von Menschen, die sich aktiv für den Schutz unserer Ozeane einsetzen.</p></article>
+    <article><h3><a target="_blank" rel="noopener noreferrer" href="https://www.cpwf.de/">Captain Paul Watson Foundation Germany <NewTabHint /></a></h3><p>Engagement für den Schutz der Meere und ihrer Bewohner vor illegaler Ausbeutung.</p></article>
+  </div><p>Schau gerne bei diesen Organisationen vorbei – vielleicht nimmst du nach deinem Urlaub in Büsum nicht nur Sand in den Schuhen, sondern auch ein neues Bewusstsein für unsere Weltmeere mit nach Hause.</p>
+</div></section>
+<style>
+.portrait h3,.portrait .button,.recommend-grid{margin-top:1.5rem}
+.recommend-grid{margin-bottom:1.5rem}.recommend-grid a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+</style>

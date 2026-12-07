@@ -1,0 +1,54 @@
+---
+import Layout from '../layouts/ApartmentLayout.astro';
+import Header from '../components/ApartmentHeader.astro';
+import Footer from '../components/ApartmentFooter.astro';
+import {house} from '../data/house.mjs';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const endpoint = import.meta.env.PUBLIC_CONTACT_URL || '';
+if (endpoint) {
+  const url = new URL(endpoint);
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || url.pathname !== '/v1/contact') throw Error('PUBLIC_CONTACT_URL: HTTPS-Endpunkt /v1/contact erwartet.');
+}
+---
+<Layout title="Kontakt zu Iris in Büsum | Haus Aquamarin" description="Schreib Iris im Haus Aquamarin in Büsum – für Fragen zu deiner Ferienwohnung, zur Anreise und zu deinem Urlaub an der Perlebucht." searchEndpoint={endpoint}>
+<a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a>
+<div class="preview-banner">Neue Website · Vorschau</div>
+<Header />
+<main id="inhalt" class="section sand"><div class="container">
+  <p class="eyebrow">Haus Aquamarin · Büsum</p>
+  <h1>Kontakt</h1>
+  <div class="contact-grid">
+    <section aria-labelledby="welcome">
+      <img class="postcard" src={base+'/images/kontakt-maritim-1200.webp'} srcset={base+'/images/kontakt-maritim-640.webp 640w, '+base+'/images/kontakt-maritim-1200.webp 1200w'} sizes="(max-width: 760px) 100vw, 47vw" width="1200" height="800" alt="Maritime Postkarte mit Haus Aquamarin: Moin Iris, wir hätten da mal ’ne Frage …" />
+      <h2 id="welcome">Moin! Schön, von dir zu hören.</h2>
+      <p>Hast du Fragen oder möchtest du deinen Urlaub direkt hinterm Deich planen?</p>
+      <p>Egal, ob du allein oder mit der ganzen Familie anreist – ich bin für dich da.</p>
+      <p>Ob du eines meiner Apartments im Haus Aquamarin buchen möchtest oder Tipps für deinen Besuch in Büsum brauchst – melde dich einfach bei mir.</p>
+      <div class="contact-direct"><a href={'tel:'+house.telephone}>Anrufen: {house.phoneDisplay}</a><a href={house.whatsapp} aria-label={house.whatsappLabel} target="_blank" rel="noopener noreferrer">Nachricht per WhatsApp</a><a href={'mailto:'+house.email}>{house.email}</a></div>
+    </section>
+    <section class="contact-paper" aria-labelledby="write"><p class="eyebrow">Dein direkter Draht</p><h2 id="write">Schreib mir gerne.</h2>
+      <form id="contact-form" method="post" data-endpoint={endpoint}>
+        <p class="note">Mit * gekennzeichnete Felder sind erforderlich.</p>
+        <label for="contact-name">Wie darf ich dich nennen? *</label><input id="contact-name" name="name" autocomplete="name" maxlength="100" required />
+        <label for="contact-email">Deine E-Mail für meine Antwort *</label><input id="contact-email" type="email" name="email" autocomplete="email" maxlength="254" required />
+        <label for="contact-phone">Deine Telefonnummer (freiwillig)</label><input id="contact-phone" type="tel" name="phone" autocomplete="tel" maxlength="40" pattern="[0-9\+\(\) .\/\-]{1,40}" title="Bitte nur Ziffern, Leerzeichen und übliche Telefonnummernzeichen verwenden." />
+        <label for="contact-message">Was kann ich für dich tun? *</label><textarea id="contact-message" name="message" rows="7" maxlength="4000" required></textarea>
+        <div class="trap" aria-hidden="true" inert><label for="contact-website">Website (bitte leer lassen)</label><input tabindex="-1" id="contact-website" name="website" autocomplete="off" /></div>
+        <p class="note">Ich verwende deine Angaben, um deine Anfrage zu beantworten. Mehr dazu in der <a href={base+'/datenschutz/#5-kontaktaufnahme-und-kontaktformular'}>Datenschutzerklärung</a>.</p>
+        {!endpoint && <p class="notice">Das Formular ist in dieser Vorschau noch nicht für den Versand freigeschaltet. Du erreichst mich direkt per E-Mail, Telefon oder WhatsApp.</p>}
+        <noscript><p>Für das Formular ist JavaScript erforderlich. Bitte nutze alternativ meine E-Mail-Adresse.</p></noscript>
+        <button class="button" type="submit" disabled>Nachricht an Iris schicken</button>
+        <p id="contact-status" role="status" aria-live="polite"></p>
+      </form>
+      <div id="contact-success" hidden tabindex="-1"><h3>Nachricht an Bord!</h3><p>Ich melde mich in Kürze bei dir.</p><p>Maritime Grüße<br/>Iris 💙</p></div>
+    </section>
+  </div>
+</div></main>
+<Footer />
+<script src="../scripts/apartment-shell.ts"></script>
+<script src="../scripts/contact.ts"></script>
+</Layout>
+<style>
+.contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1.5rem,5vw,4.5rem);align-items:start;margin-top:2rem}.postcard{width:100%;height:auto;border-radius:1rem;display:block;margin-bottom:1.7rem}.contact-grid section>p:not(.eyebrow),#contact-success p{margin-top:.8rem}.contact-direct{display:grid;gap:.55rem;margin-top:1.4rem}.contact-grid a{color:#165a63;text-decoration:underline;text-underline-offset:.15em}.contact-paper{background:white;border:1px solid var(--line);padding:clamp(1.1rem,3vw,2.25rem);border-radius:1.4rem;box-shadow:var(--shadow)}.contact-paper form{display:grid;gap:.55rem;margin-top:1rem}.contact-paper label{font-weight:700;margin-top:.25rem}.contact-paper input,.contact-paper textarea{width:100%;border:1px solid #657e85;border-radius:.55rem;background:white;padding:.65rem .8rem;font:inherit;color:var(--navy)}.contact-paper textarea{resize:vertical;min-height:8rem}.contact-paper button{justify-self:start}.contact-paper .note{font-size:.92rem}.notice,#contact-status:not(:empty){padding:.7rem .85rem;background:var(--aqua);border-radius:.6rem}.trap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.contact-grid [hidden]{display:none}.contact-paper button:disabled{opacity:.65;cursor:not-allowed}#contact-success{margin-top:1.5rem}
+@media(max-width:760px){.contact-grid{grid-template-columns:minmax(0,1fr)}}
+</style>

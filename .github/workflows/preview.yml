@@ -10,16 +10,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: npm run test:apartments
+      - run: npm run test:booking
+      - run: python3 -B -m unittest discover -s scripts/contact -p 'test_*.py'
       - run: npm run build
         env:
           ASTRO_TELEMETRY_DISABLED: '1'
-      - uses: actions/upload-artifact@v4
+          PUBLIC_CONTACT_URL: ${{ vars.PUBLIC_CONTACT_URL }}
+          PUBLIC_MAPS_EMBED_KEY: ${{ vars.PUBLIC_MAPS_EMBED_KEY }}
+          PUBLIC_AVAILABILITY_URL: ${{ vars.PUBLIC_AVAILABILITY_URL }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: haus-aquamarin-startseite
           path: dist

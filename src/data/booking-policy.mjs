@@ -1,4 +1,7 @@
+import { searchApartments } from './apartment-search.mjs';
+const saphir = searchApartments.find(a => a.id === 'saphir');
 export const bookingPolicy = {
+  cutoffHour: 16,
   shortStayCents: 8500,
   shortStayBelowNights: 5,
   depositCents: 5000,
@@ -8,10 +11,10 @@ export const bookingPolicy = {
 };
 export const apartmentBooking = {
   saphir: {
-    name: 'Saphir',
-    apartmentId: '133655',
+    name: 'Saphir', floor: 'Erdgeschoss',
+    apartmentId: String(saphir.providerId),
     // Exakte iframe-Adresse aus dem bestehenden Smoobu-Embed der Produktivseite.
-    url: 'https://booking.smoobu.com/9A40536?apartmentId=133655',
+    url: `https://booking.smoobu.com/9A40536?apartmentId=${saphir.providerId}`,
     showFourNightHint: false,
   },
 };

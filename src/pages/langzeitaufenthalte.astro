@@ -1,0 +1,19 @@
+---
+import Footer from '../components/ApartmentFooter.astro';
+import Layout from '../layouts/Layout.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Layout title="Langzeitaufenthalte & Monatspreise | Haus Aquamarin">
+<a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a>
+<div class="preview-banner">Neue Website · Vorschau</div>
+<main id="inhalt" class="section"><div class="container">
+<a class="text-link" href={`${base}/`}>Zurück zur Startseite</a>
+<p class="eyebrow">HAUS AQUAMARIN · BÜSUM</p>
+<h1>Langzeitaufenthalte &amp; Monatspreise</h1>
+<p>Diese Seite ist in Vorbereitung.</p>
+<p>Auch für längere Aufenthalte über mehrere Wochen oder Monate buchbar. Attraktive Konditionen für Langzeitaufenthalte auf Anfrage.</p>
+<p>Erzähle Iris von deinem gewünschten Zeitraum und der Anzahl der Reisenden. Gemeinsam klärt ihr, welche Ferienwohnung zu deinem Aufenthalt passt.</p>
+<div class="actions"><a class="button" href={`${base}/kontakt/`}>Langzeitaufenthalt anfragen</a><a class="button secondary" href="tel:+491727952082">Iris anrufen</a></div>
+</div></main>
+
+<Footer /></Layout>

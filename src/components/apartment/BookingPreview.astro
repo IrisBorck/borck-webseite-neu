@@ -1,0 +1,107 @@
+---
+import PersonalBooking from "../PersonalBooking.astro";
+import BookingLegalSummary from './BookingLegalSummary.astro';
+import PreviewCode from './PreviewCode.astro';
+import Traveller from './PreviewTraveller.astro';
+import Icon from '../Icon.astro';
+const {apartment} = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/,'');
+---
+<section hidden id="formularvorschau" class="preview" data-booking-preview data-apartment={apartment} aria-labelledby="preview-title">
+  <header><h2 id="preview-title">Deine Nordsee-Auszeit ist fast gebucht.</h2><p>Nur noch wenige Angaben bis zu deinem Urlaub am Meer.</p></header>
+  <form method="dialog" novalidate>
+    <p class="notice"><strong>Formularvorschau · Bitte nur erfundene Daten verwenden.</strong><br/>Du probierst das Formular auf deinem Gerät aus. Deine Angaben werden nicht versendet. Es entsteht keine Buchung oder Zahlung.</p>
+    <section class="notice overview"><h3>Deine Buchung im Überblick</h3><strong>Apartment {apartment}</strong><p data-trip></p><p data-party></p>
+      <details><summary>Kosten im Einzelnen</summary><dl data-lines></dl></details><PreviewCode/><strong data-total></strong></section>
+    <section data-main-person><h3>Deine persönlichen Angaben</h3><p id="birth-navigation-help">Bei der ersten Eingabe von zwei Ziffern für Tag und Monat springst du ins nächste Feld. Mit den Pfeiltasten wechselst du am Feldrand.</p><Traveller main />
+      <div class="field-grid">{[
+        ['Straße oder Adresszeile','street','address-line1','text'],['Hausnummer (falls vorhanden)','houseNumber','off','text'],['Postleitzahl','postalCode','postal-code','text'],
+        ['Ort','city','address-level2','text'],['Land','country','country-name','text'],
+        ['E-Mail-Adresse','email','email','email'],['Telefon- oder Mobilnummer (freiwillig)','phone','tel','tel']
+      ].map(([label,key,autocomplete,type]) => <label>{label}<input required={!['phone','houseNumber'].includes(key)} data-field={key} {autocomplete} {type} value={key==='country'?'Deutschland':undefined}/></label>)}</div>
+    </section>
+    <section data-companions hidden><h3>Deine Mitreisenden</h3><p class="notice"><strong class="pink">Bitte alle Reisenden erfassen.</strong><br/>Für die Ausstellung der Gästekarten benötigen wir jeweils den Vor- und Nachnamen sowie das Geburtsdatum.</p>
+      <div data-list></div><template><details class="traveller"><summary><Icon name="people" /><span data-person-name></span><span class="complete" data-complete></span><Icon name="chevron" /></summary><Traveller /></details></template></section>
+    <p role="status" data-progress></p><section class="notice" data-mismatch hidden><h3 class="pink"><span aria-hidden="true">ⓘ</span> Bitte überprüfe deine Reisegruppe.</h3>
+      <p>Anhand der angegebenen Geburtsdaten haben wir folgende Reisegruppe ermittelt:</p>
+      <div class="comparison" aria-live="polite"><p>Ursprüngliche Auswahl<br/><span data-original></span></p><p><strong>Ermittelte Reisegruppe<br/><span data-inferred></span></strong></p></div>
+      <p>Bitte bestätige die Änderung, damit wir deinen Reisepreis und die Kurabgabe aktualisieren können.</p>
+      <button type="button" class="button" data-apply>Reisegruppe übernehmen und Preis aktualisieren</button>
+      <button type="button" class="text-link" data-edit-birth>Geburtsdaten korrigieren</button></section>
+    <section data-review class="notice" hidden><p data-review-status role="status" tabindex="-1"></p>
+      <p data-review-tax hidden>Bitte prüfe die Zuordnung der Ermäßigungen und Befreiungen für die aktualisierte Reisegruppe im <a href="#tax-special">Kurabgabenrechner</a>.</p>
+      <button type="button" class="button" data-confirm>Reisegruppe und Gesamtpreis bestätigen</button>
+      <button type="button" data-retry hidden>Preis erneut prüfen</button></section>
+    <section data-dogs hidden class="notice"><h3><span aria-hidden="true">🐾</span> <span data-dog-title></span></h3><p data-welcome></p><p data-question></p><div class="field-grid" data-dog-fields></div></section>
+    <fieldset><legend>Deine Gästekarte</legend>
+      <div class="choices"><div class="choice"><label><input type="radio" name="guestCard" required value="digital"/><Icon name="smartphone"/><span><strong>Digital</strong><br/>Ich stimme der Zusendung der digitalen Gästekarten für meine Reisegruppe per E-Mail zu.</span></label></div>
+        <div class="choice"><label><input type="radio" name="guestCard" required value="paper"/><Icon name="printer"/><span><strong>In Papierform</strong><br/>Deine klassische Gästekarte.</span></label></div></div>
+    </fieldset>
+    <section><h3>Besondere Wünsche</h3><label>Möchtest du uns noch etwas mitteilen? (freiwillig)<textarea rows="4" data-field="wishes"></textarea></label></section>
+    <fieldset><legend>Deine Zahlungsart</legend>
+      <div class="choices">{[['transfer','bank','Überweisung'],['card','card','Kreditkarte']].map(([value,icon,label])=><div class="choice"><label><input type="radio" name="payment" required {value}/><Icon name={icon}/><strong>{label}</strong></label></div>)}</div>
+      <div data-plan aria-live="polite"></div>
+    </fieldset>
+    <section class="finish"><h3>Abschluss der Formularvorschau</h3>
+      <BookingLegalSummary kind="terms" fullUrl={base+"/agb/"} /><BookingLegalSummary kind="privacy" fullUrl={base+"/datenschutz/"} />
+      <p class="total" data-total></p><button class="button" type="submit"><Icon name="lock"/> Buchung simulieren</button>
+      <p class="trust">Sicher buchen · Direkt bei deiner Gastgeberin</p><p>Beim späteren verbindlichen Abschluss lautet der Button „Zahlungspflichtig buchen“.</p>
+      <p data-outcome role="status"></p>
+    </section>
+    <PersonalBooking variant="form" />
+  </form>
+</section>
+<style is:global>
+.preview[data-booking-preview]{background:white;border:1px solid var(--line);border-radius:20px;color:#1e375a;min-width:0;overflow-wrap:anywhere}
+[data-booking-preview] header{background:#1e375a;color:white;padding:clamp(16px,3vw,32px);border-radius:19px 19px 0 0}
+[data-booking-preview] h2{color:#43b5ae}
+[data-booking-preview] form{max-width:56rem;margin:auto;padding:clamp(14px,3vw,32px);display:grid;gap:1.6rem}
+[data-booking-preview] h3,[data-booking-preview] legend{color:#1e375a;font-weight:700;margin-bottom:.5rem}
+[data-booking-preview] fieldset{margin:.5rem 0 0;padding:0;border:0;min-width:0}
+[data-booking-preview] label{display:block;margin:.4rem 0}
+[data-booking-preview] :is(input:not([type=checkbox],[type=radio]),textarea){display:block;width:100%;min-width:0;font:inherit;color:inherit;background:white;border:1px solid #53677d;border-radius:8px;padding:.55rem}
+[data-booking-preview] .field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:0 1rem}
+[data-booking-preview] .birth-fields{display:grid;grid-template-columns:repeat(2,minmax(0,4rem)) minmax(0,6rem);gap:.45rem}
+[data-booking-preview] .notice{background:#eef8f7;border-radius:12px;padding:1rem}
+[data-booking-preview] .pink{color:#c00068}
+[data-booking-preview] details{padding:.5rem 0;border-bottom:1px solid var(--line)}
+[data-booking-preview] summary{cursor:pointer;padding:.5rem 0}
+[data-booking-preview] .total{font-weight:700;font-size:1.4rem}
+[data-booking-preview] [data-birth-status]{color:#145c64}
+[data-booking-preview] .field-error,[data-booking-preview] [data-birth-status].field-error{color:#c00068}
+[data-booking-preview] :focus-visible{outline:3px solid #1e375a;outline-offset:3px}
+
+[data-booking-preview] .overview,[data-booking-preview] .finish{padding:clamp(1rem,3vw,2rem);border-radius:16px}
+[data-booking-preview] .finish{background:var(--sand,#faf4e9)}
+[data-booking-preview] .finish button{width:100%;min-height:3rem}
+[data-booking-preview] .trust{text-align:center}
+[data-booking-preview] [data-total],[data-booking-preview] dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+[data-booking-preview] [data-total]{font-weight:800;margin-block:1rem;justify-content:flex-end;text-align:right;font-size:1.2rem}
+[data-booking-preview] dl>div{border-bottom:1px solid var(--line);padding:.45rem 0}
+[data-booking-preview] dd{margin-inline-start:auto;text-align:right}
+[data-booking-preview] .traveller,[data-booking-preview] .choice{background:white;border:1px solid #637790;border-radius:12px;padding:.35rem .8rem;margin:.5rem 0}
+[data-booking-preview] .traveller summary,[data-booking-preview] .choice>label{display:flex;gap:.55rem;align-items:center;min-height:44px;cursor:pointer}
+[data-booking-preview] .traveller summary::-webkit-details-marker{display:none}
+[data-booking-preview] .traveller summary svg:last-child{margin-left:auto}
+[data-booking-preview] .traveller[open] summary svg:last-child{transform:rotate(180deg)}
+[data-booking-preview] .complete{color:#145c64}
+[data-booking-preview] .choices,[data-booking-preview] .comparison{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.6rem}
+[data-booking-preview] .comparison{background:white;border-radius:10px;padding:.8rem;margin:.6rem 0}
+[data-booking-preview] .choice{padding:0;display:flex;flex-direction:column}
+[data-booking-preview] .choice>label{margin:0;padding:1rem;flex:1}
+[data-booking-preview] .choice:has(input[type=radio]:checked){background:#eef8f7;box-shadow:inset 0 0 0 1px #1e375a}
+[data-booking-preview] [data-consent]{padding:0 1rem 1rem}
+[data-booking-preview] [data-edit-birth]{display:block;margin-top:.7rem}
+[data-booking-preview] .icon{flex-shrink:0}
+[data-booking-preview] .offer-accept:not([hidden]){display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:.6rem;min-height:44px;cursor:pointer}
+[data-booking-preview] .offer-accept .field-error{grid-column:1/-1}
+[data-booking-preview] input:is([type=checkbox],[type=radio]){width:22px;height:22px;flex:none;accent-color:#1e375a}
+[data-booking-preview] input[aria-invalid=true]{outline:2px solid #c00068;outline-offset:1px}
+[data-booking-preview] .field-error:not(:empty){display:block;font-weight:600}
+[data-booking-preview] input:focus-visible{outline:3px solid #1e375a;outline-offset:3px}
+[data-booking-flow][data-repricing] .flow-inner>:not([data-booking-preview]){visibility:hidden}
+</style>
+<style is:global>
+#preview-title{scroll-margin-block-start:1rem}
+[data-booking-preview] .offer-total{font-weight:800;border-top:1px solid var(--line);font-size:1.15rem}[data-booking-preview] dl dd{margin-left:auto;text-align:right}
+</style>

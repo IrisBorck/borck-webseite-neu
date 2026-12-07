@@ -1,0 +1,28 @@
+[Unit]
+Description=Saphir acceptance environment with local simulated bookings
+Requires=aquamarin-test-reader.socket
+After=aquamarin-test-reader.socket
+
+[Service]
+User=aquamarin-test
+Group=aquamarin-test
+WorkingDirectory=/opt/aquamarin-test/current
+EnvironmentFile=/etc/aquamarin-test/access.env
+Environment=BOOKING_MODE=simulation BOOKING_PORT=8789 BOOKING_ORIGIN=https://api.nordsee-buesum-fewo.de
+Environment=BOOKING_SIMULATION_DIRECTORY=/var/lib/aquamarin-test/database BOOKING_READ_SOCKET=/run/aquamarin-test-reader.sock
+UnsetEnvironment=SMOOBU_API_KEY SMOOBU_API_SECRET BOOKING_ENABLE_LIVE_WRITE DATABASE_URL
+StateDirectory=aquamarin-test
+StateDirectoryMode=0700
+ExecStart=/usr/bin/node server/booking/start.mjs
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+UMask=0077
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

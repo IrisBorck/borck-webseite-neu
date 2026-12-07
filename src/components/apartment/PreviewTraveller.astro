@@ -1,0 +1,14 @@
+---
+const { main = false } = Astro.props;
+---
+<div data-person>
+  <div class="field-grid">
+    <label>Vorname<input data-field="firstName" required autocomplete={main ? 'given-name' : 'off'} /></label>
+    <label>Nachname<input data-field="lastName" required autocomplete={main ? 'family-name' : 'off'} /></label>
+  </div>
+  <fieldset data-birth aria-describedby="birth-navigation-help"><legend>Geburtsdatum</legend><div class="birth-fields">
+    {[
+      ['Tag','TT','day'],['Monat','MM','month'],['Jahr','JJJJ','year']
+    ].map(([label, placeholder, part]) => <label>{label}<input required inputmode="numeric" data-part={part} maxlength={placeholder.length} placeholder={placeholder} autocomplete={main ? 'bday-'+part : 'off'} /></label>)}
+  </div><p data-birth-status role="status"></p></fieldset>
+</div>

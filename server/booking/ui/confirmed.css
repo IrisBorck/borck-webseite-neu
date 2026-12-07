@@ -1,0 +1,7 @@
+footer{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}main{max-width:54rem;margin:2rem auto;padding:clamp(1rem,4vw,3rem);background:white;border-radius:1rem}h1{line-height:1.15;font-size:clamp(1.7rem,5vw,3rem)}.badge{color:#145c64;font-weight:bold}.photo{display:block;width:100%;max-height:22rem;object-fit:cover;border-radius:.75rem}dl div{display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #d8e3e8;padding:.5rem 0}dd{margin:0;text-align:right}main .button{background:#1e375a;color:white;padding:.75rem 1rem;border-radius:.5rem;text-decoration:none}a:focus-visible{outline:3px solid #145c64;outline-offset:3px}
+.grand-total{font-weight:800;font-size:1.35rem;color:#1e375a;background:#eef8f7;padding-inline:.6rem}article address{font-style:normal;margin-block:1.5rem}body>footer{justify-content:center;padding:1rem}
+
+.documents{background:white;border-top:1px solid #d8e3e8;padding-block:1.5rem;color:#1e375a}
+.documents h2{font-size:1.5rem}.documents div{margin-block:1.2rem}
+.documents small{display:block;margin-top:.35rem}.documents .button{display:inline-flex;align-items:center;gap:.6rem;white-space:normal;background:#43b5ae;color:#1e375a}.documents svg{flex:none}
+.documents .secondary{background:white;border:1px solid #1e375a}.documents>a{color:#145c64}
