@@ -1,3 +1,4 @@
+import {syncTravelNavigation} from './travel-navigation';
 import { readParty, readSearchTravel, partySummary } from '../lib/search-party.mjs';
 import { todayISO, validDate } from '../lib/travel-search.mjs';
 
@@ -33,7 +34,14 @@ document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach(b => b.addE
 const form = document.querySelector<HTMLFormElement>('#availability-form')!;
 const arrival = document.querySelector<HTMLInputElement>('#arrival')!;
 const departure = document.querySelector<HTMLInputElement>('#departure')!;
+const incomingTravel=readSearchTravel(new URLSearchParams(location.search));
+if(incomingTravel){
+  for(const key of ['arrival','departure','adults16','children3to15','infants2'] as const){
+    (form.elements.namedItem(key) as HTMLInputElement).value=String(incomingTravel[key]);
+  }
+}
 function syncDates() {
+  syncTravelNavigation(readSearchTravel(new URLSearchParams(new FormData(form) as any)));
   const party = readParty(new URLSearchParams(new FormData(form) as any));
   const children = form.elements.namedItem('children3to15') as HTMLInputElement;
   children.setCustomValidity(party ? '' : 'Bitte gib ganze, nicht negative Zahlen und insgesamt eine bis fünf Personen ab 3 Jahren an.');

@@ -1,3 +1,4 @@
+import {syncTravelNavigation} from './travel-navigation';
 import {guestEntryURL, readEntry} from '../lib/saphir-handoff.mjs';
 import {setupWish} from './availability-wish';
 import { initBookingPreview } from './booking-preview';
@@ -146,6 +147,7 @@ function updateExtras() {
 }
 function updateURL(next:Journey|null) {
   const url=searchTravelURL(location.href,next,location.origin);
+  if(!simulation)syncTravelNavigation(next);
   back.href=searchTravelURL(back.href,next,location.origin).href;
   history.replaceState(null,'',url);
 }

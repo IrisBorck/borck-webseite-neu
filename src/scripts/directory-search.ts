@@ -1,4 +1,6 @@
-import {addDays,arrivalStatus} from '../lib/booking-window.mjs';
+import {syncTravelNavigation} from './travel-navigation';
+import {referenceNight} from '../lib/reference-night.mjs';
+import {addDays,arrivalStatus,bookingWindow} from '../lib/booking-window.mjs';
 import { partyKeys, readParty, readSearchTravel, searchTravelURL, partySummary } from '../lib/search-party.mjs';
 import { readTravel, todayISO, travelURL } from '../lib/travel-search.mjs';
 import { accommodationQuote, minimumStayMessage, stayNights } from '../lib/apartment-quotes.mjs';
@@ -13,6 +15,46 @@ const results=document.querySelector<HTMLElement>('#search-results')!;
 const cards=[...document.querySelectorAll<HTMLElement>('[data-directory-apartment]')];
 const links=[...document.querySelectorAll<HTMLAnchorElement>('[data-travel-link], [data-info-link]')];
 const euro=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
+const summary=document.querySelector<HTMLElement>('#result-summary')!;
+const grid=document.querySelector<HTMLElement>('.directory-cards')!;
+let referenceGeneration=0;
+let expireNight:ReturnType<typeof setTimeout>;
+function clearSummary(){
+  summary.textContent=cards.length+' Apartments zur Auswahl';
+  for(const [index,card] of cards.entries())if(grid.children[index]!==card)grid.insertBefore(card,grid.children[index]);
+}
+function resetNight(){
+  referenceGeneration++;
+  clearTimeout(expireNight);
+  for(const button of document.querySelectorAll<HTMLButtonElement>('[data-reference-night]')){
+    button.hidden=Boolean(departure.value || (arrival.value && arrivalStatus(arrival.value)!=='regular'));
+    button.disabled=false;
+  }
+}
+for(const button of document.querySelectorAll<HTMLButtonElement>('[data-reference-night]')){
+  button.addEventListener('click',async()=>{
+    const run=++referenceGeneration;
+    button.disabled=true;
+    const card=button.closest<HTMLElement>('[data-directory-apartment]')!;
+    const label=card.querySelector<HTMLElement>('[data-card-status]')!;
+    const id=card.dataset.directoryApartment!;
+    const date=arrival.value || bookingWindow().first;
+    label.textContent='Tagespreis wird geprüft …';
+    try{
+      const url=new URL('calendar',form.dataset.endpoint);
+      url.search=new URLSearchParams({apartment:id,month:date.slice(0,7)}).toString();
+      const response=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)});
+      if(!response.ok)throw Error();
+      const night=referenceNight(await response.json(),id,date);
+      if(run!==referenceGeneration)return;
+      if(!night)throw Error();
+      label.textContent=night.text;
+      clearTimeout(expireNight);
+      expireNight=setTimeout(()=>{if(run===referenceGeneration)label.textContent='Tagespreis bitte erneut prüfen.';},night.expires-Date.now());
+    }catch{if(run===referenceGeneration)label.textContent='Für diesen Tag ist kein bestätigter Tagespreis verfügbar.';}
+    finally{if(run===referenceGeneration)button.disabled=false;}
+  });
+}
 let controller:AbortController|null=null;
 let generation=0;
 let timer:ReturnType<typeof setTimeout>|undefined;
@@ -27,6 +69,7 @@ function cardState(card:HTMLElement,message:string) {
 }
 const originalTargets=new Map(links.map(link=>[link,link.href]));
 function updateLinks(travel:Travel|null) {
+  syncTravelNavigation(travel);
   const restricted=['request','past'].includes(arrivalStatus(arrival.value));
   links.forEach(link=>{
     const url=searchTravelURL(originalTargets.get(link)!,travel,location.origin);
@@ -42,6 +85,7 @@ function updateLinks(travel:Travel|null) {
   });
 }
 function invalidate() {
+  clearSummary(); resetNight();
   clearTimeout(timer); generation++; controller?.abort(); controller=null;
   results.removeAttribute('aria-busy');
   arrival.min=todayISO(); departure.min=addDays(arrival.value||arrival.min,1);
@@ -60,7 +104,7 @@ function render(card:HTMLElement,item:Result,travel:Travel) {
     cardState(card,'');
     card.querySelector<HTMLElement>('[data-card-status]')!.hidden=true;
     const price=card.querySelector<HTMLElement>('[data-card-price]')!;
-    price.textContent=`${quote.nights} ${quote.nights===1?'Nacht':'Nächte'} · ${euro.format(quote.totalCents/100)}`;
+    price.textContent=`${quote.nights} ${quote.nights===1?'Nacht':'Nächte'} · ${euro.format(quote.totalCents/100)} Unterkunftspreis`;
     price.hidden=false;
     if(quote.shortStayCents) {
       const note=card.querySelector<HTMLElement>('[data-card-fee]')!;
@@ -113,7 +157,19 @@ async function search() {
     if(!response.ok) throw Error('Search unavailable');
     const items=checkedResults(await response.json(),travel);
     if(run!==generation) return;
-    cards.forEach(card=>render(card,items.find(item=>item.id===card.dataset.directoryApartment)!,travel));
+    const byId=new Map(items.map(item=>[item.id,item]));
+    const ranked=cards.map(card=>{
+      const item=byId.get(card.dataset.directoryApartment!)!;
+      const tooSmall=Number(card.dataset.guests)<travel.guests;
+      render(card,tooSmall?{...item,status:'capacity'}:item,travel);
+      const rank=tooSmall || item.status==='capacity'?3:item.status==='available'?0:
+        ['unknown','price_unknown'].includes(item.status)?1:2;
+      if(rank===2)card.classList.add('is-unavailable');
+      return {card,rank};
+    }).sort((a,b)=>a.rank-b.rank);
+    for(const [index,{card}] of ranked.entries())if(grid.children[index]!==card)grid.insertBefore(card,grid.children[index]);
+    const available=ranked.filter(item=>item.rank===0).length;
+    summary.textContent=available+' von '+cards.length+' Apartments als verfügbar bestätigt';
     const unknown=items.some(item=>['unknown','price_unknown'].includes(item.status));
     status.textContent=unknown?'Nicht alle Angaben konnten abgerufen werden.':'Preise und Verfügbarkeit wurden aktualisiert.';
   } catch {
@@ -145,7 +201,7 @@ function restoreSearch() {
   if(restored) void search();
 }
 document.addEventListener('booking-window-closed',()=>{
-  updateLinks(currentTravel());clearTimeout(timer);generation++;controller?.abort();controller=null;results.removeAttribute('aria-busy');
+  clearSummary();resetNight();updateLinks(currentTravel());clearTimeout(timer);generation++;controller?.abort();controller=null;results.removeAttribute('aria-busy');
   status.textContent='Für diese Anreise bitte persönlich anfragen.';
   cards.forEach(card=>cardState(card,'Auf Anfrage'));
 });

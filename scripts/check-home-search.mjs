@@ -163,3 +163,13 @@ for(const [key,value] of Object.entries({adults16:'2',children3to15:'2',infants2
 set('infants2','2');dq('#clear-search').click();await debounce();assert.equal(dr.length,2,'Clearing also cancels a pending debounce');assert.equal(dw.location.search,'');
 dw.close();
 console.log('Apartments-Automatik geprüft: vollständige Direkteingabe, Entprellung, unveränderte Ereignisse, ungültige Änderungen, sichtbare Kapazitäts-/Datumsfälle, Fokus und Löschen.');
+
+const {referenceNight} = await import('../src/lib/reference-night.mjs');
+const date='2027-03-08', now=Date.parse(date+'T09:00:00Z');
+const fresh={apartment:'saphir',month:'2027-03',currency:'EUR',baseGuests:2,updatedAt:new Date(now).toISOString(),
+  expiresAt:new Date(now+300000).toISOString(),days:[{date,availability:'available',priceStatus:'known',priceCents:12000}]};
+assert.match(referenceNight(fresh,'saphir',date,now).text,/120,00.*08.03.2027.*2 Personen/);
+for(const [data,id,day,at] of [[fresh,'rubin',date,now],[fresh,'saphir',date,now+300000],[fresh,'saphir','2027-03-09',now],
+  [{...fresh,baseGuests:4},'saphir',date,now],[{...fresh,currency:'USD'},'saphir',date,now]]){
+  assert.equal(referenceNight(data,id,day,at),null);
+}
