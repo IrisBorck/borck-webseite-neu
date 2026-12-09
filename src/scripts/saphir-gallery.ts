@@ -31,13 +31,3 @@ for (const area of [document.querySelector('.gallery')!, viewer]) area.addEventL
   const e = event as KeyboardEvent;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); showPhoto(current + (e.key === 'ArrowRight' ? 1 : -1)); }
 });
-const calendar = document.querySelector<HTMLIFrameElement>('#saphir-calendar')!;
-window.addEventListener('message', event => {
-  // Das sandboxed Widget hat absichtlich einen opaken Origin. Die genaue
-  // sendende Window-Referenz ist daher die entscheidende Vertrauensgrenze.
-  if (event.source !== calendar.contentWindow || event.data?.type !== 'saphir-calendar-size') return;
-  const { height, ready } = event.data;
-  if (typeof height !== 'number' || !Number.isFinite(height) || height < 30 || height > 10000) return;
-  calendar.height = String(Math.ceil(height));
-  document.getElementById('calendar-status')!.hidden = ready === true;
-});

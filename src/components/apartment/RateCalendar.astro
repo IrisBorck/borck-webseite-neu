@@ -1,14 +1,18 @@
 ---
-import {calendarBases} from '../../data/calendar-bases.mjs';
+import {calendarProperties} from '../../data/calendar-bases.mjs';
 import {bookingPolicy} from '../../data/booking-policy.mjs';
-const { apartment, name, endpoint, fallback, priceLink } = Astro.props;
-const {baseGuests} = calendarBases.get(apartment)!;
+const { apartment, name, endpoint, priceLink } = Astro.props;
+const config = calendarProperties.get(apartment);
+if (!config?.rateBase) throw new Error('Unbestätigte Kalender-Preisbasis: ' + apartment);
+const {baseGuests, currency} = config.rateBase;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const fallback = config.fallbackPath && base + config.fallbackPath;
 const minimum = bookingPolicy.shortStayBelowNights;
 const fee = (bookingPolicy.shortStayCents / 100).toLocaleString('de-DE');
 ---
-<aside class="rate-calendar" data-rate-calendar data-apartment={apartment} data-guests={baseGuests}
-  data-endpoint={endpoint ? new URL('calendar', endpoint).href : ''} aria-labelledby="calendar-title">
-  <h2 id="calendar-title">Belegungskalender</h2>
+<aside class="rate-calendar" data-rate-calendar data-apartment={apartment} data-guests={baseGuests} data-currency={currency}
+  data-endpoint={endpoint ? new URL('calendar', endpoint).href : ''} aria-labelledby={apartment+"-calendar-title"}>
+  <h2 id={apartment+"-calendar-title"}>Belegungskalender</h2>
   <p>Hier findest du die freien Reisezeiträume und aktuellen Nachtpreise für {name}.</p>
   <div data-month-controls hidden>
     <button type="button" data-prev aria-label="Vorheriger Monat">‹</button>
@@ -23,14 +27,14 @@ const fee = (bookingPolicy.shortStayCents / 100).toLocaleString('de-DE');
     <tbody></tbody>
   </table>
   <p class="sr">× Nicht verfügbar · ? Angabe fehlt · diagonale Fläche: Belegungsgrenze</p>
-  <p>Preise pro Nacht für {baseGuests} Personen. Für weitere Personen können Aufpreise anfallen. Bei weniger als {minimum === 5 ? 'fünf' : minimum} Nächten einmalig {fee} € Kurzreisezuschlag.</p>
+  <p>Preise pro Nacht für {baseGuests} {baseGuests === 1 ? 'Person' : 'Personen'}. Für weitere Personen können Aufpreise anfallen. Bei weniger als {minimum === 5 ? 'fünf' : minimum} Nächten einmalig {fee} € Kurzreisezuschlag.</p>
   <p class="price-link">Den konkreten Preis findest du unter <a href={priceLink}>„Preis &amp; Verfügbarkeit“</a>.</p>
-  <details data-fallback><summary>Alternativen Kalender öffnen</summary>
+  {fallback ? <details data-fallback><summary>Alternativen Kalender öffnen</summary>
     <p data-fallback-help>Auch der alternative Kalender benötigt JavaScript. Du kannst die <a href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/kontakt/'}>Verfügbarkeit persönlich erfragen</a>.</p>
-    <iframe hidden id="saphir-calendar" data-src={fallback} title={'Belegungskalender für '+name} sandbox="allow-scripts" referrerpolicy="no-referrer" height="100"></iframe>
-    <p hidden id="calendar-status" role="status">Der alternative Kalender wird geladen.</p>
+    <iframe hidden id={apartment+"-calendar"} data-src={fallback} title={'Belegungskalender für '+name} sandbox="allow-scripts" referrerpolicy="no-referrer" height="100"></iframe>
+    <p hidden data-frame-status role="status">Der alternative Kalender wird geladen.</p>
     <a href={fallback}>Belegungskalender separat öffnen</a>
-  </details>
+  </details> : <p data-fallback><a href={base+"/kontakt/"}>Verfügbarkeit persönlich erfragen</a></p>}
 </aside>
 <script src="../../scripts/rate-calendar.ts"></script>
 <style>

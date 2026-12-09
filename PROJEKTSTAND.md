@@ -267,3 +267,11 @@ Die Saphir-Seite der Pages-Vorschau übernimmt nach „Zur Buchung“ Reisedaten
 Der geschützte Dienst prüft den Zeitraum erneut und erstellt das maßgebliche Serverangebot. Der Kalender kann freie Nächte ausweisen, die durch lokale Simulationsbuchungen inzwischen belegt sind. Für Marvins Prüfung ist der 08.–15.03.2027 mit zwei Personen ein Kandidat (lesende Unterkunftsabfrage: 840,00 €). Vor der persönlichen Abnahme die Verfügbarkeit auf der aktualisierten geschützten Instanz erneut prüfen.
 
 Geprüft mit synthetischen Daten: Startseite, Saphir, tatsächliche HTTP-Anmeldeanforderung beim Wechsel des Ursprungs, Übernahme von zwei Erwachsenen, einem Kind und je drei Wäschepaketen, abweichender neu berechneter Serverpreis, simulierter Abschluss, Wiederaufnahme, beide PDFs und Hafenmeisterei. Die Chromium-Buchungsprüfung umfasst 1440, 390 und 320 Pixel. Vorschau- und Produktionsbuild, Apartmentprüfungen, 37 Buchungstests und sechs Kontaktprüfungen erfolgreich. Gemeinsame Veröffentlichung und persönliche Safari-Abnahme stehen aus.
+
+## 7.13-A – Gemeinsame Kalendergrundlage (separater Entwicklungszweig)
+
+Auf `work/7.13-a-apartmentkalender` sind sieben Zuordnungen und Kapazitäten
+zentral angebunden. Nur Saphir hat eine bestätigte Tagespreisbasis. Die
+lesenden Vergleichsangebote, Prüfkommandos und offenen Einzelfreigaben stehen
+im [Kalenderprotokoll](docs/TAGESPREISKALENDER.md#713-a--vorbereitung-für-sieben-apartments-09122026).
+Zwischenstand zur Prüfung, ohne Zusammenführung oder Bereitstellung.

@@ -1,16 +1,28 @@
 import {bookingWindow} from '../lib/booking-window.mjs';
 import {monthDates, shiftMonth, calendarMonths} from '../lib/calendar-month.mjs';
 
-const currency = new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',minimumFractionDigits:0});
 const fullDate = new Intl.DateTimeFormat('de-DE',{dateStyle:'full',timeZone:'UTC'});
 const monthName = new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric',timeZone:'UTC'});
 
 for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]')) {
   const get = <T extends HTMLElement>(selector:string) => root.querySelector<T>(selector)!;
+  const currency = new Intl.NumberFormat('de-DE',{style:'currency',currency:root.dataset.currency,minimumFractionDigits:0});
   const table = get<HTMLTableElement>('table');
   const message = get('[data-calendar-message]');
   const fallback = get<HTMLDetailsElement>('[data-fallback]');
-  get('[data-fallback-help]').hidden = true;
+  const calendar = root.querySelector<HTMLIFrameElement>('iframe');
+  if (calendar) {
+    get('[data-fallback-help]').hidden = true;
+    window.addEventListener('message', event => {
+      // Das sandboxed Widget hat absichtlich einen opaken Origin. Die genaue
+      // sendende Window-Referenz ist daher die entscheidende Vertrauensgrenze.
+      if (event.source !== calendar.contentWindow || event.data?.type !== 'aquamarin-calendar-size') return;
+      const { height, ready } = event.data;
+      if (typeof height !== 'number' || !Number.isFinite(height) || height < 30 || height > 10000) return;
+      calendar.height = String(Math.ceil(height));
+      get('[data-frame-status]').hidden = ready === true;
+    });
+  }
   let fallbackNeeded = true;
   function updateFallback() {
     fallback.hidden = !fallbackNeeded && !fallback.open && !fallback.contains(document.activeElement);
@@ -19,9 +31,9 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   fallback.addEventListener('toggle', () => {
     updateFallback();
     const frame = get<HTMLIFrameElement>('iframe');
-    if (fallback.open && !frame.hasAttribute('src')) {
+    if (frame && fallback.open && !frame.hasAttribute('src')) {
       frame.hidden = false;
-      get('#calendar-status').hidden = false;
+      get('[data-frame-status]').hidden = false;
       frame.src = frame.dataset.src!;
     }
   });
@@ -60,7 +72,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
       const res = await fetch(url,{signal:controller.signal,cache:'no-store',credentials:root.hasAttribute('data-private-calendar')?'same-origin':'omit',redirect:'error'});
       const data = await res.json();
       if (!res.ok) throw Error(data.error);
-      if (data.month!==month || data.apartment!==root.dataset.apartment || data.currency!=='EUR' ||
+      if (data.month!==month || data.apartment!==root.dataset.apartment || data.currency!==root.dataset.currency ||
           data.baseGuests!==Number(root.dataset.guests) || !Array.isArray(data.days) || data.days.length!==dates.length) throw Error();
       const remaining = Date.parse(data.expiresAt)-Date.now();
       if (!(remaining>0)) throw Error('calendar_stale');
@@ -85,7 +97,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
         const number=document.createElement('span');number.setAttribute('aria-hidden','true');number.textContent=String(Number(date.slice(-2)));
         const spoken=document.createElement('span');spoken.className='sr';
         spoken.textContent=[fullDate.format(new Date(date+'T12:00Z')),past?'Vergangen':'',status,
-          free && !past ? (known ? price+' für '+data.baseGuests+' Personen' : 'Preis unbekannt') : '',
+          free && !past ? (known ? price+' für '+data.baseGuests+(data.baseGuests===1?' Person':' Personen') : 'Preis unbekannt') : '',
           d.minimumNights ? 'Mindestaufenthalt '+d.minimumNights+' Nächte' : 'Mindestaufenthalt unbekannt',
           d.boundary==='start'?'Beginn nicht verfügbarer Nächte':d.boundary==='end'?'Ende nicht verfügbarer Nächte':''].filter(Boolean).join('. ');
         time.append(number,spoken);
@@ -108,7 +120,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
       fallbackNeeded = true;
       updateFallback();
       message.classList.remove('sr');
-      message.textContent=(error instanceof Error && error.message==='calendar_stale'?'Kalenderdaten veraltet.':'Kalenderdaten momentan nicht verfügbar.')+' Bitte nutze den alternativen Kalender.';
+      message.textContent=(error instanceof Error && error.message==='calendar_stale'?'Kalenderdaten veraltet.':'Kalenderdaten momentan nicht verfügbar.')+(calendar?' Bitte nutze den alternativen Kalender.':' Bitte frage die Verfügbarkeit persönlich an.');
     } finally {clearTimeout(timeout);}
   }
   get('[data-month-controls]').hidden=!root.dataset.endpoint;

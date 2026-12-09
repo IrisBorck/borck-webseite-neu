@@ -1,10 +1,9 @@
 // Public read-only projection. Price bases must be verified apartment by apartment.
 import {signedHeaders} from './availability.mjs';
-import {searchApartments} from '../src/data/apartment-search.mjs';
 import {addDays, bookingWindow} from '../src/lib/booking-window.mjs';
 import {calendarMonths, monthDates, shiftMonth} from '../src/lib/calendar-month.mjs';
 
-import {calendarBases as bases} from '../src/data/calendar-bases.mjs';
+import {calendarProperties} from '../src/data/calendar-bases.mjs';
 const ttl = 300_000;
 
 function availability(row) {
@@ -12,7 +11,7 @@ function availability(row) {
   return row.available === 0 ? 'unavailable' : 'available';
 }
 
-export function createCalendarReader(env, fetchImpl = fetch, now = Date.now) {
+export function createCalendarReader(env, fetchImpl = fetch, now = Date.now, properties = calendarProperties) {
   const cache = new Map();
   const pending = new Map();
   async function load(apartment, month) {
@@ -34,7 +33,7 @@ export function createCalendarReader(env, fetchImpl = fetch, now = Date.now) {
       const raw = row?.price;
       const cents = Math.round(raw * 100);
       const currency = row?.currencyCode ?? row?.currency;
-      const valid = (currency == null || currency === 'EUR' || currency === '€') && Number.isFinite(raw) && raw >= 0 && Number.isSafeInteger(cents) &&
+      const valid = (currency == null || currency === apartment.rateBase.currency || (currency === '€' && apartment.rateBase.currency === 'EUR')) && Number.isFinite(raw) && raw >= 0 && Number.isSafeInteger(cents) &&
         Math.abs(raw * 100 - cents) < 0.00001;
       const boundary = previous !== 'unknown' && status !== 'unknown' && previous !== status
         ? (status === 'available' ? 'end' : 'start') : null;
@@ -44,21 +43,23 @@ export function createCalendarReader(env, fetchImpl = fetch, now = Date.now) {
         minimumNights:Number.isSafeInteger(row?.min_length_of_stay) && row.min_length_of_stay > 0 ? row.min_length_of_stay : null};
     });
     const updatedAt = now();
-    return {apartment:apartment.id, month, ...bases.get(apartment.id), days,
+    return {apartment:apartment.id, month, ...apartment.rateBase, days,
       updatedAt:new Date(updatedAt).toISOString(), expiresAt:new Date(updatedAt + ttl).toISOString()};
   }
   return async function read(params) {
     const month = params.get('month');
     const id = params.get('apartment');
+    const apartment = properties.get(id);
     const current = bookingWindow(new Date(now())).today.slice(0,7);
-    if (params.size !== 2 || !bases.has(id) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+    if (params.size !== 2 || !apartment?.rateBase || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
         month < current || month >= shiftMonth(current, calendarMonths)) return [400,{error:'invalid_request'}];
     const key = id + '/' + month;
     const cached = cache.get(key);
     if (cached && Date.parse(cached.expiresAt) > now()) return [200,cached];
-    for (const [k,v] of cache) if (k !== key && Date.parse(v.expiresAt) <= now()) cache.delete(k);
+    // Retain expired entries inside the booking window only to distinguish a
+    // refresh failure from a first-load failure. Never serve their prices.
+    for (const [k,v] of cache) if (v.month < current) cache.delete(k);
     if (!pending.has(key)) {
-      const apartment = searchApartments.find(item => item.id === id);
       pending.set(key, load(apartment, month).then(data => {
         cache.set(key,data);
         return data;
