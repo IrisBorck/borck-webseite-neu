@@ -12,4 +12,21 @@ Weitere Prüfungen: Apartment- und Kalendertests einschließlich unbekannter, ve
 
 [Live-Leseprüfung und Zuordnung der sieben Apartments](../TAGESPREISKALENDER.md). Offen sind der Smoobu-Nachweis der sechs weiteren Tagespreisgrundlagen sowie die persönliche Prüfung mit Safari, iPhone und VoiceOver. Der Entwicklungszweig wurde weder auf Pages noch auf dem VPS bereitgestellt.
 
-Die Monatsprüfung am 09.12.2026 bestätigte für Saphir im März 2027 insgesamt 31 Tage mit zwei Referenzpersonen und EUR. Der dokumentierte Vergleich über einen Tarifwechsel bildet die Grundlage der Freigabe. Für die sechs weiteren Apartments lieferte die Monatsabfrage keine bestätigte Tagespreisbasis. Die neue Software kann die Belegung für diese Wohnungen gesondert darstellen. Die Preisfelder bleiben bis zur jeweiligen Bestätigung leer.
+Die Monatsprüfung am 09.12.2026 bestätigte für Saphir im März 2027 insgesamt 31 Tage mit zwei Referenzpersonen und EUR. Der dokumentierte Vergleich über einen Tarifwechsel bildet die Grundlage der Freigabe.
+
+## Offene Tagespreisgrundlagen am 09.12.2026
+
+| Apartment | Smoobu-ID | Referenzpersonenzahl der Tagesrate | Währung der Tagesrate | Tagespreis im Kalender |
+|---|---:|---|---|---|
+| Rubin | 133683 | offen | offen | gesperrt |
+| Opal | 133658 | offen | offen | gesperrt |
+| Topas | 133657 | offen | offen | gesperrt |
+| Bernstein | 133660 | offen | offen | gesperrt |
+| Smaragd | 133659 | offen | offen | gesperrt |
+| Türkis | 133656 | offen | offen | gesperrt |
+
+Für jede dieser Wohnungen fehlt ein eigener Beleg aus Smoobu, für wie viele Personen und in welcher Währung die Tagesrate gilt. Die Monatsprüfung für März 2027 lieferte dafür keinen Nachweis. Die maximale Belegung, ein einzelnes Aufenthaltsangebot und die für Saphir bestätigte Basis reichen dafür jeweils nicht aus.
+
+**Bis zum Nachweis** bleibt die Preisbasis je Apartment leer (`rateBase: null`). Der Kalender kann bestätigte Belegung und Mindestaufenthalte anzeigen. Die Tagespreisfelder bleiben leer. Ein separat ermittelter Aufenthaltspreis für konkrete Reisedaten und eine konkrete Reisegruppe kann weiterhin angezeigt werden.
+
+**Für die Freigabe einer einzelnen Wohnung** die Referenzbelegung und Währung aus ihren Smoobu-Rateneinstellungen belegen. Anschließend für dokumentierte Reisedaten die Summe der Tagesraten mit dem Unterkunftsangebot für diese Belegung vergleichen. Eine weitere zulässige Belegung und möglichst einen Tarifwechsel gegenprüfen. Zuschläge und Rabatte getrennt zuordnen. Prüfdatum, Quelle und Ergebnis bei der betreffenden Wohnung ergänzen. Bis zum erfolgreichen Abgleich bleibt ihre Sperre bestehen.
