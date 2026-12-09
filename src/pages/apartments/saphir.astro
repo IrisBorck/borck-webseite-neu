@@ -52,7 +52,7 @@ const previewIndexes = [0, 1, 2, 3, 5, 13];
 <div hidden data-gallery-data>{photos.map(p => <span data-photo-entry data-src={imgUrl(p.file)} data-alt={p.alt} data-width={p.width} data-height={p.height}></span>)}</div>
 <noscript><p>Alle Bilder in Originalgröße: {photos.map((p,i) => <a href={imgUrl(p.file)}>Bild {i+1} · {p.alt} </a>)}</p></noscript>
 </section>
-<RateCalendar apartment="saphir" name="Saphir" endpoint={endpoint} fallback={`${base}/calendar/saphir.html`} priceLink="#saphir-price-entry" />
+<RateCalendar apartment="saphir" name="Saphir" endpoint={endpoint} priceLink="#saphir-price-entry" />
 </div></section>
 </SaphirBookingBar>
 <PersonalBooking variant="apartment" />

@@ -11,7 +11,7 @@ assert.equal((html.match(/<h1\b/g) || []).length, 1, 'Genau eine H1 erwartet');
 assert.equal((html.match(/data-apartment=/g) || []).length, 7, 'Sieben Apartments erwartet');
 assert.ok(!html.includes('<iframe'), 'Vorschau darf keine Live-Buchung laden');
 assert.ok(!html.includes('googletagmanager'), 'Kein Tracking in der Vorschau');
-const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
 assert.equal(ids.length, new Set(ids).size, 'IDs müssen eindeutig sein');
 for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(id), `Anker fehlt: ${id}`);
 for (const [, id] of html.matchAll(/data-open="([^"]+)"/g)) assert.ok(ids.includes(id), `Dialog fehlt: ${id}`);

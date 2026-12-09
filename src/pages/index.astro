@@ -1,4 +1,6 @@
 ---
+import RateCalendar from '../components/apartment/RateCalendar.astro';
+const endpoint = import.meta.env.PUBLIC_AVAILABILITY_URL || '';
 import PersonalBooking from "../components/PersonalBooking.astro";
 import DepartureDate from "../components/DepartureDate.astro";
 import ShortInquiry from "../components/ShortInquiry.astro";
@@ -19,7 +21,7 @@ import reviews from '../data/reviews.json';
 import { wifi } from '../data/amenities';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<Layout title="Ferienwohnungen in Büsum an der Perlebucht | Haus Aquamarin">
+<Layout calendarEndpoint={endpoint} title="Ferienwohnungen in Büsum an der Perlebucht | Haus Aquamarin">
   <a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a>
   <div class="preview-banner">Neue Website · Vorschau</div>
   <Header availabilityHref="#verfuegbarkeit" />
@@ -84,6 +86,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           {apartments.map(a => <article class="apartment-card" data-apartment={a.id} data-guests={a.guests} data-type={a.type}>
             <div class="card-photo"><Photo stem={a.image} alt={`Wohnbereich im Apartment ${a.name}`} /><span class="photo-tag">{a.floor}</span></div>
             <div class="card-copy"><h3>{a.name}</h3><p class="card-subline"><strong>{a.lead}</strong> – {a.line}</p><ul class="feature-capsules" aria-label={`Merkmale von ${a.name}`}><li>{a.size}</li><li>bis {a.guests} Pers.</li><li>{a.outdoorLabel}</li><li>{a.sleeping}</li></ul><a class="button" href={`${base}/apartments/${a.id}/`}>Apartment {a.name} ansehen <Icon name="arrow" /></a></div>
+            <RateCalendar apartment={a.id} name={a.name} endpoint={endpoint} home priceLink="#verfuegbarkeit" />
           </article>)}
         </div>
       </div>
@@ -140,4 +143,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .hero-google { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: fit-content; max-width: 100%; }
   .hero-rating-stars { font-size: 21px; line-height: 1; white-space: nowrap; background: linear-gradient(to right, #c9a24b 92%, rgba(255,255,255,.45) 92%); background-clip: text; -webkit-background-clip: text; color: transparent; }
   @media (forced-colors: active) { .hero-rating-stars { background: none; color: LinkText; } }
+</style>
+
+<style>
+#apartments .apartment-grid{display:grid;grid-template-columns:1fr;gap:28px}
+#apartments .apartment-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(330px,1.22fr);align-items:center;padding:clamp(10px,2vw,24px);gap:clamp(12px,2vw,26px)}
+#apartments .apartment-card[hidden]{display:none}
+#apartments .apartment-card .card-photo{aspect-ratio:4/3;min-height:0;border-radius:12px}
+#apartments .apartment-card .card-copy{padding:0}
+@media(max-width:950px){#apartments .apartment-card{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}#apartments :global(.rate-calendar){grid-column:2;grid-row:1/3}#apartments .card-copy{grid-column:1}}
+@media(max-width:680px){#apartments .apartment-card{display:flex;flex-direction:column;align-items:stretch}#apartments .apartment-card[hidden]{display:none}}
 </style>

@@ -64,9 +64,7 @@ try {
       assert.equal(await page.locator('#saphir [data-card-price]').isHidden(),true);
       if(width===1440){
         await page.locator('#clear-search').click();
-        assert.equal(await page.locator('[data-reference-night]').count(),1);
-        await page.locator('[data-reference-night]').click();
-        await page.getByText(/pro Nacht am 10.12.2026 für 2 Personen/).waitFor();
+        assert.equal(await page.locator('[data-reference-night]').count(),0);
       }
       console.log(width+' px: Einstieg, Kacheln, Sortierung, Preissperre und Reisegruppe bei Rückkehr geprüft.');
     } finally {await context.close();}

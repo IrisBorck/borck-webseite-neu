@@ -27,3 +27,60 @@ Der Build enthält die vorhandenen Saphir-, SEO-, Kurabgaben- und Interaktionspr
 Nach Freigabe den Iststand des Verfügbarkeitsdienstes unter /opt/aquamarin-api und die effektive nginx-Pfadzuordnung überprüfen. Betroffene Dienstdateien sichern. Die gezielt geprüften Server- und Moduldateien synchronisieren, den bestehenden Lesedienst kontrolliert neu starten und den Kalenderpfad neben /availability über denselben HTTPS-Ursprung erreichbar machen. Einen signierten Monatsabruf, Fehlerzustand und die bisherige Angebotssuche getrennt prüfen. Konfiguration und Dienstdateien müssen auf den vorherigen Stand zurücksetzbar sein. Erst nach separater Freigabe Testseite veröffentlichen und Rückfallwidget im tatsächlichen Browser prüfen.
 
 Abnahmeansichten mit ausdrücklich gekennzeichneten synthetischen Testdaten: [Desktop 1440 px](kalender-abnahme/kalender-1440.png), [Mobil 390 px](kalender-abnahme/kalender-390.png), [Mobil 320 px](kalender-abnahme/kalender-320.png).
+
+## 7.13-A · Vorbereitung für sieben Apartments, 09.12.2026
+
+Ausgangscommit 023783aeb18245cd52cbed738b975f2129548424. Separater Zweig
+`work/7.13-a-apartmentkalender`. Die gemeinsame Zuordnung bezieht ID und
+reguläre Schlafplätze aus `src/data/apartment-search.mjs`. Kleinkinder werden
+nach den bestehenden Reisegruppenregeln separat erfasst. Kapazität und
+Referenzbelegung für den Nachtpreis sind zwei verschiedene Angaben.
+
+| Apartment | Smoobu-ID | Reguläre Plätze | Referenzpersonen / Währung der Tagesrate | Unterkunftsangebot für 2 Erwachsene |
+|---|---:|---:|---|---:|
+| Saphir | 133655 | 4 | 2 / EUR, geprüft | 840 € |
+| Rubin | 133683 | 4 | offen | 644 € |
+| Opal | 133658 | 4 | offen | 525 € |
+| Topas | 133657 | 5 | offen | 630 € |
+| Bernstein | 133660 | 2 | offen | 483 € |
+| Smaragd | 133659 | 2 | offen | 483 € |
+| Türkis (tuerkis) | 133656 | 4 | offen | 840 € |
+
+Lesende Stichprobe über den vorhandenen Verfügbarkeitsdienst, 08.–15.03.2027:
+Alle sieben Apartments wurden als verfügbar mit Unterkunftsangebot in EUR
+gemeldet. Saphirs Kalender lieferte sieben verfügbare Nächte zu je 120 €;
+deren Summe stimmt mit dem Angebot überein. Das sind Momentaufnahmen,
+keine Tariftabelle und keine Buchungszusage. Für die anderen sechs gibt der
+freigegebene Kalenderendpunkt keine Monatsdaten aus. Ihr Aufenthaltsangebot
+belegt weder eine Tagesrate noch deren Referenzbelegung. Die ältere
+VPS-Stichprobe mit Rohdaten ist oben dokumentiert.
+
+**Freigabe je Apartment.** Über den autorisierten internen Lesezugang oder
+mit Iris die Smoobu-Ratenbasis einschließlich Währung belegen. Tagesratensumme
+und Unterkunftsangebot für die Referenzbelegung sowie eine weitere zulässige
+Belegung vergleichen, möglichst auch über einen Tarifwechsel. Zuschläge und
+Rabatte separat prüfen. Freigegebenen alternativen Widget-Link einschließlich
+apartmentbezogener Verifizierung bestätigen. Aktuell ist nur Saphirs
+Hilfsseite hinterlegt. Ohne bestätigte Preisbasis lehnt der Lesedienst
+die Anfrage ab. Ohne bestätigtes Widget bietet die gemeinsame Komponente
+bei Bedarf den persönlichen Kontakt an. Es gibt keinen Rückgriff auf das
+Widget oder die Preise einer anderen Unterkunft.
+
+**Isolierte Prüfung.** Nach Installation der Projektabhängigkeiten
+`npm run test:apartments` ausführen. Für die sieben Kalenderansichten
+anschließend `npm run build` und `npm run test:calendar:views` ausführen.
+Die Tests verwenden ausschließlich lokale synthetische Antworten.
+Unterschiedliche Preise, Belegungen, Mindestaufenthalte, Monatsgrenzen,
+fehlende Daten und abgelaufene Antworten werden pro Wohnung geprüft.
+Sieben gleichzeitig eingebundene Kalender verwenden den tatsächlichen
+Browsercode in einem isolierten Testdokument. Die Testkonfiguration wird
+weder als Website-Seite gebaut noch als Serverfreigabe verwendet.
+
+Vor der späteren Übertragung fehlen die oben genannten Freigaben, der Einbau
+auf den sechs Detailseiten sowie deren eigene Gestaltungs- und Funktionsabnahme.
+Die geschützte Buchungssimulation bleibt auf Saphir begrenzt.
+
+Prüfergebnis dieses Zwischenstands: Vorschau-Build mit konfigurierter
+Lese-URL und Produktions-Prüfbuild erfolgreich. Apartment- und Kalendertests,
+sieben isolierte Kalenderansichten, 37 Buchungstests und sechs Kontaktprüfungen
+bestanden. Kein Deployment und keine manuelle Prüfung der sechs Detailseiten.

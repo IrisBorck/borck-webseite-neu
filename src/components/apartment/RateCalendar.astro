@@ -1,15 +1,19 @@
 ---
-import {calendarBases} from '../../data/calendar-bases.mjs';
+import {calendarProperties} from '../../data/calendar-bases.mjs';
 import {bookingPolicy} from '../../data/booking-policy.mjs';
-const { apartment, name, endpoint, fallback, priceLink } = Astro.props;
-const {baseGuests} = calendarBases.get(apartment)!;
+const { apartment, name, endpoint, priceLink, home = false } = Astro.props;
+const config = calendarProperties.get(apartment);
+if (!config) throw new Error('Unbekanntes Apartment: ' + apartment);
+const {baseGuests, currency} = config.rateBase ?? {};
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const fallback = config.fallbackPath && base + config.fallbackPath;
 const minimum = bookingPolicy.shortStayBelowNights;
 const fee = (bookingPolicy.shortStayCents / 100).toLocaleString('de-DE');
 ---
-<aside class="rate-calendar" data-rate-calendar data-apartment={apartment} data-guests={baseGuests}
-  data-endpoint={endpoint ? new URL('calendar', endpoint).href : ''} aria-labelledby="calendar-title">
-  <h2 id="calendar-title">Belegungskalender</h2>
-  <p>Hier findest du die freien Reisezeiträume und aktuellen Nachtpreise für {name}.</p>
+<aside class="rate-calendar" data-rate-calendar data-apartment={home ? undefined : apartment} data-calendar-id={home ? apartment : undefined} data-guests={baseGuests} data-currency={currency}
+  data-endpoint={endpoint ? new URL('calendar', endpoint).href : ''} aria-labelledby={apartment+"-calendar-title"}>
+  <h2 id={apartment+"-calendar-title"}>Belegungskalender</h2>
+  {baseGuests ? <p>Hier findest du die freien Reisezeiträume und aktuellen Nachtpreise für {name}.</p> : <p>Freie Reisezeiträume für {name}. Die Tagespreisbasis wird noch geprüft.</p>}
   <div data-month-controls hidden>
     <button type="button" data-prev aria-label="Vorheriger Monat">‹</button>
     <strong data-month></strong>
@@ -22,15 +26,17 @@ const fee = (bookingPolicy.shortStayCents / 100).toLocaleString('de-DE');
       <th scope="col"><span aria-hidden="true">{day.slice(0,2)}</span><span class="sr">{day}</span></th>)}</tr></thead>
     <tbody></tbody>
   </table>
-  <p class="sr">× Nicht verfügbar · ? Angabe fehlt · diagonale Fläche: Belegungsgrenze</p>
-  <p>Preise pro Nacht für {baseGuests} Personen. Für weitere Personen können Aufpreise anfallen. Bei weniger als {minimum === 5 ? 'fünf' : minimum} Nächten einmalig {fee} € Kurzreisezuschlag.</p>
+  <p class="legend">○ Frei · × Belegt · ? Unbekannt · A Anreise · E Abreise</p>
+  <p role="status" data-selection>Möchtest du einen Zeitraum wählen? Tippe zuerst auf die Anreise, dann auf die Abreise.</p>
+  <p data-offer role="status"></p>
+  {baseGuests && <p>Preise pro Nacht für {baseGuests} {baseGuests === 1 ? 'Person' : 'Personen'}. Für weitere Personen können Aufpreise anfallen. Bei weniger als {minimum === 5 ? 'fünf' : minimum} Nächten einmalig {fee} € Kurzreisezuschlag.</p>}
   <p class="price-link">Den konkreten Preis findest du unter <a href={priceLink}>„Preis &amp; Verfügbarkeit“</a>.</p>
-  <details data-fallback><summary>Alternativen Kalender öffnen</summary>
+  {home && fallback ? <p data-fallback><a href={fallback}>Alternativen Kalender öffnen</a></p> : fallback ? <details data-fallback><summary>Alternativen Kalender öffnen</summary>
     <p data-fallback-help>Auch der alternative Kalender benötigt JavaScript. Du kannst die <a href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/kontakt/'}>Verfügbarkeit persönlich erfragen</a>.</p>
-    <iframe hidden id="saphir-calendar" data-src={fallback} title={'Belegungskalender für '+name} sandbox="allow-scripts" referrerpolicy="no-referrer" height="100"></iframe>
-    <p hidden id="calendar-status" role="status">Der alternative Kalender wird geladen.</p>
+    <iframe hidden id={apartment+"-calendar"} data-src={fallback} title={'Belegungskalender für '+name} sandbox="allow-scripts" referrerpolicy="no-referrer" height="100"></iframe>
+    <p hidden data-frame-status role="status">Der alternative Kalender wird geladen.</p>
     <a href={fallback}>Belegungskalender separat öffnen</a>
-  </details>
+  </details> : <p data-fallback><a href={base+"/kontakt/"}>Verfügbarkeit persönlich erfragen</a></p>}
 </aside>
 <script src="../../scripts/rate-calendar.ts"></script>
 <style>
@@ -47,4 +53,16 @@ tbody :global(time){display:block;font-weight:700}tbody :global(small){display:b
 .sr,.price-link:not(:focus-within),tbody :global(.sr){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [data-calendar-message]:not(.sr){font-size:.875rem;margin:6px 0}
 iframe{width:100%;border:0}a{text-decoration:underline}
+
+tbody :global(td.day){padding:0;background:#eef8f7}
+tbody :global(td.unavailable){background:#f2dddd}
+tbody :global(td.start){background:linear-gradient(135deg,#eef8f7 49%,#f2dddd 50%)}
+tbody :global(td.end){background:linear-gradient(135deg,#f2dddd 49%,#eef8f7 50%)}
+tbody :global(td.past){background:#eee}
+tbody :global(.day button){display:block;width:100%;min-height:44px;background:transparent;color:inherit;font:inherit;border:0;padding:3px 0}
+tbody :global(.day button:focus-visible){outline:2px solid #1e375a;outline-offset:-2px}
+tbody :global(td.in-range){background:#bfe6e2;border-bottom:2px solid #1e375a}
+tbody :global(td.endpoint){background:#1e375a;color:white}
+tbody :global(td.endpoint button:focus-visible){outline-color:white}
+.legend,[data-selection],[data-offer]{font-size:.875rem}
 </style>

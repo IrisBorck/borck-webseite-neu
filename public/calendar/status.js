@@ -34,7 +34,7 @@ function report() {
   const height = Math.ceil(document.body.getBoundingClientRect().height);
   if (height !== lastHeight || ready) {
     lastHeight = height;
-    window.parent.postMessage({ type: 'saphir-calendar-size', height, ready }, '*');
+    window.parent.postMessage({ type: 'aquamarin-calendar-size', height, ready }, '*');
   }
 }
 function schedule() { if (!scheduled) { scheduled = true; requestAnimationFrame(report); } }

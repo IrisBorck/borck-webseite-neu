@@ -6,9 +6,10 @@ import { JSDOM } from 'jsdom';
 // Execute the actual page scripts against the built HTML, with no external
 // resources or booking requests. This is DOM verification, not a visual test.
 const legacy = process.argv[2] === 'production';
-const html = fs.readFileSync((legacy?'dist-production':'dist')+'/apartments/saphir/index.html','utf8');
+const html = fs.readFileSync((legacy?'dist-production':'dist')+'/apartments/saphir/index.html','utf8')
+  .replace(/(data-rate-calendar[^>]*?data-endpoint)="[^"]*"/, '$1=""'); // This fixture counts booking requests only.
 const booking = legacy?'[data-booking]':'[data-preview-handoff]';
-const {outputFiles} = await build({stdin:{contents:"import './src/scripts/saphir-booking.ts'; import './src/scripts/visitor-tax.ts'; import './src/scripts/apartment-booking.ts'; import './src/scripts/saphir-gallery.ts';",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',platform:'browser'});
+const {outputFiles} = await build({stdin:{contents:"import './src/scripts/saphir-booking.ts'; import './src/scripts/visitor-tax.ts'; import './src/scripts/apartment-booking.ts'; import './src/scripts/saphir-gallery.ts'; import './src/scripts/rate-calendar.ts';",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',platform:'browser'});
 const dom = new JSDOM(html,{url:'https://irisborck.github.io/borck-webseite-neu/apartments/saphir/?arrival=2026-10-05&departure=2026-10-09&guests=2',runScripts:'outside-only',pretendToBeVisual:true});
 const {window:w} = dom;
 const $ = selector => w.document.querySelector(selector);
@@ -164,7 +165,7 @@ assert.equal($('#photo-viewer').open,false);
 assert.equal(w.document.activeElement,$('[data-gallery-all]'));
 assert.equal(w.document.body.style.overflow,'');
 const calendar=$('#saphir-calendar');
-const resize=(height,source=calendar.contentWindow)=>w.dispatchEvent(new w.MessageEvent('message',{source,data:{type:'saphir-calendar-size',height,ready:true}}));
+const resize=(height,source=calendar.contentWindow)=>w.dispatchEvent(new w.MessageEvent('message',{source,data:{type:'aquamarin-calendar-size',height,ready:true}}));
 resize(480.1); assert.equal(calendar.height,'481');
 resize(310); assert.equal(calendar.height,'310','Calendar can shrink as well as grow');
 resize(900,w); assert.equal(calendar.height,'310','Ignore foreign sender');

@@ -1,8 +1,8 @@
-import {calendarBases} from '../data/calendar-bases.mjs';
+import {calendarProperties} from '../data/calendar-bases.mjs';
 
 // A reference night is meaningful only for its verified apartment, date and occupancy.
 export function referenceNight(data, apartment, date, now = Date.now()) {
-  const basis = calendarBases.get(apartment);
+  const basis = calendarProperties.get(apartment)?.rateBase;
   const expires = Date.parse(data?.expiresAt);
   const updated = Date.parse(data?.updatedAt);
   if (!basis || data?.apartment !== apartment || data.month !== date.slice(0,7) ||
