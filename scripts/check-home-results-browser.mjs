@@ -22,7 +22,7 @@ try {
         }
         if(url.pathname==='/calendar'){
           assert.equal(url.searchParams.get('apartment'),'saphir');
-          return r.fulfill({json:{apartment:'saphir',month:'2026-12',currency:'EUR',baseGuests:2,
+          return r.fulfill({json:{apartment:'saphir',month:'2026-12',currency:'EUR',priceBasis:'dailyBase',
             updatedAt:'2026-12-09T12:00:00Z',expiresAt:'2026-12-09T12:05:00Z',
             days:[{date:'2026-12-10',availability:'available',priceStatus:'known',priceCents:11000}]}});
         }

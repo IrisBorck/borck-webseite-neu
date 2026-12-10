@@ -39,7 +39,7 @@ try{
           assert.equal(url.searchParams.get('view'),verified?null:'availability');
           const key=id+month;
           loads.set(key,1+(loads.get(key)||0));
-          return route.fulfill({json:{apartment:id,month,baseGuests:verified?2:null,currency:verified?'EUR':null,
+          return route.fulfill({json:{apartment:id,month,priceBasis:verified?'dailyBase':null,currency:verified?'EUR':null,
             updatedAt:'2026-12-09T12:00:00Z',expiresAt:'2026-12-09T12:05:00Z',
             days:monthDates(month).map(date=>({date,availability:date==='2027-01-02'?'unavailable':'available',
               minimumNights:2,priceStatus:verified?'known':'unknown',priceCents:verified?10000:null,boundary:null}))}});

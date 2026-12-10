@@ -82,3 +82,24 @@ for(const failure of [async()=>new Response('{}',{status:429}),async()=>new Resp
  assert.equal(response.status,502);assert.deepEqual(await response.json(),{error:'provider_unavailable'});
 }
 console.log('Preisregel, 1–6 Nächte, DST/Jahreswechsel, Doppelberechnung, unbekannte Preise, Mindestmietdauer und nur lesender API-Handler geprüft. Keine Live-Abfrage.');
+
+// Synthetic provider policy switches from one included guest to full occupancy.
+// The website must use each new offer, including its provider-calculated discount.
+for(const apt of searchApartments) {
+ const guests=apt.guests;
+ const stay={...shortStay,guests};
+ const priced=async(included,extraPerNight,discount)=>{
+   const response=await handleAvailability(new Request(url.replace('guests=2','guests='+guests)),env,
+     async(endpoint,options)=>{
+       const group=JSON.parse(options.body).guests;
+       const price=300+3*Math.max(0,group-included)*extraPerNight-discount;
+       return Response.json({availableApartments:[apt.providerId],errorMessages:{},
+         prices:{[apt.providerId]:{price,currency:'EUR'}}});
+     });
+   const item=(await response.json()).apartments.find(item=>item.id===apt.id);
+   return accommodationQuote(item.baseCents,stay).totalCents;
+ };
+ assert.equal(await priced(1,10,0),38500+3000*(guests-1));
+ assert.equal(await priced(1,15,0),38500+4500*(guests-1));
+ assert.equal(await priced(guests,0,20),36500);
+}

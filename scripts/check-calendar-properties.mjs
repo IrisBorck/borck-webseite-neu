@@ -25,7 +25,7 @@ for (const [index,[id,providerId,capacity]] of expected.entries()) {
     assert.equal(prop.fallbackPath,null);
     assert.equal((await gated(params(id)))[0],400);
   }
-  fixtures.set(id,{...prop,rateBase:{baseGuests:1+index%capacity,currency:'EUR'}});
+  fixtures.set(id,{...prop,rateBase:{currency:'EUR'}});
   rows[providerId]={
     '2027-02-28':{available:index%2},
     '2027-03-01':{price:100+index,available:1-index%2,min_length_of_stay:index+1},
@@ -34,7 +34,9 @@ for (const [index,[id,providerId,capacity]] of expected.entries()) {
   };
 }
 
+let detailCurrency = 'EUR';
 const fetchFixture = async url => {
+  if (url.pathname.startsWith('/api/apartments/')) return Response.json({currency:detailCurrency});
   const id = Number(url.searchParams.get('apartments[]'));
   assert(Object.hasOwn(rows,id));
   const key = id+'/'+url.searchParams.get('end_date');
@@ -49,7 +51,8 @@ await Promise.all(expected.map(async ([id,providerId],index)=>{
   assert.equal(march[0],200);
   const m=march[1], a=april[1];
   assert.equal(m.apartment,id);
-  assert.equal(m.baseGuests,fixtures.get(id).rateBase.baseGuests);
+  assert.equal(m.priceBasis,'dailyBase');
+  assert.ok(!Object.hasOwn(m,'baseGuests'));
   assert.equal(m.currency,'EUR');
   assert.equal(m.days[0].priceCents,(100+index)*100);
   assert.equal(m.days[0].availability,index%2?'unavailable':'available');
@@ -69,13 +72,33 @@ for(const [id] of expected.slice(1)){
   const [status,data]=await availabilityReader(query);
   assert.equal(status,200);
   assert.equal(data.currency,null);
-  assert.equal(data.baseGuests,null);
+  assert.equal(data.priceBasis,null);
   assert(data.days.every(day=>day.priceCents===null && day.priceStatus==='unknown'));
 }
+// A price edit becomes visible when the cached month expires.
+for (const [,providerId] of expected) rows[providerId]['2027-03-01'].price += 12.50;
+clock += 299999;
+for (const [index,[id]] of expected.entries()) {
+  assert.equal((await read(params(id)))[1].days[0].priceCents,(100+index)*100);
+}
+clock++;
+for (const [index,[id]] of expected.entries()) {
+  assert.equal((await read(params(id)))[1].days[0].priceCents,(100+index)*100+1250);
+}
+detailCurrency='USD';
+clock+=300000;
+for (const [id] of expected) {
+  const [,data]=await read(params(id));
+  assert.equal(data.currency,null);
+  assert.equal(data.priceBasis,null);
+  assert.ok(data.days.every(day=>day.priceCents===null));
+  assert.notEqual(data.days[0].availability,'unknown');
+}
+detailCurrency='EUR';
 rows[133683]=null;
 clock+=300000;
 assert.deepEqual(await read(params('rubin')),[503,{error:'calendar_stale'}]);
-assert.equal((await read(params('opal')))[1].days[0].priceCents,10200);
+assert.equal((await read(params('opal')))[1].days[0].priceCents,11450);
 assert.deepEqual(await read(params('rubin')),[503,{error:'calendar_stale'}]);
 console.log('Sieben Kalender isoliert geprüft: Zuordnung, Freigabe, Preise, Belegung, Grenzen, Mindestdauer, Währung, Lücken, Parallelzugriff und Cache je Apartment/Monat.');
 

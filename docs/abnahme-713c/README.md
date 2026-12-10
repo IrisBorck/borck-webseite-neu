@@ -30,3 +30,13 @@ Für jede dieser Wohnungen fehlt ein eigener Beleg aus Smoobu, für wie viele Pe
 **Bis zum Nachweis** bleibt die Preisbasis je Apartment leer (`rateBase: null`). Der Kalender kann bestätigte Belegung und Mindestaufenthalte anzeigen. Die Tagespreisfelder bleiben leer. Ein separat ermittelter Aufenthaltspreis für konkrete Reisedaten und eine konkrete Reisegruppe kann weiterhin angezeigt werden.
 
 **Für die Freigabe einer einzelnen Wohnung** die Referenzbelegung und Währung aus ihren Smoobu-Rateneinstellungen belegen. Anschließend für dokumentierte Reisedaten die Summe der Tagesraten mit dem Unterkunftsangebot für diese Belegung vergleichen. Eine weitere zulässige Belegung und möglichst einen Tarifwechsel gegenprüfen. Zuschläge und Rabatte getrennt zuordnen. Prüfdatum, Quelle und Ergebnis bei der betreffenden Wohnung ergänzen. Bis zum erfolgreichen Abgleich bleibt ihre Sperre bestehen.
+
+## 7.13-C.1b · Tagesgrundpreise
+
+Die Tagesgrundpreise kommen je Wohnung und Nacht aus Smoobu. Die Kalender nennen keine feste Personenzahl. Die beiden Hinweise zur individuellen Preisabfrage und zum Kurzreisezuschlag stehen auf Start- und Detailseite in der gemeinsamen Komponente. Für Aufenthalte gilt das konkrete Angebot für die Reisegruppe einschließlich der von Smoobu berücksichtigten Zuschläge und Rabatte.
+
+Bei einem frischen Monatsabruf für eine freigegebene Wohnung prüft der Leser zusätzlich die Währung aus den Smoobu-Apartmentdetails. Die Daten bleiben fünf Minuten gültig. Parallel laufende identische Währungsabfragen werden geteilt. Bei fehlender oder abweichender Währung bleiben die Preisfelder leer. Die Belegung kann weiterhin angezeigt werden. Im Tagesdatensatz ausdrücklich mitgelieferte Währungsfelder müssen ebenfalls passen. Der neue Antwortvertrag kennzeichnet Grundpreise mit `priceBasis: "dailyBase"`.
+
+Saphir hat einen dokumentierten EUR-Vergleich einschließlich Tarifwechsel. Bei Rubin, Opal, Topas, Bernstein, Smaragd und Türkis steht der direkte VPS-Abgleich noch aus. Für diese sechs bleibt die Freigabe gesperrt. Der Nachweis betrifft die Bedeutung des Tagesbetrags und seine Währung. Eine feste Referenzbelegung ist kein Freigabekriterium mehr. Unterschiedliche Erwachsenen- und Kinderaufschläge sind vor öffentlicher Freigabe anhand eines passenden Aufenthaltsangebots zu klären.
+
+Die isolierten Apartmentprüfungen decken sieben unterschiedliche Zuordnungen, geänderte Tagespreise nach Cacheablauf, Währungsabweichungen, Tarifwechsel, Mindestaufenthalte und die Verarbeitung neuer Aufenthaltsangebote mit geänderter eingeschlossener Belegung, Personenaufschlägen und Rabatt ab. Synthetische Beträge sind kein Freigabenachweis.

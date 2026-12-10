@@ -10,6 +10,7 @@ assert.equal(monthDates('2027-02').length,28);
 const env={SMOOBU_API_KEY:'fixture',SMOOBU_API_SECRET:'fixture'};
 let clock=Date.UTC(2028,0,1,12), calls=0, fail=false;
 const read=createCalendarReader(env,async(url,{headers})=>{
+  if(url.pathname==='/api/apartments/133655') return Response.json({currency:'EUR'});
   calls++;
   assert.equal(url.pathname,'/api/rates');
   assert.equal(url.searchParams.get('start_date'),'2028-01-31');
@@ -31,7 +32,7 @@ assert.deepEqual(result.days.slice(0,5).map(d=>d.boundary),['start',null,'end',n
 assert.equal(result.days[0].priceCents,14550);assert.equal(result.days[4].priceCents,19999);
 assert.equal(result.days[2].availability,'available');assert.equal(result.days[2].minimumNights,5);
 assert.equal(result.days[2].priceCents,null);assert.equal(result.days[3].availability,'unknown');
-assert.equal(result.baseGuests,2);assert.equal(result.currency,'EUR');
+assert.equal(result.priceBasis,'dailyBase');assert.equal(result.currency,'EUR');
 clock+=299999;await read(params);assert.equal(calls,1);
 clock++;fail=true;assert.deepEqual(await read(params),[503,{error:'calendar_stale'}]);
 fail=false;assert.equal((await read(params))[0],200);

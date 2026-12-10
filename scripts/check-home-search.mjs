@@ -167,10 +167,10 @@ console.log('Apartments-Automatik geprüft: vollständige Direkteingabe, Entprel
 
 const {referenceNight} = await import('../src/lib/reference-night.mjs');
 const date='2027-03-08', now=Date.parse(date+'T09:00:00Z');
-const fresh={apartment:'saphir',month:'2027-03',currency:'EUR',baseGuests:2,updatedAt:new Date(now).toISOString(),
+const fresh={apartment:'saphir',month:'2027-03',currency:'EUR',priceBasis:'dailyBase',updatedAt:new Date(now).toISOString(),
   expiresAt:new Date(now+300000).toISOString(),days:[{date,availability:'available',priceStatus:'known',priceCents:12000}]};
-assert.match(referenceNight(fresh,'saphir',date,now).text,/120,00.*08.03.2027.*2 Personen/);
+assert.match(referenceNight(fresh,'saphir',date,now).text,/Tagesgrundpreis am 08.03.2027: 120,00/);
 for(const [data,id,day,at] of [[fresh,'rubin',date,now],[fresh,'saphir',date,now+300000],[fresh,'saphir','2027-03-09',now],
-  [{...fresh,baseGuests:4},'saphir',date,now],[{...fresh,currency:'USD'},'saphir',date,now]]){
+  [{...fresh,priceBasis:'stay'},'saphir',date,now],[{...fresh,currency:'USD'},'saphir',date,now]]){
   assert.equal(referenceNight(data,id,day,at),null);
 }

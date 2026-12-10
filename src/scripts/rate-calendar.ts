@@ -9,7 +9,7 @@ const monthName = new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric',t
 for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]')) {
   const get = <T extends HTMLElement>(selector:string) => root.querySelector<T>(selector)!;
   const id=root.dataset.calendarId || root.dataset.apartment!;
-  const verified=Boolean(root.dataset.currency && root.dataset.guests);
+  const verified=Boolean(root.dataset.currency);
   const home=Boolean(root.dataset.calendarId);
   const form=document.querySelector<HTMLFormElement>(home?'#availability-form':'#saphir-travel-form');
   const field=(key:string)=>form?.elements.namedItem(key) as HTMLInputElement|null;
@@ -173,8 +173,8 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
         data=await res.json();
         if (!res.ok) throw Error(data.error);
       }
-      if (data.month!==month || data.apartment!==id || data.currency!==(root.dataset.currency || null) ||
-          data.baseGuests!==(verified?Number(root.dataset.guests):null) || !Array.isArray(data.days) || data.days.length!==dates.length) throw Error();
+      if (data.month!==month || data.apartment!==id || (data.currency!==null && data.currency!==root.dataset.currency) ||
+          data.priceBasis!==(data.currency ? 'dailyBase' : null) || !Array.isArray(data.days) || data.days.length!==dates.length) throw Error();
       const remaining = Date.parse(data.expiresAt)-Date.now();
       if (!(remaining>0 && remaining<=300000) || !(Date.parse(data.updatedAt)<=Date.now() && Date.parse(data.expiresAt)-Date.parse(data.updatedAt)<=300000)) throw Error('calendar_stale');
       const body = document.createElement('tbody');
@@ -189,7 +189,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
         if (row.cells.length===7) row=body.insertRow();
         const cell=row.insertCell();
         const past=date<today, free=d.availability==='available', busy=d.availability==='unavailable';
-        const known=verified && d.priceStatus==='known' && Number.isSafeInteger(d.priceCents) && d.priceCents>=0;
+        const known=verified && data.priceBasis==='dailyBase' && d.priceStatus==='known' && Number.isSafeInteger(d.priceCents) && d.priceCents>=0;
         incomplete ||= (!free && !busy) || (verified && !known && free) || d.minimumNights==null;
         const price=known ? currency.format(d.priceCents/100) : '';
         const status=free?'Nacht verfügbar':busy?'Nacht nicht verfügbar':'Verfügbarkeit unbekannt';
@@ -198,7 +198,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
         const number=document.createElement('span');number.setAttribute('aria-hidden','true');number.textContent=String(Number(date.slice(-2)));
         const spoken=document.createElement('span');spoken.className='sr';
         spoken.textContent=[fullDate.format(new Date(date+'T12:00Z')),past?'Vergangen':'',status,
-          free && !past ? (known ? price+' für '+data.baseGuests+(data.baseGuests===1?' Person':' Personen') : 'Preis unbekannt') : '',
+          free && !past ? (known ? 'Tagesgrundpreis '+price : 'Preis unbekannt') : '',
           d.minimumNights ? 'Mindestaufenthalt '+d.minimumNights+' Nächte' : 'Mindestaufenthalt unbekannt',
           d.boundary==='start'?'Beginn nicht verfügbarer Nächte':d.boundary==='end'?'Ende nicht verfügbarer Nächte':''].filter(Boolean).join('. ');
         time.append(number,spoken);

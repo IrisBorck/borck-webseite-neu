@@ -14,6 +14,25 @@ function availability(row) {
 export function createCalendarReader(env, fetchImpl = fetch, now = Date.now, properties = calendarProperties) {
   const cache = new Map();
   const pending = new Map();
+  const pendingCurrencies = new Map();
+  async function readJson(url) {
+    const headers = signedHeaders('', env.SMOOBU_API_KEY, env.SMOOBU_API_SECRET, 'GET', url);
+    const response = await fetchImpl(url, {headers, redirect:'error', signal:AbortSignal.timeout(10000)});
+    if (!response.ok) throw Error('calendar source unavailable');
+    return response.json();
+  }
+  function currencyFor(apartment) {
+    if (!apartment.rateBase) return null;
+    const id = apartment.providerId;
+    if (!pendingCurrencies.has(id)) {
+      const url = new URL('/api/apartments/' + id, 'https://login.smoobu.com');
+      pendingCurrencies.set(id, readJson(url)
+        .then(details => details.currency === apartment.rateBase.currency ? details.currency : null)
+        .catch(() => null)
+        .finally(() => pendingCurrencies.delete(id)));
+    }
+    return pendingCurrencies.get(id);
+  }
   async function load(apartment, month) {
     const dates = monthDates(month);
     const previousDate = addDays(dates[0], -1);
@@ -21,10 +40,8 @@ export function createCalendarReader(env, fetchImpl = fetch, now = Date.now, pro
     url.searchParams.set('apartments[]', String(apartment.providerId));
     url.searchParams.set('end_date', dates.at(-1));
     url.searchParams.set('start_date', previousDate);
-    const headers = signedHeaders('', env.SMOOBU_API_KEY, env.SMOOBU_API_SECRET, 'GET', url);
-    const response = await fetchImpl(url, {headers, redirect:'error', signal:AbortSignal.timeout(10000)});
-    if (!response.ok) throw Error('rates unavailable');
-    const rows = (await response.json())?.data?.[apartment.providerId];
+    const [rates, currency] = await Promise.all([readJson(url), currencyFor(apartment)]);
+    const rows = rates?.data?.[apartment.providerId];
     if (!rows || typeof rows !== 'object' || Array.isArray(rows)) throw Error('missing apartment');
     let previous = availability(rows[previousDate]);
     const days = dates.map(date => {
@@ -32,8 +49,9 @@ export function createCalendarReader(env, fetchImpl = fetch, now = Date.now, pro
       const status = availability(row);
       const raw = row?.price;
       const cents = Math.round(raw * 100);
-      const currency = row?.currencyCode ?? row?.currency;
-      const valid = Boolean(apartment.rateBase) && (currency == null || currency === apartment.rateBase.currency || (currency === '€' && apartment.rateBase.currency === 'EUR')) && Number.isFinite(raw) && raw >= 0 && Number.isSafeInteger(cents) &&
+      const currencyMatches = [row?.currencyCode, row?.currency].every(
+        value => value == null || value === currency || (value === '€' && currency === 'EUR'));
+      const valid = currency !== null && currencyMatches && Number.isFinite(raw) && raw >= 0 && Number.isSafeInteger(cents) &&
         Math.abs(raw * 100 - cents) < 0.00001;
       const boundary = previous !== 'unknown' && status !== 'unknown' && previous !== status
         ? (status === 'available' ? 'end' : 'start') : null;
@@ -43,7 +61,7 @@ export function createCalendarReader(env, fetchImpl = fetch, now = Date.now, pro
         minimumNights:Number.isSafeInteger(row?.min_length_of_stay) && row.min_length_of_stay > 0 ? row.min_length_of_stay : null};
     });
     const updatedAt = now();
-    return {apartment:apartment.id, month, currency:apartment.rateBase?.currency ?? null, baseGuests:apartment.rateBase?.baseGuests ?? null, days,
+    return {apartment:apartment.id, month, currency, priceBasis:currency ? 'dailyBase' : null, days,
       updatedAt:new Date(updatedAt).toISOString(), expiresAt:new Date(updatedAt + ttl).toISOString()};
   }
   return async function read(params) {

@@ -32,7 +32,7 @@ try {
     const index = roots.findIndex(root=>root.dataset.apartment===id);
     assert(index>=0);
     return {ok:true,json:async()=>({apartment:broken && id==='rubin'?'opal':id,month,
-      baseGuests:2,currency:'EUR',updatedAt:new Date().toISOString(),expiresAt:new Date(Date.now()+300000).toISOString(),
+      priceBasis:'dailyBase',currency:'EUR',updatedAt:new Date().toISOString(),expiresAt:new Date(Date.now()+300000).toISOString(),
       days:monthDates(month).map(date=>({date,availability:index%2?'unavailable':'available',
         boundary:null,minimumNights:2,priceStatus:'known',priceCents:(100+index)*100}))})};
   };
