@@ -36,7 +36,7 @@ assert.equal(result.priceBasis,'dailyBase');assert.equal(result.currency,'EUR');
 clock+=299999;await read(params);assert.equal(calls,1);
 clock++;fail=true;assert.deepEqual(await read(params),[503,{error:'calendar_stale'}]);
 fail=false;assert.equal((await read(params))[0],200);
-for(const query of ['month=2028-02&apartment=rubin','month=2038-02&apartment=saphir','month=2028-00&apartment=saphir','month=2028-02&month=2028-03','apartment=saphir&month=2028-02&extra=1']){
+for(const query of ['month=2028-02&apartment=unbekannt','month=2038-02&apartment=saphir','month=2028-00&apartment=saphir','month=2028-02&month=2028-03','apartment=saphir&month=2028-02&extra=1']){
   assert.equal((await read(new URLSearchParams(query)))[0],400);
 }
 console.log('Kalender: synthetische Tagesdaten, Monatsgrenzen, HMAC, Cache, parallele Anfragen, Ausfälle und Eingabegrenzen geprüft.');

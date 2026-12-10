@@ -35,14 +35,14 @@ try{
         if(url.pathname==='/calendar'){
           const id=url.searchParams.get('apartment'),month=url.searchParams.get('month');
           assert(calendarProperties.has(id));
-          const verified=id==='saphir';
-          assert.equal(url.searchParams.get('view'),verified?null:'availability');
+          const amount=100 + [...calendarProperties.keys()].indexOf(id);
+          assert.equal(url.searchParams.get('view'),null);
           const key=id+month;
           loads.set(key,1+(loads.get(key)||0));
-          return route.fulfill({json:{apartment:id,month,priceBasis:verified?'dailyBase':null,currency:verified?'EUR':null,
+          return route.fulfill({json:{apartment:id,month,priceBasis:'dailyBase',currency:'EUR',
             updatedAt:'2026-12-09T12:00:00Z',expiresAt:'2026-12-09T12:05:00Z',
             days:monthDates(month).map(date=>({date,availability:date==='2027-01-02'?'unavailable':'available',
-              minimumNights:2,priceStatus:verified?'known':'unknown',priceCents:verified?10000:null,boundary:null}))}});
+              minimumNights:2,priceStatus:'known',priceCents:amount*100,boundary:null}))}});
         }
         if(url.pathname==='/availability'){
           offers++;
@@ -63,7 +63,7 @@ try{
         await root.scrollIntoViewIfNeeded();
         await root.locator('table:visible').waitFor();
         const text=await root.locator('[data-day="2026-12-30"]').innerText();
-        assert.equal(text.includes('€'),id==='saphir');
+        assert(text.includes('€') && text.includes(String(100 + [...calendarProperties.keys()].indexOf(id))));
       }
       const root=page.locator('[data-calendar-id=saphir]');
       await root.scrollIntoViewIfNeeded();

@@ -37,6 +37,24 @@ Die Tagesgrundpreise kommen je Wohnung und Nacht aus Smoobu. Die Kalender nennen
 
 Bei einem frischen Monatsabruf für eine freigegebene Wohnung prüft der Leser zusätzlich die Währung aus den Smoobu-Apartmentdetails. Die Daten bleiben fünf Minuten gültig. Parallel laufende identische Währungsabfragen werden geteilt. Bei fehlender oder abweichender Währung bleiben die Preisfelder leer. Die Belegung kann weiterhin angezeigt werden. Im Tagesdatensatz ausdrücklich mitgelieferte Währungsfelder müssen ebenfalls passen. Der neue Antwortvertrag kennzeichnet Grundpreise mit `priceBasis: "dailyBase"`.
 
-Saphir hat einen dokumentierten EUR-Vergleich einschließlich Tarifwechsel. Bei Rubin, Opal, Topas, Bernstein, Smaragd und Türkis steht der direkte VPS-Abgleich noch aus. Für diese sechs bleibt die Freigabe gesperrt. Der Nachweis betrifft die Bedeutung des Tagesbetrags und seine Währung. Eine feste Referenzbelegung ist kein Freigabekriterium mehr. Unterschiedliche Erwachsenen- und Kinderaufschläge sind vor öffentlicher Freigabe anhand eines passenden Aufenthaltsangebots zu klären.
+Saphir hat einen dokumentierten EUR-Vergleich einschließlich Tarifwechsel. Vor dem unten protokollierten VPS-Abgleich waren Rubin, Opal, Topas, Bernstein, Smaragd und Türkis noch gesperrt. Der Nachweis betrifft die Bedeutung des Tagesbetrags und seine Währung. Eine feste Referenzbelegung ist kein Freigabekriterium mehr. Unterschiedliche Erwachsenen- und Kinderaufschläge sind vor öffentlicher Freigabe anhand eines passenden Aufenthaltsangebots zu klären.
 
 Die isolierten Apartmentprüfungen decken sieben unterschiedliche Zuordnungen, geänderte Tagespreise nach Cacheablauf, Währungsabweichungen, Tarifwechsel, Mindestaufenthalte und die Verarbeitung neuer Aufenthaltsangebote mit geänderter eingeschlossener Belegung, Personenaufschlägen und Rabatt ab. Synthetische Beträge sind kein Freigabenachweis.
+
+### Abschluss des VPS-Leseabgleichs am 10.12.2026
+
+Prüfbeginn 01:35:37 UTC. Die sieben Tagesgrundpreise vom 08. bis 14.03.2027 wurden je Apartment unmittelbar aus Smoobu gelesen. Die Tagesdatensätze enthalten kein Währungsfeld. Alle sieben Apartmentdetails melden EUR. Die zugehörigen Angebote für den 08.–15.03.2027 weisen € und Preispositionen in EUR aus.
+
+| Apartment | Tagesgrundpreis | 1 oder 2 Gäste | 3 Gäste | 4 Gäste | 5 Gäste |
+|---|---:|---:|---:|---:|---:|
+| Saphir | 120 € | 840 € | 945 € | 1.050 € | – |
+| Rubin | 92 € | 644 € | 784 € | 924 € | – |
+| Opal | 75 € | 525 € | 630 € | 735 € | – |
+| Topas | 90 € | 630 € | 735 € | 840 € | 945 € |
+| Bernstein | 69 € | 483 € | – | – | – |
+| Smaragd | 69 € | 483 € | – | – | – |
+| Türkis | 120 € | 840 € | 945 € | 1.050 € | – |
+
+Alle 49 Tageswerte stimmen in der jeweiligen Wochensumme mit den beiden ersten Belegungsangeboten überein. Zusätzliche Gäste wirken sich im gelieferten basePrice aus. Langzeitrabatt und Reinigung waren jeweils null. Diese Woche enthält keinen Tarifwechsel. Die Beträge dokumentieren die Stichprobe und werden nicht als Tarife im Programm hinterlegt.
+
+Damit sind die Tagesgrundpreise für die sieben geprüften Smoobu-IDs im Entwicklungszweig freigegeben. Bei unbekannter oder abweichender Währung werden die Beträge beim Abruf unterdrückt. Die Klärung von ggf. unterschiedlichen Kinder- und Erwachsenenaufschlägen bleibt vor der öffentlichen Freigabe offen.

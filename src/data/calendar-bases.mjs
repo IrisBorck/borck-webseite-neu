@@ -1,12 +1,10 @@
 import {searchApartments} from './apartment-search.mjs';
 
-// A search offer for two guests does not establish a nightly base occupancy.
-const verified = new Map([
-  ['saphir', {rateBase:{currency:'EUR'}, fallbackPath:'/calendar/saphir.html'}]
-]);
+// Direct Smoobu comparison on 2026-12-10. An unreviewed provider ID stays gated.
+const verifiedEuroRates = new Set([133655, 133683, 133658, 133657, 133660, 133659, 133656]);
 
 export const calendarProperties = new Map(searchApartments.map(({id, providerId, guests}) => {
-  const settings = verified.get(id);
-  return [id, {id, providerId, capacity:guests, rateBase:settings?.rateBase ?? null,
-    fallbackPath:settings?.fallbackPath ?? null}];
+  return [id, {id, providerId, capacity:guests,
+    rateBase:verifiedEuroRates.has(providerId) ? {currency:'EUR'} : null,
+    fallbackPath:id === 'saphir' ? '/calendar/saphir.html' : null}];
 }));

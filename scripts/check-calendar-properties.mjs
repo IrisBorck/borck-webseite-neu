@@ -8,24 +8,24 @@ const expected = [
   ['tuerkis',133656,4], ['topas',133657,5], ['bernstein',133660,2], ['smaragd',133659,2]
 ];
 assert.equal(calendarProperties.size, expected.length);
-const fixtures = new Map();
+const unverified = new Map();
 const rows = {};
 const counts = new Map();
 let clock = Date.UTC(2027,0,1,12);
 const params = (apartment,month='2027-03') => new URLSearchParams({apartment,month});
 const env = {SMOOBU_API_KEY:'synthetic', SMOOBU_API_SECRET:'synthetic'};
-const gated = createCalendarReader(env,()=>assert.fail('Unconfirmed upstream request'),()=>clock);
+const gated = createCalendarReader(env,()=>assert.fail('Unconfirmed upstream request'),()=>clock,unverified);
 
 for (const [index,[id,providerId,capacity]] of expected.entries()) {
   const prop = calendarProperties.get(id);
   assert.equal(prop.providerId,providerId);
   assert.equal(prop.capacity,capacity);
+  assert.deepEqual(prop.rateBase,{currency:'EUR'});
+  unverified.set(id,{...prop,rateBase:null});
+  assert.equal((await gated(params(id)))[0],400);
   if(id!=='saphir'){
-    assert.equal(prop.rateBase,null);
     assert.equal(prop.fallbackPath,null);
-    assert.equal((await gated(params(id)))[0],400);
   }
-  fixtures.set(id,{...prop,rateBase:{currency:'EUR'}});
   rows[providerId]={
     '2027-02-28':{available:index%2},
     '2027-03-01':{price:100+index,available:1-index%2,min_length_of_stay:index+1},
@@ -44,7 +44,7 @@ const fetchFixture = async url => {
   // Deliberately include other apartments, even when the requested apartment is missing.
   return Response.json({data:Object.fromEntries(Object.entries(rows).filter(([,v])=>v!==null))});
 };
-const read = createCalendarReader(env,fetchFixture,()=>clock,fixtures);
+const read = createCalendarReader(env,fetchFixture,()=>clock);
 await Promise.all(expected.map(async ([id,providerId],index)=>{
   const [march,repeat,april] = await Promise.all([read(params(id)),read(params(id)),read(params(id,'2027-04'))]);
   assert.deepEqual(march,repeat);
@@ -65,8 +65,8 @@ await Promise.all(expected.map(async ([id,providerId],index)=>{
   assert.equal(counts.get(providerId+'/2027-03-31'),1);
   assert.equal(counts.get(providerId+'/2027-04-30'),1);
 }));
-const availabilityReader=createCalendarReader(env,fetchFixture,()=>clock);
-for(const [id] of expected.slice(1)){
+const availabilityReader=createCalendarReader(env,fetchFixture,()=>clock,unverified);
+for(const [id] of expected){
   const query=params(id);
   query.set('view','availability');
   const [status,data]=await availabilityReader(query);
