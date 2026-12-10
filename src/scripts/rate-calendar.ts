@@ -1,3 +1,5 @@
+import {renderCalendarPrice} from './calendar-price';
+import {searchTravelURL} from '../lib/search-party.mjs';
 import {calendarOffer} from './calendar-offer';
 import {rangeIssue} from '../lib/calendar-selection.mjs';
 import {bookingWindow,arrivalStatus} from '../lib/booking-window.mjs';
@@ -87,16 +89,19 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
     }
   }
   async function refreshOffer(){
+    if(!home)return;
     request?.abort();request=undefined;clearTimeout(offerExpiry);
     offer.textContent='';
-    if(!home || !ownOffer || !form || !root.dataset.endpoint)return;
+    if(!ownOffer || !form || !root.dataset.endpoint)return;
     const controller=request=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),12000);
     offer.textContent='Aufenthaltspreis wird geprüft …';
     try{
       const value=await calendarOffer(form,id,new URL('availability',root.dataset.endpoint).href,controller.signal);
       if(controller===request){
-        offer.textContent=value;
+        if(typeof value==='string')offer.textContent=value;
+        else renderCalendarPrice(offer,value.travel,value.quote,value.taxCents,
+          searchTravelURL(offer.dataset.nextUrl,value.travel,location.origin).href);
         offerExpiry=setTimeout(()=>{offer.textContent='Bitte prüfe den Aufenthaltspreis erneut.';},300000);
       }
     }catch{if(controller===request)offer.textContent='Aufenthaltspreis derzeit nicht abrufbar.';}
@@ -232,7 +237,8 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   get('[data-month-controls]').hidden=!root.dataset.endpoint;
   // Cached pages may resume after both the offer and the monthly response expired.
   window.addEventListener('pagehide',()=>{
-    request?.abort();request=undefined;clearTimeout(offerExpiry);offer.textContent='';
+    if(!home)return;
+    if(home){request?.abort();request=undefined;clearTimeout(offerExpiry);offer.textContent='';}
   });
   if(home && 'IntersectionObserver' in window){
     nearby=false;

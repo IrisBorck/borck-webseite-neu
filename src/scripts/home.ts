@@ -84,6 +84,7 @@ document.querySelectorAll<HTMLDialogElement>('dialog:not(.inquiry)').forEach(dia
 const bar = document.querySelector<HTMLElement>('.mobile-booking')!;
 const hero = document.querySelector<HTMLElement>('.hero')!;
 const booking = document.querySelector<HTMLElement>('#verfuegbarkeit')!;
+const apartmentsSection=document.getElementById('apartments');
 const ending = document.querySelector<HTMLElement>('#abschluss')!;
 const mobile = window.matchMedia('(max-width: 700px)');
 let scheduled = false;
@@ -91,8 +92,10 @@ function updateBar() {
   scheduled = false;
   const b = booking.getBoundingClientRect();
   const bookingVisible = b.top < window.innerHeight && b.bottom > 68;
+  const cards=apartmentsSection?.getBoundingClientRect();
+  const calendarsVisible=cards && cards.top<window.innerHeight && cards.bottom>0;
   const endingVisible = ending.getBoundingClientRect().top < window.innerHeight;
-  bar.hidden = !mobile.matches || hero.getBoundingClientRect().bottom > 68 || bookingVisible || endingVisible || !!document.querySelector('dialog[open]');
+  bar.hidden = !mobile.matches || hero.getBoundingClientRect().bottom > 68 || bookingVisible || Boolean(calendarsVisible) || endingVisible || !!document.querySelector('dialog[open]');
 }
 function queueBar() { if (!scheduled) { scheduled = true; requestAnimationFrame(updateBar); } }
 window.addEventListener('scroll', queueBar, { passive: true });

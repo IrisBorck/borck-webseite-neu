@@ -1,3 +1,4 @@
+import {renderCalendarPrice} from './calendar-price';
 import {syncTravelNavigation} from './travel-navigation';
 import {guestEntryURL, readEntry} from '../lib/saphir-handoff.mjs';
 import {setupWish} from './availability-wish';
@@ -97,6 +98,13 @@ function showState(title:string,description:string) {
 }
 function renderPrice(failure?:string) {
   updateBar();
+  const calendarOffer=document.querySelector<HTMLElement>('[data-rate-calendar] [data-offer]');
+  if(calendarOffer){
+    if(quote && travel){
+      const taxCents=compatibleTax(tax,travel) ? tax.cents : null;
+      renderCalendarPrice(calendarOffer,travel,quote,taxCents,'#optional-title','Kurabgabe');
+    }else calendarOffer.replaceChildren();
+  }
   breakdown.hidden = !quote; empty.hidden = Boolean(quote);
   flow.hidden = !quote && !correcting;
   flow.toggleAttribute('data-repricing',!quote && correcting);

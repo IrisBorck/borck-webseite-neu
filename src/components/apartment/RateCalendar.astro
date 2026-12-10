@@ -28,9 +28,9 @@ const fee = (bookingPolicy.shortStayCents / 100).toLocaleString('de-DE');
   </table>
   <p class="legend">○ Frei · × Belegt · ? Unbekannt · A Anreise · E Abreise</p>
   <p role="status" data-selection>Möchtest du einen Zeitraum wählen? Tippe zuerst auf die Anreise, dann auf die Abreise.</p>
-  <p data-offer role="status"></p>
-  <p>Angezeigt werden die Tagesgrundpreise. Deinen individuellen Reisepreis erhältst du nach Auswahl des Reisezeitraums und der Personenzahl.</p>
-  <p>Bei weniger als {minimum === 5 ? 'fünf' : minimum} Nächten einmalig {fee} € Kurzreisezuschlag.</p>
+  <div data-offer role="status" data-next-url={home ? base+'/apartments/'+apartment+'/' : '#optional-title'} data-next-label={home ? (apartment==='saphir' ? 'Weiter zur Buchung' : 'Apartment '+name+' ansehen') : 'Weiter zu den Zusatzleistungen'}></div>
+  <p class="calendar-note">Angezeigt werden die Tagesgrundpreise. Deinen individuellen Reisepreis erhältst du nach Auswahl des Reisezeitraums und der Personenzahl.</p>
+  <p class="calendar-note">Bei weniger als {minimum === 5 ? 'fünf' : minimum} Nächten einmalig {fee} € Kurzreisezuschlag.</p>
   <p class="price-link">Den konkreten Preis findest du unter <a href={priceLink}>„Preis &amp; Verfügbarkeit“</a>.</p>
   {home && fallback ? <p data-fallback><a href={fallback}>Alternativen Kalender öffnen</a></p> : fallback ? <details data-fallback><summary>Alternativen Kalender öffnen</summary>
     <p data-fallback-help>Auch der alternative Kalender benötigt JavaScript. Du kannst die <a href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/kontakt/'}>Verfügbarkeit persönlich erfragen</a>.</p>
@@ -65,5 +65,15 @@ tbody :global(.day button:focus-visible){outline:2px solid #1e375a;outline-offse
 tbody :global(td.in-range){background:#bfe6e2;border-bottom:2px solid #1e375a}
 tbody :global(td.endpoint){background:#1e375a;color:white}
 tbody :global(td.endpoint button:focus-visible){outline-color:white}
-.legend,[data-selection],[data-offer]{font-size:.875rem}
+
+.legend,[data-selection],[data-offer],.calendar-note{font-size:.875rem;line-height:1.45}
+[data-offer]:empty,[data-selection]:has(+ [data-offer] dl){display:none}
+[data-offer]:not(:empty){background:white;border-radius:10px;padding:12px;margin:10px 0}
+[data-offer] :global(dl){margin:0}
+[data-offer] :global(dl>div){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:3px 0}
+[data-offer] :global(dd){margin:0;text-align:right;font-variant-numeric:tabular-nums}
+[data-offer] :global(.sum){margin-top:5px;border-top:1px solid var(--line);font-size:1.05em;font-weight:800}
+[data-offer] :global(p){font-size:inherit;line-height:inherit;margin:0 0 6px}
+[data-offer] :global(.button){margin-top:8px;white-space:normal;min-height:44px;text-decoration:none}
+
 </style>
