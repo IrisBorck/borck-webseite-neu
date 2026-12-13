@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {mkdir,readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
-import {chromium} from 'playwright';
+import {chromium,webkit} from 'playwright';
 import executable from '@sparticuz/chromium';
 import {monthDates} from '../src/lib/calendar-month.mjs';
 import {calendarProperties} from '../src/data/calendar-bases.mjs';
@@ -10,9 +10,13 @@ import {calendarProperties} from '../src/data/calendar-bases.mjs';
 const origin='https://calendar.example.invalid',base='/borck-webseite-neu/';
 const output=process.argv[2] || '/tmp/aquamarin-calendar-review';
 await mkdir(output,{recursive:true});
-const browser=await chromium.launch({executablePath:await executable.executablePath(),args:executable.args.filter(x=>x!=='--single-process')});
+const browser=process.env.CALENDAR_WEBKIT==='1'?await webkit.launch():await chromium.launch({executablePath:await executable.executablePath(),args:executable.args.filter(x=>x!=='--single-process')});
+const layout=process.argv.includes('--layout');
+const widths=[768,680,681,700,701,780,781,850,949,950,951,952,1440,390,320];
+const sizes=layout?[[768,1024]]
+  :[[1440,970],[768,1024],[390,844],[320,740]];
 try{
-  for(const [width,height] of [[1440,970],[768,1024],[390,844],[320,740]]){
+  for(const [width,height] of sizes){
     const context=await browser.newContext({viewport:{width,height},locale:'de-DE',reducedMotion:'reduce'});
     try{
       const loads=new Map(),errors=[];
@@ -42,8 +46,8 @@ try{
           loads.set(key,1+(loads.get(key)||0));
           return route.fulfill({json:{apartment:id,month,priceBasis:'dailyBase',currency:'EUR',
             updatedAt:'2026-12-09T12:00:00Z',expiresAt:'2026-12-09T12:05:00Z',
-            days:monthDates(month).map(date=>({date,availability:date==='2027-01-02'?'unavailable':'available',
-              minimumNights:2,priceStatus:'known',priceCents:amount*100,boundary:null}))}});
+            days:monthDates(month).map(date=>({date,availability:['2027-01-02','2026-12-15'].includes(date)?'unavailable':'available',
+              minimumNights:2,priceStatus:'known',priceCents:amount*100,boundary:date.endsWith("-15")||date==="2027-01-02"?"start":date.endsWith("-16")||date==="2027-01-03"?"end":null}))}});
         }
         if(url.pathname==='/availability'){
           offers++;
@@ -58,6 +62,11 @@ try{
       await page.goto(origin+base);
       const roots=page.locator('[data-rate-calendar]');
       assert.equal(await roots.count(),7);
+      if(layout){
+        await checkLayout(page);
+        assert.deepEqual(errors,[]);
+        continue;
+      }
       assert.equal(loads.size,0,'No initial off-screen requests');
       for(const id of calendarProperties.keys()){
         const root=page.locator('[data-calendar-id='+id+']');
@@ -143,3 +152,60 @@ try{
     }finally{await context.close();}
   }
 }finally{await browser.close();}
+
+async function checkLayout(page){
+  await page.evaluate(()=>document.fonts.ready);
+  for(const id of calendarProperties.keys()){
+    const calendar=page.locator('[data-calendar-id='+id+']');
+    const card=calendar.locator('..');
+    await calendar.scrollIntoViewIfNeeded();
+    await calendar.locator('table:visible').waitFor();
+    await card.locator('img').first().evaluate(img=>img.decode());
+    if(id==='saphir')await card.screenshot({path:output+'/tablet-ohne-preis.jpg',quality:90,timeout:90000});
+    const measure=async width=>{
+      await page.setViewportSize({width,height:1024});
+      return card.evaluate(el=>{
+        const rect=el.getBoundingClientRect();
+        function box(sel){
+          const r=el.querySelector(sel).getBoundingClientRect();
+          return [r.left-rect.left,r.top-rect.top,r.right-rect.left,r.bottom-rect.top].map(Math.round);
+        }
+        const fits=[el,...el.querySelectorAll('.rate-calendar,label,fieldset,.legend,[data-offer]')]
+          .every(e=>e.scrollWidth<=e.clientWidth+1);
+        return {photo:box('.card-photo'),copy:box('.card-copy'),button:box('.card-copy a'),
+          cal:box('.rate-calendar'),gap:Math.round(parseFloat(getComputedStyle(el).rowGap)),fits};
+      });
+    };
+    const before=new Map();
+    for(const width of widths)before.set(width,await measure(width));
+    await calendar.locator('[data-day="2026-12-20"]').click();
+    await calendar.locator('[data-day="2026-12-23"]').click();
+    await calendar.locator('[data-offer] a').waitFor();
+    assert.equal(await calendar.locator('.legend li').count(),7);
+    assert.equal(await calendar.locator('[data-party] input:visible').count(),3);
+    for(const width of widths){
+      const after=await measure(width);
+      for(const m of [before.get(width),after]){
+        assert(m.fits,width+' '+id+' overflow');
+        assert(m.photo[3]<=m.copy[1]);
+        if(width>680){
+          assert(m.photo[2]<=m.cal[0] && m.copy[2]<=m.cal[0]);
+          assert(Math.abs(m.photo[1]-m.cal[1])<=1);
+          assert(Math.abs(m.copy[1]-m.photo[3]-m.gap)<=1);
+        }else assert(m.copy[3]<=m.cal[1]);
+      }
+      for(const key of ['photo','copy','button'])assert.deepEqual(before.get(width)[key],after[key],width+' '+id+' '+key);
+    }
+    const adults=calendar.locator('[data-person=adults16]');
+    await adults.fill('3');
+    assert.equal(await page.locator('#home-adults16').inputValue(),'3');
+    if(calendarProperties.get(id).capacity<3){
+      await calendar.locator('[data-offer]').filter({hasText:'höchstens 2'}).waitFor();
+      assert.equal(await calendar.locator('[data-offer] a').count(),0);
+    }else await calendar.locator('[data-offer]').filter({hasText:'3 Erwachsene'}).waitFor();
+    await adults.fill('2');
+    await calendar.locator('[data-offer] a').waitFor();
+    await page.setViewportSize({width:768,height:1024});
+    console.log(id,widths.length,'Breiten und Gruppenwechsel OK');
+  }
+}

@@ -31,8 +31,9 @@ try {
     const id = url.searchParams.get('apartment'), month = url.searchParams.get('month');
     const index = roots.findIndex(root=>root.dataset.apartment===id);
     assert(index>=0);
+    const now=Date.now();
     return {ok:true,json:async()=>({apartment:broken && id==='rubin'?'opal':id,month,
-      priceBasis:'dailyBase',currency:'EUR',updatedAt:new Date().toISOString(),expiresAt:new Date(Date.now()+300000).toISOString(),
+      priceBasis:'dailyBase',currency:'EUR',updatedAt:new Date(now).toISOString(),expiresAt:new Date(now+300000).toISOString(),
       days:monthDates(month).map(date=>({date,availability:index%2?'unavailable':'available',
         boundary:null,minimumNights:2,priceStatus:'known',priceCents:(100+index)*100}))})};
   };

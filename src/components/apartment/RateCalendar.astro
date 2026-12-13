@@ -21,14 +21,36 @@ const fee = (bookingPolicy.shortStayCents / 100).toLocaleString('de-DE');
   </div>
   <noscript><p>Für aktuelle Tagespreise aktiviere bitte JavaScript.</p></noscript>
   <p role="status" class="sr" data-calendar-message></p>
+  <button type="button" data-calendar-retry hidden>Erneut laden</button>
   <table hidden><caption class="sr">Nächte und Grundpreise für Apartment {name}</caption>
     <thead><tr>{['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'].map(day =>
       <th scope="col"><span aria-hidden="true">{day.slice(0,2)}</span><span class="sr">{day}</span></th>)}</tr></thead>
     <tbody></tbody>
   </table>
-  <p class="legend">○ Frei · × Belegt · ? Unbekannt · A Anreise · E Abreise</p>
+  <ul class="legend" aria-label="Kalenderzeichen">
+    {[
+      ['free','○','Frei'],['busy','×','Belegt'],['unknown','?','Unbekannt'],
+      ['endpoint','A','Anreise'],['endpoint','E','Abreise']
+    ].map(([kind,icon,label])=><li><span class={kind} aria-hidden="true">{icon}</span>{label}</li>)}
+    <li><span class="start" aria-hidden="true">×</span>Nur Abreise</li>
+    <li><span class="end" aria-hidden="true">○</span>Erste freie Nacht</li>
+  </ul>
   <p role="status" data-selection>Möchtest du einen Zeitraum wählen? Tippe zuerst auf die Anreise, dann auf die Abreise.</p>
+  {home && <div data-party hidden>
+    <strong data-period></strong>
+    <fieldset>
+      <legend class="sr">Reisegruppe für {name}</legend>
+      {[
+        ['adults16','Erwachsene','ab 16 Jahren'],
+        ['children3to15','Kinder','3 bis 15 Jahre'],
+        ['infants2','Kleinkinder','bis 2 Jahre']
+      ].map(([key,title,age])=><label>{title}<small>{age}</small>
+        <input data-person={key} type="number" inputmode="numeric" min="0" max={key==='infants2'?undefined:config.capacity} step="1" required />
+      </label>)}
+    </fieldset>
+  </div>}
   <div data-offer role="status" data-next-url={home ? base+'/apartments/'+apartment+'/' : '#optional-title'} data-next-label={home ? (apartment==='saphir' ? 'Weiter zur Buchung' : 'Apartment '+name+' ansehen') : 'Weiter zu den Zusatzleistungen'}></div>
+  {home && <button type="button" data-offer-retry hidden>Preis erneut prüfen</button>}
   <p class="calendar-note">Angezeigt werden die Tagesgrundpreise. Deinen individuellen Reisepreis erhältst du nach Auswahl des Reisezeitraums und der Personenzahl.</p>
   <p class="calendar-note">Bei weniger als {minimum === 5 ? 'fünf' : minimum} Nächten einmalig {fee} € Kurzreisezuschlag.</p>
   <p class="price-link">Den konkreten Preis findest du unter <a href={priceLink}>„Preis &amp; Verfügbarkeit“</a>.</p>
@@ -48,22 +70,22 @@ h2{font-size:25px;color:inherit;margin-bottom:8px}p,summary,a{font-size:1rem;lin
 button:focus-visible{outline:2px solid white;outline-offset:-4px}summary{cursor:pointer;min-height:44px;padding-block:10px}
 table{width:100%;table-layout:fixed;border-spacing:2px;color:#1e375a}th{font-size:.875rem;padding-block:5px;border-bottom:2px solid #43b5ae}
 tbody :global(td.day){vertical-align:top;text-align:center;background:#f9f9f9;border-radius:4px;padding:4px 1px;line-height:1.25;overflow-wrap:anywhere}
-tbody :global(td.unavailable){background:#e58b8b}tbody :global(td.start){background:linear-gradient(135deg,#f9f9f9 49%,#e58b8b 50%)}tbody :global(td.end){background:linear-gradient(135deg,#e58b8b 49%,#f9f9f9 50%)}
 tbody :global(td.past){background:transparent}tbody :global(td.past) :global(time){text-decoration:line-through}
 tbody :global(time){display:block;font-weight:700}tbody :global(small){display:block;font-size:.81rem}
 .sr,.price-link:not(:focus-within),tbody :global(.sr){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [data-calendar-message]:not(.sr){font-size:.875rem;margin:6px 0}
 iframe{width:100%;border:0}a{text-decoration:underline}
 
-tbody :global(td.day){padding:0;background:#eef8f7}
-tbody :global(td.unavailable){background:#f2dddd}
-tbody :global(td.start){background:linear-gradient(135deg,#eef8f7 49%,#f2dddd 50%)}
-tbody :global(td.end){background:linear-gradient(135deg,#f2dddd 49%,#eef8f7 50%)}
+tbody :global(td.day),.legend .free{padding:0;background:#eef8f7}
+tbody :global(td.unknown),.legend .unknown{background:#f9f9f9}
+tbody :global(td.unavailable),.legend .busy{background:#f2dddd}
+tbody :global(td.start),.legend .start{background:linear-gradient(135deg,#eef8f7 49%,#f2dddd 50%)}
+tbody :global(td.end),.legend .end{background:linear-gradient(135deg,#f2dddd 49%,#eef8f7 50%)}
 tbody :global(td.past){background:#eee}
 tbody :global(.day button){display:block;width:100%;min-height:44px;background:transparent;color:inherit;font:inherit;border:0;padding:3px 0}
 tbody :global(.day button:focus-visible){outline:2px solid #1e375a;outline-offset:-2px}
 tbody :global(td.in-range){background:#bfe6e2;border-bottom:2px solid #1e375a}
-tbody :global(td.endpoint){background:#1e375a;color:white}
+tbody :global(td.endpoint),.legend .endpoint{background:#1e375a;color:white}
 tbody :global(td.endpoint button:focus-visible){outline-color:white}
 
 .legend,[data-selection],[data-offer],.calendar-note{font-size:.875rem;line-height:1.45}
@@ -76,4 +98,23 @@ tbody :global(td.endpoint button:focus-visible){outline-color:white}
 [data-offer] :global(p){font-size:inherit;line-height:inherit;margin:0 0 6px}
 [data-offer] :global(.button){margin-top:8px;white-space:normal;min-height:44px;text-decoration:none}
 
+
+.legend{display:flex;flex-wrap:wrap;gap:5px 12px;list-style:none;padding:0;margin:8px 0}
+.legend li{display:flex;align-items:center;gap:5px}
+.legend span{display:grid;place-items:center;width:22px;height:22px;border:1px solid #1e375a80;border-radius:4px;font-weight:700}
+[data-calendar-retry],[data-offer-retry]{background:#1e375a;border-radius:8px;padding:6px 12px;font-size:1rem}
+[data-party]:not([hidden]){background:white;border-radius:10px 10px 0 0;padding:12px 12px 0;margin-top:10px;font-size:.875rem}
+[data-party]:not([hidden])+[data-offer]{border-radius:0 0 10px 10px;margin-top:0}
+[data-selection]:has(+ [data-party]:not([hidden])),[data-party]+[data-offer] > :global(strong){display:none}
+fieldset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0;margin:8px 0 0;padding:0;border:0}
+label{font-weight:700;font-size:14px;line-height:1.35;min-width:0}
+label small{display:block;font-size:13px;font-weight:400}
+input{display:block;width:100%;min-width:0;min-height:44px;padding:4px 6px;margin-top:4px;background:white;color:inherit;border:1px solid #1e375a80;border-radius:6px;font-size:16px}
+input:focus-visible{outline:2px solid #1e375a;outline-offset:1px}
+.rate-calendar{container-type:inline-size}
+@container (max-width:330px){
+  fieldset{grid-template-columns:1fr}
+  label{display:grid;grid-template-columns:1fr 68px;align-items:center}
+  input{grid-column:2;grid-row:1/3;margin:0}
+}
 </style>

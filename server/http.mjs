@@ -25,7 +25,8 @@ export function createAvailabilityServer(env, handler=handleAvailability, metric
       if(Date.now()-calendarWindow>=60000) {calendarCount=0;calendarWindow=Date.now();}
       if(++calendarCount>30) return finish(429,{error:'busy'},{...cors,'Retry-After':'60'});
       const [status,data]=await calendar(url.searchParams);
-      return finish(status,data,cors);
+      // Transmit the server clock even for cached months, without extending expiry.
+      return finish(status,status===200 ? {...data,servedAt:new Date().toISOString()} : data,cors);
     }
     if(Date.now()-windowStart>=60000) {count=0;windowStart=Date.now();}
     if(active>=4 || count>=30) return finish(429,{error:'busy'},{...cors,'Retry-After':'60'});

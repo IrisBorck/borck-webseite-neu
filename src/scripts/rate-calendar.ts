@@ -1,3 +1,5 @@
+import {calendarCache} from './calendar-cache';
+import {calendarProperties} from '../data/calendar-bases.mjs';
 import {renderCalendarPrice} from './calendar-price';
 import {searchTravelURL} from '../lib/search-party.mjs';
 import {calendarOffer} from './calendar-offer';
@@ -17,11 +19,25 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   const field=(key:string)=>form?.elements.namedItem(key) as HTMLInputElement|null;
   const selection=get('[data-selection]');
   const offer=get('[data-offer]');
-  const months=new Map<string,{expires:number,days:Map<string,any>}>();
-  function dayAt(date:string){
-    const entry=months.get(date.slice(0,7));
-    return entry && entry.expires>Date.now()?entry.days.get(date):null;
+  const {dayAt,read,remaining}=calendarCache(root,id);
+  const retry=get<HTMLButtonElement>('[data-calendar-retry]');
+  const retryOffer=root.querySelector<HTMLButtonElement>('[data-offer-retry]');
+  if(retryOffer)retryOffer.onclick=()=>refreshOffer();
+  const party=root.querySelector<HTMLElement>('[data-party]');
+  const inputs=root.querySelectorAll<HTMLInputElement>('[data-person]');
+  function syncParty(){
+    for(const input of inputs){
+      const value=field(input.dataset.person!)?.value??'';
+      if(input.value!==value)input.value=value;
+    }
   }
+  for(const input of inputs)input.addEventListener('input',()=>{
+    const central=field(input.dataset.person!)!;
+    central.value=input.value;
+    central.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  let offerDue=false;
+  let delay:ReturnType<typeof setTimeout>;
   let pending='', ownOffer=false, syncing=false;
   let request:AbortController|undefined;
   let offerExpiry:ReturnType<typeof setTimeout>;
@@ -59,9 +75,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   const firstMonth = () => bookingWindow().today.slice(0,7);
   let month = field('arrival')?.value.slice(0,7) || new URLSearchParams(location.search).get('arrival')?.slice(0,7) || firstMonth();
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month<firstMonth() || month>=shiftMonth(firstMonth(),calendarMonths))month=firstMonth();
-  let active:AbortController;
-  let loadingMonth='';
-  const payloads=new Map<string,any>();
+  let rendered='',loadingMonth='',generation=0;
   let timer:ReturnType<typeof setTimeout>;
   const prev = get('[data-prev]'), next = get('[data-next]');
   function move(delta:number) {
@@ -80,7 +94,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
       const marker=date===arrival?'A':date===departure?'E':'';
       const cell=button.closest('td')!;
       cell.classList.toggle('endpoint',Boolean(marker));
-      cell.classList.toggle('in-range',date>arrival && date<departure && Boolean(arrival) && dayAt(date)?.availability==='available');
+      cell.classList.toggle('in-range',date>arrival && date<departure && Boolean(arrival) && (!dayAt(date) || dayAt(date)?.availability==='available'));
       button.querySelector('sup')!.textContent=marker;
       button.setAttribute('aria-pressed',String(Boolean(marker)));
       const d=dayAt(date);
@@ -88,25 +102,74 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
         arrivalStatus(date)!=='regular' || d?.availability!=='available');
     }
   }
-  async function refreshOffer(){
+  function invalidate(){
     if(!home)return;
-    request?.abort();request=undefined;clearTimeout(offerExpiry);
-    offer.textContent='';
-    if(!ownOffer || !form || !root.dataset.endpoint)return;
+    request?.abort();request=undefined;clearTimeout(offerExpiry);clearTimeout(delay);
+    if(retryOffer)retryOffer.hidden=true;
+    // Keep the previous footprint while the old amounts and link are removed.
+    if(ownOffer && offer.querySelector('dl'))offer.style.minHeight=offer.offsetHeight+'px';
+    if(!ownOffer)offer.style.removeProperty('min-height');
+    offerDue=ownOffer;
+    offer.textContent=ownOffer?'Aufenthaltspreis wird geprüft …':'';
+    if(party)party.hidden=!ownOffer;
+  }
+  function refreshOffer(){
+    invalidate();
+    if(!home || !ownOffer || !form)return;
+    syncParty();
+    const [arrival,departure]=datesSelected();
+    get('[data-period]').textContent=[arrival,departure].map(d=>d.split('-').reverse().join('.')).join(' – ');
+    const capacity=calendarProperties.get(id)!.capacity;
+    if(Number(field('adults16')!.value)+Number(field('children3to15')!.value)>capacity){
+      offer.style.removeProperty('min-height');
+      offer.textContent='Für dieses Apartment sind höchstens '+capacity+' Personen ab 3 Jahren möglich.';
+      offerDue=false;
+      return;
+    }
+    const problem=rangeIssue(arrival,departure,dayAt);
+    if(problem){
+      if(!needsRefresh()){
+        offerDue=false;
+        offer.style.removeProperty('min-height');
+      }
+      offer.textContent=problem;
+      if(needsRefresh() && retry.hidden)resume();
+      return;
+    }
+    if(!root.dataset.endpoint || document.visibilityState==='hidden')return;
+    offerDue=false;
+    delay=setTimeout(()=>void queryOffer(),180);
+  }
+  async function queryOffer(){
+    if(!form || !root.dataset.endpoint)return;
+    if(document.visibilityState==='hidden'){offerDue=true;return;}
     const controller=request=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),12000);
     offer.textContent='Aufenthaltspreis wird geprüft …';
     try{
       const value=await calendarOffer(form,id,new URL('availability',root.dataset.endpoint).href,controller.signal);
       if(controller===request){
+        if(needsRefresh()){invalidate();resume();return;}
         if(typeof value==='string')offer.textContent=value;
         else renderCalendarPrice(offer,value.travel,value.quote,value.taxCents,
           searchTravelURL(offer.dataset.nextUrl,value.travel,location.origin).href);
-        offerExpiry=setTimeout(()=>{offer.textContent='Bitte prüfe den Aufenthaltspreis erneut.';},300000);
+        offerExpiry=setTimeout(()=>{invalidate();resume();},300000);
       }
-    }catch{if(controller===request)offer.textContent='Aufenthaltspreis derzeit nicht abrufbar.';}
-    finally{clearTimeout(timeout);}
+    }catch{if(controller===request){
+      offer.textContent='Der Aufenthaltspreis konnte nicht geladen werden.';
+      retryOffer!.hidden=false;
+    }}
+    finally{
+      clearTimeout(timeout);
+      if(controller===request)offer.style.removeProperty('min-height');
+    }
   }
+  offer.addEventListener('click',event=>{
+    if(home && needsRefresh()){
+      event.preventDefault();
+      resume();
+    }
+  });
   function changeFieldDates(arrival:string,departure:string){
     syncing=true;
     try{
@@ -118,6 +181,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   table.addEventListener('click',event=>{
     const button=(event.target as Element).closest<HTMLButtonElement>('[data-day]');
     if(!button || button.disabled || !form)return;
+    if(needsRefresh()){resume();return;}
     const date=button.dataset.day!;
     if(!pending || date<=pending){
       if(dayAt(date)?.availability!=='available' || arrivalStatus(date)!=='regular')return;
@@ -139,49 +203,94 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   form?.addEventListener('input',event=>{
     if(syncing)return;
     if(['arrival','departure'].includes((event.target as HTMLInputElement).name)){
+      pending='';ownOffer=false;
       const target=field('arrival')?.value.slice(0,7);
       if(target && target!==month && target>=firstMonth() && target<shiftMonth(firstMonth(),calendarMonths)){
+        generation++;
+        loadingMonth='';
+        retry.hidden=true;
         month=target;
         table.hidden=true;
         if(nearby)void load();
       }
-      pending='';ownOffer=false;selection.textContent='Wähle Anreise und Abreise im Kalender.';
+      selection.textContent='Wähle Anreise und Abreise im Kalender.';
     }
     void refreshOffer();
     paint();
   });
+  const datesSelected=()=>[field('arrival')?.value||'',field('departure')?.value||''];
+  // Refresh only months used by this selection, never all previously visited months.
+  function needed(){
+    const keys=new Set([month]);
+    const [start,end]=datesSelected();
+    if(pending || ownOffer){
+      const last=pending?month:end.slice(0,7);
+      for(let m=(pending||start).slice(0,7);m && m<=last && keys.size<=calendarMonths;m=shiftMonth(m,1))keys.add(m);
+    }
+    return [...keys];
+  }
+  const needsRefresh=()=>needed().some(m=>remaining(m)<=0);
   let nearby=true;
-  async function load() {
-    if(loadingMonth===month)return;
-    loadingMonth=month;
-    active?.abort();
+  function maskExpired(){
+    if(rendered!==month || remaining(month)>0)return;
+    for(const button of table.querySelectorAll<HTMLButtonElement>('[data-day]')){
+      button.disabled=true;
+      button.closest('td')!.classList.remove('unavailable','start','end');
+      button.querySelector('small')!.textContent='?';
+      button.querySelector('.sr')!.textContent=fullDate.format(new Date(button.dataset.day+'T12:00Z'))+' · Angaben ausstehend';
+    }
+  }
+  function schedule(){
     clearTimeout(timer);
-    const controller = active = new AbortController();
+    const ms=Math.min(...needed().map(remaining));
+    timer=setTimeout(resume,Math.max(1,Math.ceil(ms)+1));
+  }
+  function resume(){
+    if(!root.dataset.endpoint)return;
+    if(needsRefresh()){
+      maskExpired();
+      if(home && ownOffer && retry.hidden)invalidate();
+    }
+    if(!nearby || document.visibilityState==='hidden' || !retry.hidden)return;
+    if(rendered!==month || needsRefresh())void load();
+    else{
+      schedule();
+      if(offerDue)refreshOffer();
+    }
+  }
+  retry.onclick=()=>{
+    retry.hidden=true;
+    if(ownOffer && home)invalidate();
+    void load();
+  };
+
+  async function load() {
     const first = firstMonth();
-    if (month < first) month = first;
+    if(month<first)month=first;
+    if(loadingMonth===month)return;
+    if(ownOffer && needsRefresh())invalidate();
+    loadingMonth=month;
+    clearTimeout(timer);
+    const run=++generation;
+    retry.hidden=true;
     const dates = monthDates(month);
     const name = monthName.format(new Date(dates[0]+'T12:00Z'));
     get('[data-month]').textContent = name;
     prev.setAttribute('aria-disabled',String(month === first));
     next.setAttribute('aria-disabled',String(month === shiftMonth(first,calendarMonths-1)));
-    table.hidden = true;
+    if(rendered!==month)table.hidden=true;
+    maskExpired();
     message.classList.add('sr');
     message.textContent = name+' wird geladen …';
-    const timeout = setTimeout(()=>controller.abort(),12000);
     try {
       if (!root.dataset.endpoint) throw Error();
-      const url = new URL(root.dataset.endpoint,location.origin);
-      url.search = new URLSearchParams(verified?{apartment:id,month}:{apartment:id,month,view:'availability'}).toString();
-      let data=payloads.get(month);
-      if(!data || Date.parse(data.expiresAt)<=Date.now()){
-        const res = await fetch(url,{signal:controller.signal,cache:'no-store',credentials:root.hasAttribute('data-private-calendar')?'same-origin':'omit',redirect:'error'});
-        data=await res.json();
-        if (!res.ok) throw Error(data.error);
+      const {data}=await read(month);
+      if(run!==generation)return;
+      for(const key of needed()){
+        if(remaining(key)<=0)await read(key);
+        if(run!==generation)return;
       }
-      if (data.month!==month || data.apartment!==id || (data.currency!==null && data.currency!==root.dataset.currency) ||
-          data.priceBasis!==(data.currency ? 'dailyBase' : null) || !Array.isArray(data.days) || data.days.length!==dates.length) throw Error();
-      const remaining = Date.parse(data.expiresAt)-Date.now();
-      if (!(remaining>0 && remaining<=300000) || !(Date.parse(data.updatedAt)<=Date.now() && Date.parse(data.expiresAt)-Date.parse(data.updatedAt)<=300000)) throw Error('calendar_stale');
+      if(needsRefresh())throw Error();
       const body = document.createElement('tbody');
       const today = bookingWindow().today;
       let row = body.insertRow();
@@ -198,7 +307,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
         incomplete ||= (!free && !busy) || (verified && !known && free) || d.minimumNights==null;
         const price=known ? currency.format(d.priceCents/100) : '';
         const status=free?'Nacht verfügbar':busy?'Nacht nicht verfügbar':'Verfügbarkeit unbekannt';
-        cell.className=['day',busy?'unavailable':'',d.boundary==='start'?'start':d.boundary==='end'?'end':'',past?'past':''].join(' ');
+        cell.className=['day',!free && !busy?'unknown':'',busy?'unavailable':'',d.boundary==='start'?'start':d.boundary==='end'?'end':'',past?'past':''].join(' ');
         const time=document.createElement('time');time.dateTime=date;
         const number=document.createElement('span');number.setAttribute('aria-hidden','true');number.textContent=String(Number(date.slice(-2)));
         const spoken=document.createElement('span');spoken.className='sr';
@@ -214,39 +323,47 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
         button.append(time,info,marker);cell.append(button);
       }
       while(row.cells.length<7) row.insertCell();
-      if(controller!==active)return;
+      const focus=table.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.day:null;
       table.tBodies[0].replaceChildren(...Array.from(body.rows));
       table.caption!.textContent=name+' · Nächte und Grundpreise';
-      payloads.set(month,data);
-      months.set(month,{expires:Date.parse(data.expiresAt),days:new Map(data.days.map((d:any)=>[d.date,d]))});
+      rendered=month;
       table.hidden=false;paint();
+      if(focus)table.querySelector<HTMLButtonElement>('[data-day="'+focus+'"]')?.focus({preventScroll:true});
       fallbackNeeded = incomplete;
       updateFallback();
       message.classList.toggle('sr', !incomplete);
       message.textContent=name+(incomplete?' · Einzelne Angaben fehlen.':' · Tagesdaten geladen.');
-      timer=setTimeout(()=>{table.hidden=true;if(nearby)void load();},Math.min(remaining,300_000));
-    } catch (error) {
-      if(controller!==active)return;
-      months.delete(month);
-      fallbackNeeded = true;
+      schedule();
+      if(offerDue && nearby && document.visibilityState!=='hidden')refreshOffer();
+    } catch {
+      if(run!==generation)return;
+      maskExpired();
+      // Another selected month may have failed while this one is still valid.
+      const ttl=remaining(month);
+      if(ttl>0)timer=setTimeout(maskExpired,Math.ceil(ttl)+1);
+      if(home && ownOffer){invalidate();offer.style.removeProperty('min-height');offer.textContent='Bitte lade die Kalenderdaten erneut.';}
+      fallbackNeeded=true;
       updateFallback();
+      retry.hidden=!root.dataset.endpoint;
       message.classList.remove('sr');
-      message.textContent=(error instanceof Error && error.message==='calendar_stale'?'Kalenderdaten veraltet.':'Kalenderdaten momentan nicht verfügbar.')+(calendar?' Bitte nutze den alternativen Kalender.':' Bitte frage die Verfügbarkeit persönlich an.');
-    } finally {clearTimeout(timeout);if(controller===active)loadingMonth='';}
+      message.textContent='Wir konnten den Kalender gerade nicht aktualisieren.'+
+        (calendar?' Du kannst auch den alternativen Kalender nutzen.':' Du kannst die Verfügbarkeit auch persönlich erfragen.');
+    } finally {if(run===generation)loadingMonth='';}
   }
   get('[data-month-controls]').hidden=!root.dataset.endpoint;
   // Cached pages may resume after both the offer and the monthly response expired.
   window.addEventListener('pagehide',()=>{
-    if(!home)return;
-    if(home){request?.abort();request=undefined;clearTimeout(offerExpiry);offer.textContent='';}
+    invalidate();
   });
   if(home && 'IntersectionObserver' in window){
     nearby=false;
     const observer=new IntersectionObserver(entries=>{
       nearby=entries[0].isIntersecting;
-      if(nearby && (table.hidden || !(Number(months.get(month)?.expires)>Date.now())))void load();
+      if(nearby)resume();
     },{rootMargin:'240px'});
     observer.observe(root);
   }else void load();
-  window.addEventListener('pageshow',event=>{if(event.persisted){if(nearby)void load();if(ownOffer)void refreshOffer();}});
+  window.addEventListener('pageshow',event=>{if(event.persisted)resume();});
+  document.addEventListener('visibilitychange',resume);
+  window.addEventListener('focus',resume);
 }
