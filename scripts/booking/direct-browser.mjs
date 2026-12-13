@@ -34,7 +34,7 @@ try{
   config.origin='https://127.0.0.1:'+proxy.address().port;
   const context=async role=>{
    const user=env['BOOKING_'+role+'_USER'],password=env['BOOKING_'+role+'_PASSWORD'];
-   const c=await browser.newContext({viewport:{width,height:900},hasTouch:width<600,httpCredentials:{username:user,password,origin:config.origin},locale:'de-DE',ignoreHTTPSErrors:true});
+   const c=await browser.newContext({reducedMotion:process.env.PREVIEW_WEBKIT?'reduce':'no-preference',viewport:{width,height:900},hasTouch:width<600,httpCredentials:{username:user,password,origin:config.origin},locale:'de-DE',ignoreHTTPSErrors:true});
    await c.route(url=>url.origin!==config.origin,route=>route.abort());return c;
   };
   let guest=await context('DIRECT');const admin=await context('ADMIN');
@@ -184,7 +184,9 @@ try{
    assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('name')),'guestCard');
    assert.match(await form.locator('[data-outcome]').innerText(),/Fast auf Kurs!.*Gästekarte/);
    await form.locator('[value=digital]').check();
-   await form.locator('[value=transfer]').check();
+   const transfer=form.locator('[value=transfer]');
+   await transfer.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+   await transfer.check();
    assert(await page.locator('[data-book-saphir]').isHidden());
    const capture=()=>form.evaluate(f=>Array.from(f.elements).filter(e=>e.matches('input,select,textarea')).map(e=>[e.value,e.checked]));
    const beforeLegal=await capture();

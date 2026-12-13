@@ -1,0 +1,64 @@
+---
+import {comparison,filters,labels} from '../data/apartment-comparison';
+import {apartmentStyles} from '../../server/booking/ui/statistics.js';
+import alts from '../data/apartment-image-alts.json';
+import Photo from './Photo.astro';
+const base=import.meta.env.BASE_URL.replace(/\/$/,'');
+---
+<div class="compare-tools" data-tools hidden>
+  <div class="compare-bar">
+    <strong>Was ist dir wichtig?</strong>
+    <label>Sortieren nach
+      <select id="sort-apartments">
+        <option value="match">Beste Passung</option>
+        <option value="price" disabled>Gesamtpreis ↑</option>
+        <option value="area">Größte Fläche</option>
+        <option value="guests">Meiste Schlafplätze</option>
+        <option value="name">Name A–Z</option>
+      </select>
+    </label>
+  </div>
+  <div class="choices" role="group" aria-label="Ausstattung kombinieren">
+    {Object.entries(filters).map(([key,title])=><button type="button" aria-pressed="false" data-feature={key}>{title}</button>)}
+    <button class="plain" id="reset-features" hidden>Filter löschen</button>
+  </div>
+  <div class="compare-bar">
+    <span id="feature-count" role="status"></span>
+    <button class="open-compare" id="show-matrix" aria-controls="comparison-panel" aria-expanded="false">Alle vergleichen</button>
+  </div>
+</div>
+<section id="comparison-panel" aria-labelledby="compare-title" hidden>
+  <div class="compare-bar">
+    <h3 id="compare-title" tabindex="-1">Deine Auswahl im Vergleich</h3>
+    <button class="plain" id="close-matrix">Schließen ×</button>
+  </div>
+  <div class="choices" role="group" aria-label="Apartments auswählen">
+    {comparison.map(a=><button data-toggle={a.id} aria-pressed="false"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.5" fill={apartmentStyles.get(a.id)!.color}/></svg>{a.name}</button>)}
+  </div>
+  <div class="compare-bar">
+    <label><input id="differences" type="checkbox" /> Nur Unterschiede</label>
+    <button class="plain" id="clear-comparison">Auswahl aufheben</button>
+  </div>
+  <p id="matrix-note" role="status"></p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Vergleichstabelle, bei Bedarf seitlich scrollen">
+    <table aria-labelledby="compare-title">
+      <thead><tr><th scope="col">Apartment</th>
+        {comparison.map(a=><th scope="col" data-column={a.id}>
+          <a data-info-link href={base+'/apartments/'+a.id+'/'}>
+            <Photo stem={a.image} alt={alts[a.id as keyof typeof alts]} sizes="145px" />
+            {a.name}
+          </a>
+        </th>)}
+      </tr></thead>
+      <tbody>
+        <tr data-row="offer"><th scope="row">Reisepreis</th>{comparison.map(a=><td data-column={a.id}></td>)}</tr>
+        <tr data-row="fit"><th scope="row">Filter</th>{comparison.map(a=><td data-column={a.id}></td>)}</tr>
+        {Object.entries(labels).map(([key,label])=><tr data-row={key}>
+          <th scope="row">{label}</th>
+          {comparison.map(a=><td data-column={a.id}>{a.fields[key as keyof typeof labels]}</td>)}
+        </tr>)}
+      </tbody>
+    </table>
+  </div>
+  <p id="matrix-trip"></p>
+</section>

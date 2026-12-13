@@ -91,8 +91,21 @@ try {
     const before=await page.locator('[data-price-sum]').textContent();
     for(const [code,expected] of [['DEMO-AKTION','Aktionsrabatt'],['DEMO-GUTHABEN','Noch zu zahlen'],['DEMO-X','über Bord'],['DEMO-ABGELAUFEN','abgelaufen'],['DEMO-AUSFALL','vorübergehend']]){
       await demo.locator('input').fill(code);
+      // Observe the 200 ms status before Enter, even on a busy test runner.
+      const result=demo.locator('[data-code-result]');
+      await result.evaluate(node=>{
+        window.codeProgressVisible=false;
+        const observer=new MutationObserver(()=>{
+          if(node.textContent==='Testcode wird geprüft …' && node.getClientRects().length &&
+            node.offsetWidth && node.offsetHeight && getComputedStyle(node).visibility==='visible'){
+            window.codeProgressVisible=true;
+            observer.disconnect();
+          }
+        });
+        observer.observe(node,{childList:true});
+      });
       await demo.locator('input').press('Enter');
-      await demo.getByText('Testcode wird geprüft …',{exact:true}).waitFor();
+      await page.waitForFunction(()=>window.codeProgressVisible);
       await demo.getByText(expected,{exact:false}).last().waitFor();
       assert.equal(await page.locator('[data-price-sum]').textContent(),before);await total();
       if(code==='DEMO-AKTION' || code==='DEMO-GUTHABEN'){

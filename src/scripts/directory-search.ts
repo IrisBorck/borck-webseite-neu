@@ -1,3 +1,4 @@
+import {setupComparison} from './apartment-comparison';
 import {fetchOffers,stayPrice,type Travel,type Result} from './calendar-offer';
 import {syncTravelNavigation} from './travel-navigation';
 import {addDays,arrivalStatus,bookingWindow} from '../lib/booking-window.mjs';
@@ -15,9 +16,10 @@ const links=[...document.querySelectorAll<HTMLAnchorElement>('[data-travel-link]
 const euro=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
 const summary=document.querySelector<HTMLElement>('#result-summary')!;
 const grid=document.querySelector<HTMLElement>('.directory-cards')!;
+const compare=setupComparison(cards,grid);
 function clearSummary(){
   summary.textContent=cards.length+' Apartments zur Auswahl';
-  for(const [index,card] of cards.entries())if(grid.children[index]!==card)grid.insertBefore(card,grid.children[index]);
+
 }
 let controller:AbortController|null=null;
 let generation=0;
@@ -62,7 +64,8 @@ function invalidate() {
   const travel=currentTravel(); updateLinks(travel);
   history.replaceState(null,'',searchTravelURL(location.href,travel,location.origin));
   status.textContent=travel?'Preise und Verfügbarkeit werden aktualisiert …':'Wähle deinen Reisezeitraum und deine Reisegruppe.';
-  cards.forEach(card=>cardState(card,'Preis & Verfügbarkeit nach Reisedatum'));
+  cards.forEach(card=>cardState(card,travel?'Wird geprüft …':'Preis & Verfügbarkeit nach Reisedatum'));
+  compare.clear(travel);
 }
 function render(card:HTMLElement,item:Result,travel:Travel) {
   if(item.status==='available') {
@@ -80,6 +83,7 @@ function render(card:HTMLElement,item:Result,travel:Travel) {
     taxLine.textContent=total===null?'Kurabgabe noch offen':
       euro.format(quote.totalCents/100)+' für den Aufenthalt + '+euro.format(taxCents!/100)+' reguläre Kurabgabe · ohne Extras';
     taxLine.hidden=false;
+    return total;
   } else if(item.status==='unavailable') {
     cardState(card,'Gewünschter Zeitraum nicht verfügbar'); card.classList.add('is-unavailable');
   } else if(item.status==='minimum_stay') {
@@ -92,6 +96,7 @@ function render(card:HTMLElement,item:Result,travel:Travel) {
   } else if(item.status==='price_unknown') {
     cardState(card,'Preis derzeit nicht abrufbar');
   } else cardState(card,'Verfügbarkeit derzeit nicht abrufbar');
+  return null;
 }
 async function search() {
   arrival.min=todayISO();
@@ -99,7 +104,7 @@ async function search() {
   const travel=currentTravel(); if(!travel) return;
   if(arrivalStatus(travel.arrival)!=='regular'){
     status.textContent='Für diese Anreise bitte persönlich anfragen.';
-    cards.forEach(card=>cardState(card,'Auf Anfrage'));return;
+    cards.forEach(card=>cardState(card,'Auf Anfrage'));compare.clear(travel);return;
   }
   controller?.abort(); const request=new AbortController(); controller=request;
   const run=++generation;
@@ -119,13 +124,13 @@ async function search() {
     const ranked=cards.map(card=>{
       const item=byId.get(card.dataset.directoryApartment!)!;
       const tooSmall=Number(card.dataset.guests)<travel.guests;
-      render(card,tooSmall?{...item,status:'capacity'}:item,travel);
+      const total=render(card,tooSmall?{...item,status:'capacity'}:item,travel);
       const rank=tooSmall || item.status==='capacity'?3:item.status==='available'?0:
         ['unknown','price_unknown'].includes(item.status)?1:2;
       if(rank===2)card.classList.add('is-unavailable');
-      return {card,rank};
-    }).sort((a,b)=>a.rank-b.rank);
-    for(const [index,{card}] of ranked.entries())if(grid.children[index]!==card)grid.insertBefore(card,grid.children[index]);
+      return {card,rank,total};
+    });
+    compare.show(travel,new Map(ranked.map(({card,rank,total})=>[card.id,{rank,total}])));
     const available=ranked.filter(item=>item.rank===0).length;
     summary.textContent=available+' von '+cards.length+' Apartments als verfügbar bestätigt';
     expiry=start+300000;monotonicExpiry=tick+300000;
@@ -135,6 +140,7 @@ async function search() {
   } catch {
     if(run!==generation) return;
     cards.forEach(card=>cardState(card,'Preis & Verfügbarkeit derzeit nicht abrufbar'));
+    compare.clear(travel);
     status.textContent='Die Suche ist gerade nicht möglich. Ruf Iris an: 0172 7952082.';
   } finally {
     clearTimeout(timeout);
@@ -172,6 +178,7 @@ document.addEventListener('booking-window-closed',()=>{
   expiry=monotonicExpiry=0;clearSummary();updateLinks(currentTravel());clearTimeout(timer);generation++;controller?.abort();controller=null;results.removeAttribute('aria-busy');
   status.textContent='Für diese Anreise bitte persönlich anfragen.';
   cards.forEach(card=>cardState(card,'Auf Anfrage'));
+  compare.clear(currentTravel());
 });
 restoreSearch();
 window.addEventListener('pageshow',event=>{if(event.persisted) restoreSearch();else updateLinks(currentTravel());});

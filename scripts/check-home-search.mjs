@@ -175,3 +175,34 @@ for(const [data,id,day,at] of [[fresh,'rubin',date,now],[fresh,'saphir',date,now
   [{...fresh,priceBasis:'stay'},'saphir',date,now],[{...fresh,currency:'USD'},'saphir',date,now]]){
   assert.equal(referenceNight(data,id,day,at),null);
 }
+
+// A comparison of equipment must work without dates, credentials or a price response.
+const features=await page('dist/apartments/index.html','src/scripts/directory-search.ts',base+'apartments/');
+const field=features.$, matrix=field('#comparison-panel');
+const toggle=feature=>field('[data-feature='+feature+']').click();
+const ids=()=>[...features.w.document.querySelectorAll('.directory-card:not(.mismatch)')].map(card=>card.id);
+try{
+  field('[data-pick=rubin]').click();field('[data-pick=saphir]').click();
+  field('#show-matrix').click();
+  assert(!matrix.hidden);
+  assert(field('[data-row=offer]').hidden);
+  assert.equal(field('#sort-apartments option[value=price]').disabled,true);
+  assert.equal(matrix.querySelectorAll('thead [data-column]:not([hidden])').length,2);
+  assert(!field('[data-row=beds]').textContent.includes('200 cm'));
+  field('#differences').click();
+  assert(field('[data-row=beds]').hidden);
+  assert(!field('[data-row=kitchen]').hidden);
+  toggle('ground');toggle('dishwasher');
+  assert.deepEqual(ids(),['saphir']);
+  assert.match(field('#rubin .feature-reason').textContent,/Nicht bestätigt/);
+  assert.match(field('#bernstein .feature-reason').textContent,/Passt nicht/);
+  field('#reset-features').click();toggle('sea');toggle('single');
+  assert.deepEqual(ids(),['topas']);
+  field('#reset-features').click();toggle('dyke');toggle('two');
+  assert.deepEqual(ids(),['opal','tuerkis','topas']);
+  assert.equal(features.requests.length,0);
+  field('#clear-comparison').click();
+  assert(matrix.hidden);
+  assert.equal(features.w.document.querySelectorAll('[data-pick]:checked').length,0);
+}finally{features.w.close();}
+console.log('Vergleich ohne Reisedaten, kombinierte Ausstattung, unbekannte Angaben, Unterschiede und Preissperre geprüft.');
