@@ -25,3 +25,27 @@ try {
   assert.deepEqual(await res.json(),{error:'not_configured'});
 } finally {await new Promise(resolve=>unconfigured.close(resolve));}
 console.log('HTTP adapter: method/path/origin restrictions, request limit and missing credentials checked. No Smoobu requests.');
+
+// No upstream traffic. Hold four offers open, as if four guests had just
+// completed a search, while the independent calendar budget is exhausted.
+const waits=[];
+const concurrent=createAvailabilityServer({},()=>new Promise(resolve=>waits.push(()=>resolve(Response.json({})))));
+concurrent.listen(0,'127.0.0.1');await once(concurrent,'listening');
+const host='http://127.0.0.1:'+concurrent.address().port;
+try{
+  const open=Array.from({length:4},()=>fetch(host+'/availability'));
+  for(let i=0;i<200 && waits.length<4;i++)await new Promise(r=>setTimeout(r,10));
+  assert.equal(waits.length,4);
+  const extra=await fetch(host+'/availability');
+  assert.equal(extra.status,429);
+  assert.equal(extra.headers.get('Retry-After'),'60');
+  waits.forEach(done=>done());
+  assert((await Promise.all(open)).every(r=>r.ok));
+  // Invalid requests stay local but pass the same pre-cache counter.
+  for(let i=0;i<30;i++)assert.equal((await fetch(host+'/calendar')).status,400);
+  assert.equal((await fetch(host+'/calendar')).status,429);
+}finally{
+  waits.forEach(done=>done());
+  await new Promise(resolve=>concurrent.close(resolve));
+}
+console.log('Parallel budget: 4 active, fifth rejected, separate calendar window 30/31 verified.');

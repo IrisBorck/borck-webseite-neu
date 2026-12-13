@@ -90,7 +90,8 @@ assert.match(q('[data-party-note]').textContent,/4 Reisende insgesamt · 3 regul
 event(d,d,'pageshow');assert.equal(pending.length,1,'Initial pageshow must not duplicate the query');
 const reply=(request,status='available')=>request.resolve({ok:true,json:async()=>({travel:Object.fromEntries([...request.url.searchParams].map(([k,v])=>[k,k==='guests'?Number(v):v])),apartments:[...d.document.querySelectorAll('[data-directory-apartment]')].map(card=>({id:card.dataset.directoryApartment,status,baseCents:42000,currency:'EUR',minimumNights:5}))})});
 reply(pending[0]);await tick();
-assert.match(q('[data-card-price]').textContent,/505,00/);
+assert.match(q('[data-card-tax]').textContent,/505,00/);
+assert.match(q('[data-card-price]').textContent,/Gesamt 545,00/);
 assert.equal(q('[data-card-price]').hidden,false);
 assert.equal(new URL(q('[data-travel-link]').href).searchParams.get('guests'),'3');
 assert.equal(q('#directory-search [type=submit]'),null);

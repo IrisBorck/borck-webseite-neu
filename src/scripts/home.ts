@@ -30,7 +30,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach(b => b.addE
   document.querySelector('#apartments')!.scrollIntoView();
 }));
 
-// The homepage only forwards public travel data; the directory owns the API query.
+// Native GET keeps the full directory accessible independently of the inline comparison.
 const form = document.querySelector<HTMLFormElement>('#availability-form')!;
 const arrival = document.querySelector<HTMLInputElement>('#arrival')!;
 const departure = document.querySelector<HTMLInputElement>('#departure')!;
@@ -90,15 +90,21 @@ const mobile = window.matchMedia('(max-width: 700px)');
 let scheduled = false;
 function updateBar() {
   scheduled = false;
+  if(!bar.isConnected)return;
   const b = booking.getBoundingClientRect();
   const bookingVisible = b.top < window.innerHeight && b.bottom > 68;
   const cards=apartmentsSection?.getBoundingClientRect();
+  const comparison=document.querySelector('[data-central-comparison] details[open]:not([hidden])')?.getBoundingClientRect();
+  const comparisonVisible=comparison && comparison.top<innerHeight && comparison.bottom>0;
   const calendarsVisible=cards && cards.top<window.innerHeight && cards.bottom>0;
   const endingVisible = ending.getBoundingClientRect().top < window.innerHeight;
-  bar.hidden = !mobile.matches || hero.getBoundingClientRect().bottom > 68 || bookingVisible || Boolean(calendarsVisible) || endingVisible || !!document.querySelector('dialog[open]');
+  const hide = !mobile.matches || hero.getBoundingClientRect().bottom > 68 || bookingVisible || Boolean(calendarsVisible || comparisonVisible) || endingVisible || !!document.querySelector('dialog[open]');
+  if(bar.hidden!==hide)bar.hidden=hide;
 }
-function queueBar() { if (!scheduled) { scheduled = true; requestAnimationFrame(updateBar); } }
+function queueBar() { if (bar.isConnected && !scheduled) { scheduled = true; requestAnimationFrame(updateBar); } }
 window.addEventListener('scroll', queueBar, { passive: true });
 window.addEventListener('resize', queueBar);
 new MutationObserver(queueBar).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['open'] });
+const comparison = document.getElementById('trip-comparison');
+if(comparison)new MutationObserver(queueBar).observe(comparison,{attributes:true,attributeFilter:['hidden']});
 updateBar();

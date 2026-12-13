@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {build} from 'esbuild';
 import {JSDOM} from 'jsdom';
 import assert from 'node:assert/strict';
+import {calendarProperties} from '../src/data/calendar-bases.mjs';
 import {monthDates} from '../src/lib/calendar-month.mjs';
 
 const dom=new JSDOM(await readFile('dist/index.html','utf8'),{
@@ -42,7 +43,7 @@ try{
       const baseCents=rate*3+(Number(guests)-2)*3000;
       if(mode==='slowOffer')await new Promise(r=>late=r);
       return {ok:true,json:async()=>({travel:{arrival,departure,guests:+guests},
-        apartments:[{id:'saphir',currency:'EUR',status:'available',baseCents}]})};
+        apartments:[...calendarProperties.keys()].map(id=>({id,currency:'EUR',status:'available',baseCents}))})};
     }
     const month=params.get('month');
     loads.push(month);

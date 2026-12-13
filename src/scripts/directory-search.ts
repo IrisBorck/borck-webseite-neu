@@ -1,11 +1,9 @@
-import {calculateVisitorTax} from '../lib/visitor-tax.mjs';
+import {fetchOffers,stayPrice,type Travel,type Result} from './calendar-offer';
 import {syncTravelNavigation} from './travel-navigation';
 import {addDays,arrivalStatus,bookingWindow} from '../lib/booking-window.mjs';
 import { partyKeys, readParty, readSearchTravel, searchTravelURL, partySummary } from '../lib/search-party.mjs';
-import { readTravel, todayISO, travelURL } from '../lib/travel-search.mjs';
-import { accommodationQuote, minimumStayMessage, stayNights } from '../lib/apartment-quotes.mjs';
-type Travel = {arrival:string;departure:string;guests:number;adults16:number;children3to15:number;infants2:number;totalPeople:number};
-type Result = {id:string;status:string;baseCents?:number;currency?:string;minimumNights?:number};
+import { readTravel, todayISO } from '../lib/travel-search.mjs';
+import { minimumStayMessage } from '../lib/apartment-quotes.mjs';
 const form=document.querySelector<HTMLFormElement>('#directory-search')!;
 const arrival=form.elements.namedItem('arrival') as HTMLInputElement;
 const departure=form.elements.namedItem('departure') as HTMLInputElement;
@@ -24,6 +22,7 @@ function clearSummary(){
 let controller:AbortController|null=null;
 let generation=0;
 let timer:ReturnType<typeof setTimeout>|undefined;
+let expiry=0,monotonicExpiry=0;
 let observed="";
 const fingerprint=()=>JSON.stringify([...new FormData(form)]);
 const currentTravel=()=>readSearchTravel(new URLSearchParams(new FormData(form) as any)) as Travel|null;
@@ -52,6 +51,7 @@ function updateLinks(travel:Travel|null) {
 }
 function invalidate() {
   clearSummary();
+  expiry=monotonicExpiry=0;
   clearTimeout(timer); generation++; controller?.abort(); controller=null;
   results.removeAttribute('aria-busy');
   arrival.min=todayISO(); departure.min=addDays(arrival.value||arrival.min,1);
@@ -66,19 +66,19 @@ function invalidate() {
 }
 function render(card:HTMLElement,item:Result,travel:Travel) {
   if(item.status==='available') {
-    const quote=accommodationQuote(item.baseCents,travel);
+    const {quote,taxCents,total}=stayPrice(item,travel);
     cardState(card,'');
     card.querySelector<HTMLElement>('[data-card-status]')!.hidden=true;
     const price=card.querySelector<HTMLElement>('[data-card-price]')!;
-    price.textContent=`${quote.nights} ${quote.nights===1?'Nacht':'Nächte'} · ${euro.format(quote.totalCents/100)}`;
+    price.textContent=total===null ? `${quote.nights} Nächte · ${euro.format(quote.totalCents/100)} ohne Kurabgabe` : `Gesamt ${euro.format(total/100)} für ${quote.nights} ${quote.nights===1?'Nacht':'Nächte'}`;
     price.hidden=false;
     if(quote.shortStayCents) {
       const note=card.querySelector<HTMLElement>('[data-card-fee]')!;
       note.textContent=`inkl. ${euro.format(quote.shortStayCents / 100)} Kurzreisezuschlag`; note.hidden=false;
     }
-    const tax=calculateVisitorTax({...travel,categories:Array(travel.adults16).fill('regular'),children:travel.children3to15+travel.infants2});
     const taxLine=card.querySelector<HTMLElement>('[data-card-tax]')!;
-    taxLine.textContent=Number.isSafeInteger(tax.cents)?'zzgl. '+euro.format(tax.cents/100)+' reguläre Kurabgabe · Gesamt '+euro.format((tax.cents+quote.totalCents)/100):'zzgl. Kurabgabe · Betrag noch offen';
+    taxLine.textContent=total===null?'Kurabgabe noch offen':
+      euro.format(quote.totalCents/100)+' für den Aufenthalt + '+euro.format(taxCents!/100)+' reguläre Kurabgabe · ohne Extras';
     taxLine.hidden=false;
   } else if(item.status==='unavailable') {
     cardState(card,'Gewünschter Zeitraum nicht verfügbar'); card.classList.add('is-unavailable');
@@ -92,16 +92,6 @@ function render(card:HTMLElement,item:Result,travel:Travel) {
   } else if(item.status==='price_unknown') {
     cardState(card,'Preis derzeit nicht abrufbar');
   } else cardState(card,'Verfügbarkeit derzeit nicht abrufbar');
-}
-function checkedResults(data:any,travel:Travel):Result[] {
-  if(!data || data.travel?.arrival!==travel.arrival || data.travel?.departure!==travel.departure || data.travel?.guests!==travel.guests || !Array.isArray(data.apartments) || data.apartments.length!==cards.length) throw Error('Invalid response');
-  const expected=new Set(cards.map(c=>c.dataset.directoryApartment));
-  for(const item of data.apartments) {
-    if(!item || !expected.delete(item.id) || !['available','unavailable','minimum_stay','capacity','restriction','price_unknown','unknown'].includes(item.status)) throw Error('Invalid result');
-    if(item.status==='available' && (item.currency!=='EUR' || !Number.isSafeInteger(item.baseCents) || item.baseCents<0)) throw Error('Invalid price');
-    if(item.status==='minimum_stay' && (!Number.isSafeInteger(item.minimumNights) || item.minimumNights<=stayNights(travel))) throw Error('Invalid minimum stay');
-  }
-  return data.apartments;
 }
 async function search() {
   arrival.min=todayISO();
@@ -121,11 +111,10 @@ async function search() {
   try {
     const endpoint=form.dataset.endpoint;
     if(!endpoint) throw Error('Search is not configured');
-    const url=travelURL(endpoint,travel,location.origin);
-    const response=await fetch(url,{signal:request.signal,cache:'no-store',credentials:'omit',redirect:'error',headers:{Accept:'application/json'}});
-    if(!response.ok) throw Error('Search unavailable');
-    const items=checkedResults(await response.json(),travel);
+    const start=Date.now(),tick=performance.now();
+    const items=await fetchOffers(travel,endpoint,request.signal);
     if(run!==generation) return;
+    if(Date.now()-start>=12000 || performance.now()-tick>=12000)throw Error('Offer timeout');
     const byId=new Map(items.map(item=>[item.id,item]));
     const ranked=cards.map(card=>{
       const item=byId.get(card.dataset.directoryApartment!)!;
@@ -139,6 +128,8 @@ async function search() {
     for(const [index,{card}] of ranked.entries())if(grid.children[index]!==card)grid.insertBefore(card,grid.children[index]);
     const available=ranked.filter(item=>item.rank===0).length;
     summary.textContent=available+' von '+cards.length+' Apartments als verfügbar bestätigt';
+    expiry=start+300000;monotonicExpiry=tick+300000;
+    timer=setTimeout(refreshExpired,Math.max(1,Math.ceil(Math.min(expiry-Date.now(),monotonicExpiry-performance.now()))+1));
     const unknown=items.some(item=>['unknown','price_unknown'].includes(item.status));
     status.textContent=unknown?'Nicht alle Angaben konnten abgerufen werden.':'Preise und Verfügbarkeit wurden aktualisiert.';
   } catch {
@@ -151,6 +142,14 @@ async function search() {
   }
 }
 arrival.min=todayISO(); departure.min=addDays(arrival.min,1);
+function refreshExpired(){
+  if(!expiry || (Date.now()<expiry && performance.now()<monotonicExpiry))return;
+  if(document.visibilityState==='hidden')return;
+  invalidate();
+  if(currentTravel() && form.checkValidity())void search();
+}
+document.addEventListener('visibilitychange',refreshExpired);
+window.addEventListener('focus',refreshExpired);
 function changed() {
   const key=fingerprint(); if(key===observed)return;
   observed=key; invalidate();
@@ -170,7 +169,7 @@ function restoreSearch() {
   if(restored) void search();
 }
 document.addEventListener('booking-window-closed',()=>{
-  clearSummary();updateLinks(currentTravel());clearTimeout(timer);generation++;controller?.abort();controller=null;results.removeAttribute('aria-busy');
+  expiry=monotonicExpiry=0;clearSummary();updateLinks(currentTravel());clearTimeout(timer);generation++;controller?.abort();controller=null;results.removeAttribute('aria-busy');
   status.textContent='Für diese Anreise bitte persönlich anfragen.';
   cards.forEach(card=>cardState(card,'Auf Anfrage'));
 });

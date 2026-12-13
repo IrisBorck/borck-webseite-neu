@@ -1,4 +1,5 @@
 ---
+import TripComparison from '../components/TripComparison.astro';
 import RateCalendar from '../components/apartment/RateCalendar.astro';
 const endpoint = import.meta.env.PUBLIC_AVAILABILITY_URL || '';
 import PersonalBooking from "../components/PersonalBooking.astro";
@@ -52,6 +53,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </div>
         <noscript><p>Deine Reisedaten werden an die Apartments-Übersicht übergeben. Für die aktuelle Preis- und Verfügbarkeitsprüfung dort benötigst du JavaScript.</p></noscript>
     </section></div></section>
+    <div class="container" data-central-comparison><TripComparison /></div>
     <div class="container home-options"><a class="text-link" href="#apartments">Apartments ansehen <Icon name="arrow" /></a>
         <p>Auch für längere Aufenthalte über mehrere Wochen oder Monate buchbar – mit attraktiven Konditionen auf Anfrage.</p>
         <a class="text-link" href={`${base}/langzeitaufenthalte/`}>Langzeitaufenthalte &amp; Monatspreise <Icon name="arrow" /></a>
@@ -147,6 +149,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </style>
 
 <style>
+[data-central-comparison]:has(details:not([hidden])){margin-top:20px}
+#apartments :global([data-calendar-id] h2){scroll-margin-top:120px}
 #apartments .apartment-grid{display:grid;grid-template-columns:1fr;gap:28px}
 #apartments .apartment-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.82fr) minmax(330px,1.22fr);align-items:center;padding:clamp(10px,2vw,24px);gap:clamp(12px,2vw,26px)}
 #apartments .apartment-card[hidden]{display:none}

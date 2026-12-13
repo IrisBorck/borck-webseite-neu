@@ -12,7 +12,7 @@ const output=process.argv[2] || '/tmp/aquamarin-calendar-review';
 await mkdir(output,{recursive:true});
 const browser=process.env.CALENDAR_WEBKIT==='1'?await webkit.launch():await chromium.launch({executablePath:await executable.executablePath(),args:executable.args.filter(x=>x!=='--single-process')});
 const layout=process.argv.includes('--layout');
-const widths=[768,680,681,700,701,780,781,850,949,950,951,952,1440,390,320];
+const widths=[768,559,560,561,680,681,700,701,780,781,849,850,851,949,950,951,952,1440,390,320];
 const sizes=layout?[[768,1024]]
   :[[1440,970],[768,1024],[390,844],[320,740]];
 try{
@@ -52,7 +52,7 @@ try{
         if(url.pathname==='/availability'){
           offers++;
           const {arrival,departure,guests}=Object.fromEntries(url.searchParams);
-          return route.fulfill({json:{travel:{arrival,departure,guests:Number(guests)},apartments:[...calendarProperties.keys()].map(id=>({id,status:'available',baseCents:30000,currency:'EUR'}))}});
+          return route.fulfill({json:{travel:{arrival,departure,guests:Number(guests)},apartments:[...calendarProperties.keys()].map((id,i)=>({id,status:'available',baseCents:30000+i*1500,currency:'EUR'}))}});
         }
         return route.abort();
       });
@@ -85,6 +85,12 @@ try{
       await root.locator('[data-day="2027-01-02"]').click();
       await root.locator('[data-offer]').filter({hasText:'85,00'}).waitFor();
       assert.match(await root.locator('[data-offer]').innerText(),/32,00[\s\S]*417,00/);
+      const panel=page.locator('#trip-comparison');
+      const colors=await panel.locator('circle').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).fill));
+      assert.equal(new Set(colors).size,7);
+      assert(!colors.includes('none'));
+      await compare(page,'saphir');
+      assert.equal(offers,1);
       const next=root.locator('[data-offer] a');
       const target=new URL(await next.getAttribute('href'));
       assert.equal(target.pathname,base+'apartments/saphir/');
@@ -107,9 +113,20 @@ try{
       await card.locator('img').first().evaluate(img=>img.decode());
       if(width>=768)await card.screenshot({path:output+'/kalender-'+width+'.jpg',type:'jpeg',quality:80});
       else await root.screenshot({path:output+'/kalender-'+width+'.jpg',type:'jpeg',quality:84});
+      await panel.screenshot({path:output+'/kurzvergleich-'+width+'.jpg',type:'jpeg',quality:90});
+      await panel.locator('summary').click();
+      assert(await panel.locator('.choices').isHidden());
+      await panel.locator('summary').click();
+      await panel.locator('[data-jump=rubin]').click();
+      await page.waitForURL(/#rubin-calendar-title$/);
+      assert.equal(await page.locator('#arrival').inputValue(),'2026-12-30');
+      assert.equal(await page.locator('#departure').inputValue(),'2027-01-02');
+      assert.equal(offers,1);
       await page.locator('#home-adults16').fill('1');
       await root.locator('[data-offer]').filter({hasText:'401,00'}).waitFor();
       assert.equal(offers,2);
+      assert.equal(await page.locator('[data-central-comparison] [data-jump]:visible').count(),7);
+      await compare(page,'');
       assert.equal(loads.size,8);
       assert([...loads.values()].every(n=>n===1),'Repeated scroll and month navigation use fresh cached results');
       if(width===1440){
@@ -124,7 +141,8 @@ try{
           assert.equal(detail.searchParams.get('arrival'),'2026-12-20');
           assert.equal(detail.searchParams.get('departure'),'2026-12-22');
           assert.equal(detail.searchParams.get('adults16'),'1');
-          assert.equal(await root.locator('[data-offer]').innerText(),'');
+          assert.match(await root.locator('[data-offer]').innerText(),/2 Nächte/);
+          await compare(page,id);
         }
         assert.equal(offers,8);
       }
@@ -134,6 +152,7 @@ try{
       await page.locator('#home-infants2').fill('1');
       await continueLink.waitFor();
       const destination=new URL(await continueLink.getAttribute('href'));
+      await continueLink.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
       await continueLink.click();
       await page.waitForURL(destination.href);
       const detailForm=page.locator(activeId==='saphir'?'#saphir-travel-form':'#detail-travel');
@@ -162,40 +181,57 @@ async function checkLayout(page){
     await calendar.locator('table:visible').waitFor();
     await card.locator('img').first().evaluate(img=>img.decode());
     if(id==='saphir')await card.screenshot({path:output+'/tablet-ohne-preis.jpg',quality:90,timeout:90000});
-    const measure=async width=>{
-      await page.setViewportSize({width,height:1024});
-      return card.evaluate(el=>{
-        const rect=el.getBoundingClientRect();
-        function box(sel){
-          const r=el.querySelector(sel).getBoundingClientRect();
-          return [r.left-rect.left,r.top-rect.top,r.right-rect.left,r.bottom-rect.top].map(Math.round);
-        }
-        const fits=[el,...el.querySelectorAll('.rate-calendar,label,fieldset,.legend,[data-offer]')]
-          .every(e=>e.scrollWidth<=e.clientWidth+1);
-        return {photo:box('.card-photo'),copy:box('.card-copy'),button:box('.card-copy a'),
-          cal:box('.rate-calendar'),gap:Math.round(parseFloat(getComputedStyle(el).rowGap)),fits};
-      });
-    };
-    const before=new Map();
-    for(const width of widths)before.set(width,await measure(width));
+  }
+  // All cards now change together. Measure all seven with no offer, then all seven
+  // with the shared prices, avoiding 7 identical series of viewport resizes.
+  const measure=async width=>{
+    await page.setViewportSize({width,height:1024});
+    return page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('.apartment-card[data-apartment]')].map(el=>{
+      const rect=el.getBoundingClientRect();
+      function box(sel){
+        const r=el.querySelector(sel).getBoundingClientRect();
+        return [r.left-rect.left,r.top-rect.top,r.right-rect.left,r.bottom-rect.top].map(Math.round);
+      }
+      const fits=[el,...el.querySelectorAll('.rate-calendar,label,fieldset,.legend,[data-offer]')]
+        .every(e=>e.scrollWidth<=e.clientWidth+1);
+      return [el.dataset.apartment,{photo:box('.card-photo'),copy:box('.card-copy'),button:box('.card-copy a'),
+        cal:box('.rate-calendar'),gap:Math.round(parseFloat(getComputedStyle(el).rowGap)),fits}];
+    })));
+  };
+  const before=new Map();
+  for(const width of widths)before.set(width,await measure(width));
+  await page.setViewportSize({width:768,height:1024});
+  for(const id of calendarProperties.keys()){
+    const calendar=page.locator('[data-calendar-id='+id+']');
     await calendar.locator('[data-day="2026-12-20"]').click();
-    await calendar.locator('[data-day="2026-12-23"]').click();
+    const end=calendar.locator('[data-day="2026-12-23"]');
+    await end.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    const top=(await end.boundingBox()).y;
+    await end.click();
     await calendar.locator('[data-offer] a').waitFor();
+    assert(Math.abs((await end.boundingBox()).y-top)<3,id+' changed position while opening comparison');
     assert.equal(await calendar.locator('.legend li').count(),7);
     assert.equal(await calendar.locator('[data-party] input:visible').count(),3);
-    for(const width of widths){
-      const after=await measure(width);
-      for(const m of [before.get(width),after]){
-        assert(m.fits,width+' '+id+' overflow');
-        assert(m.photo[3]<=m.copy[1]);
-        if(width>680){
-          assert(m.photo[2]<=m.cal[0] && m.copy[2]<=m.cal[0]);
-          assert(Math.abs(m.photo[1]-m.cal[1])<=1);
-          assert(Math.abs(m.copy[1]-m.photo[3]-m.gap)<=1);
-        }else assert(m.copy[3]<=m.cal[1]);
+    if(id==='saphir'){
+      for(const width of widths){
+        const after=await measure(width);
+        assert(await page.locator('#trip-comparison').evaluate(panel=>panel.scrollWidth<=panel.clientWidth+1 && [...panel.querySelectorAll('a')].every(a=>a.scrollWidth<=a.clientWidth+1)));
+        for(const id of calendarProperties.keys()){
+          for(const m of [before.get(width)[id],after[id]]){
+            assert(m.fits,width+' '+id+' overflow');
+            assert(m.photo[3]<=m.copy[1]);
+            if(width>680){
+              assert(m.photo[2]<=m.cal[0] && m.copy[2]<=m.cal[0]);
+              assert(Math.abs(m.photo[1]-m.cal[1])<=1);
+              assert(Math.abs(m.copy[1]-m.photo[3]-m.gap)<=1);
+            }else assert(m.copy[3]<=m.cal[1]);
+          }
+          for(const key of ['photo','copy','button'])assert.deepEqual(before.get(width)[id][key],after[id][key],width+' '+id+' '+key);
+        }
       }
-      for(const key of ['photo','copy','button'])assert.deepEqual(before.get(width)[key],after[key],width+' '+id+' '+key);
+      await page.setViewportSize({width:768,height:1024});
     }
+    await compare(page,id);
     const adults=calendar.locator('[data-person=adults16]');
     await adults.fill('3');
     assert.equal(await page.locator('#home-adults16').inputValue(),'3');
@@ -208,4 +244,23 @@ async function checkLayout(page){
     await page.setViewportSize({width:768,height:1024});
     console.log(id,widths.length,'Breiten und Gruppenwechsel OK');
   }
+}
+
+async function compare(page,source){
+  const summary=await page.evaluate(()=>{
+    const panel=document.querySelector('#trip-comparison');
+    const choices=[...panel.querySelectorAll('[data-jump]:not([hidden])')];
+    return {count:document.querySelectorAll('#trip-comparison').length,open:panel.open,
+      origin:panel.previousElementSibling?.dataset.apartment||'',
+      ids:choices.map(a=>a.dataset.jump),
+      prices:choices.map(a=>a.querySelector('[data-result]').textContent),
+      details:choices.map(a=>document.querySelector('[data-calendar-id='+a.dataset.jump+'] .sum dd')?.textContent),
+      parties:document.querySelectorAll('[data-party]:not([hidden])').length};
+  });
+  assert.equal(summary.count,1);assert(summary.open);assert.equal(summary.origin,source);
+  assert.equal(summary.parties,7);
+  assert.deepEqual(new Set(summary.ids),new Set([...calendarProperties.keys()].filter(id=>id!==source)));
+  assert.deepEqual(summary.prices,summary.details);
+  assert.equal(new Set(summary.prices).size,summary.ids.length);
+  assert(await page.locator('#trip-comparison').evaluate(panel=>panel.scrollWidth<=panel.clientWidth+1));
 }

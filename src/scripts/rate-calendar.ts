@@ -1,15 +1,14 @@
 import {calendarCache} from './calendar-cache';
-import {calendarProperties} from '../data/calendar-bases.mjs';
-import {renderCalendarPrice} from './calendar-price';
-import {searchTravelURL} from '../lib/search-party.mjs';
-import {calendarOffer} from './calendar-offer';
+import {compareTrips,type CalendarView} from './trip-comparison';
 import {rangeIssue} from '../lib/calendar-selection.mjs';
-import {bookingWindow,arrivalStatus} from '../lib/booking-window.mjs';
+import {addDays,bookingWindow,arrivalStatus} from '../lib/booking-window.mjs';
 import {monthDates, shiftMonth, calendarMonths} from '../lib/calendar-month.mjs';
 
 const fullDate = new Intl.DateTimeFormat('de-DE',{dateStyle:'full',timeZone:'UTC'});
 const monthName = new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric',timeZone:'UTC'});
 
+const views=new Map<string,CalendarView>();
+let update:((id:string)=>void)|undefined;
 for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]')) {
   const get = <T extends HTMLElement>(selector:string) => root.querySelector<T>(selector)!;
   const id=root.dataset.calendarId || root.dataset.apartment!;
@@ -18,29 +17,19 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   const form=document.querySelector<HTMLFormElement>(home?'#availability-form':'#saphir-travel-form');
   const field=(key:string)=>form?.elements.namedItem(key) as HTMLInputElement|null;
   const selection=get('[data-selection]');
-  const offer=get('[data-offer]');
   const {dayAt,read,remaining}=calendarCache(root,id);
   const retry=get<HTMLButtonElement>('[data-calendar-retry]');
-  const retryOffer=root.querySelector<HTMLButtonElement>('[data-offer-retry]');
-  if(retryOffer)retryOffer.onclick=()=>refreshOffer();
-  const party=root.querySelector<HTMLElement>('[data-party]');
-  const inputs=root.querySelectorAll<HTMLInputElement>('[data-person]');
-  function syncParty(){
-    for(const input of inputs){
-      const value=field(input.dataset.person!)?.value??'';
-      if(input.value!==value)input.value=value;
-    }
+  function notify(input:HTMLInputElement){
+    input.dispatchEvent(Object.assign(new Event('input',{bubbles:true}),{calendar:id,anchor:root.getBoundingClientRect()}));
   }
-  for(const input of inputs)input.addEventListener('input',()=>{
-    const central=field(input.dataset.person!)!;
-    central.value=input.value;
-    central.dispatchEvent(new Event('input',{bubbles:true}));
-  });
-  let offerDue=false;
-  let delay:ReturnType<typeof setTimeout>;
-  let pending='', ownOffer=false, syncing=false;
-  let request:AbortController|undefined;
-  let offerExpiry:ReturnType<typeof setTimeout>;
+  for(const input of root.querySelectorAll<HTMLInputElement>('[data-person]')){
+    input.addEventListener('input',()=>{
+      const central=field(input.dataset.person!)!;
+      central.value=input.value;
+      notify(central);
+    });
+  }
+  let pending='', ownRange=false, syncing=false;
   const currency = new Intl.NumberFormat('de-DE',{style:'currency',currency:root.dataset.currency || 'EUR',minimumFractionDigits:0});
   const table = get<HTMLTableElement>('table');
   const message = get('[data-calendar-message]');
@@ -91,7 +80,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
     const departure=pending?'':field('departure')?.value || '';
     for(const button of table.querySelectorAll<HTMLButtonElement>('[data-day]')){
       const date=button.dataset.day!;
-      const marker=date===arrival?'A':date===departure?'E':'';
+      const marker=date===arrival && dayAt(date)?.availability==='available'?'A':date===departure?'E':'';
       const cell=button.closest('td')!;
       cell.classList.toggle('endpoint',Boolean(marker));
       cell.classList.toggle('in-range',date>arrival && date<departure && Boolean(arrival) && (!dayAt(date) || dayAt(date)?.availability==='available'));
@@ -102,80 +91,12 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
         arrivalStatus(date)!=='regular' || d?.availability!=='available');
     }
   }
-  function invalidate(){
-    if(!home)return;
-    request?.abort();request=undefined;clearTimeout(offerExpiry);clearTimeout(delay);
-    if(retryOffer)retryOffer.hidden=true;
-    // Keep the previous footprint while the old amounts and link are removed.
-    if(ownOffer && offer.querySelector('dl'))offer.style.minHeight=offer.offsetHeight+'px';
-    if(!ownOffer)offer.style.removeProperty('min-height');
-    offerDue=ownOffer;
-    offer.textContent=ownOffer?'Aufenthaltspreis wird geprüft …':'';
-    if(party)party.hidden=!ownOffer;
-  }
-  function refreshOffer(){
-    invalidate();
-    if(!home || !ownOffer || !form)return;
-    syncParty();
-    const [arrival,departure]=datesSelected();
-    get('[data-period]').textContent=[arrival,departure].map(d=>d.split('-').reverse().join('.')).join(' – ');
-    const capacity=calendarProperties.get(id)!.capacity;
-    if(Number(field('adults16')!.value)+Number(field('children3to15')!.value)>capacity){
-      offer.style.removeProperty('min-height');
-      offer.textContent='Für dieses Apartment sind höchstens '+capacity+' Personen ab 3 Jahren möglich.';
-      offerDue=false;
-      return;
-    }
-    const problem=rangeIssue(arrival,departure,dayAt);
-    if(problem){
-      if(!needsRefresh()){
-        offerDue=false;
-        offer.style.removeProperty('min-height');
-      }
-      offer.textContent=problem;
-      if(needsRefresh() && retry.hidden)resume();
-      return;
-    }
-    if(!root.dataset.endpoint || document.visibilityState==='hidden')return;
-    offerDue=false;
-    delay=setTimeout(()=>void queryOffer(),180);
-  }
-  async function queryOffer(){
-    if(!form || !root.dataset.endpoint)return;
-    if(document.visibilityState==='hidden'){offerDue=true;return;}
-    const controller=request=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),12000);
-    offer.textContent='Aufenthaltspreis wird geprüft …';
-    try{
-      const value=await calendarOffer(form,id,new URL('availability',root.dataset.endpoint).href,controller.signal);
-      if(controller===request){
-        if(needsRefresh()){invalidate();resume();return;}
-        if(typeof value==='string')offer.textContent=value;
-        else renderCalendarPrice(offer,value.travel,value.quote,value.taxCents,
-          searchTravelURL(offer.dataset.nextUrl,value.travel,location.origin).href);
-        offerExpiry=setTimeout(()=>{invalidate();resume();},300000);
-      }
-    }catch{if(controller===request){
-      offer.textContent='Der Aufenthaltspreis konnte nicht geladen werden.';
-      retryOffer!.hidden=false;
-    }}
-    finally{
-      clearTimeout(timeout);
-      if(controller===request)offer.style.removeProperty('min-height');
-    }
-  }
-  offer.addEventListener('click',event=>{
-    if(home && needsRefresh()){
-      event.preventDefault();
-      resume();
-    }
-  });
   function changeFieldDates(arrival:string,departure:string){
     syncing=true;
     try{
       field('arrival')!.value=arrival;
       field('departure')!.value=departure;
-      field('departure')!.dispatchEvent(new Event('input',{bubbles:true}));
+      notify(field('departure')!);
     }finally{syncing=false;}
   }
   table.addEventListener('click',event=>{
@@ -185,25 +106,24 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
     const date=button.dataset.day!;
     if(!pending || date<=pending){
       if(dayAt(date)?.availability!=='available' || arrivalStatus(date)!=='regular')return;
-      pending=date;ownOffer=false;void refreshOffer();
+      pending=date;ownRange=false;
       changeFieldDates(date,'');
       selection.textContent='Anreise '+date.split('-').reverse().join('.')+' gewählt. Bitte wähle deine Abreise.';
     }else{
       const problem=rangeIssue(pending,date,dayAt);
       if(problem){selection.textContent=problem;return;}
       const start=pending;
-      pending='';ownOffer=true;
+      pending='';ownRange=true;
       changeFieldDates(start,date);
       selection.textContent='Gewählt: '+start.split('-').reverse().join('.')+' bis '+date.split('-').reverse().join('.')+'.';
-      if(home)void refreshOffer();
-      else form.requestSubmit();
+      if(!home)form.requestSubmit();
     }
     paint();
   });
   form?.addEventListener('input',event=>{
     if(syncing)return;
     if(['arrival','departure'].includes((event.target as HTMLInputElement).name)){
-      pending='';ownOffer=false;
+      pending='';ownRange=false;
       const target=field('arrival')?.value.slice(0,7);
       if(target && target!==month && target>=firstMonth() && target<shiftMonth(firstMonth(),calendarMonths)){
         generation++;
@@ -215,7 +135,6 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
       }
       selection.textContent='Wähle Anreise und Abreise im Kalender.';
     }
-    void refreshOffer();
     paint();
   });
   const datesSelected=()=>[field('arrival')?.value||'',field('departure')?.value||''];
@@ -223,7 +142,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   function needed(){
     const keys=new Set([month]);
     const [start,end]=datesSelected();
-    if(pending || ownOffer){
+    if(pending || ownRange){
       const last=pending?month:end.slice(0,7);
       for(let m=(pending||start).slice(0,7);m && m<=last && keys.size<=calendarMonths;m=shiftMonth(m,1))keys.add(m);
     }
@@ -249,18 +168,18 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
     if(!root.dataset.endpoint)return;
     if(needsRefresh()){
       maskExpired();
-      if(home && ownOffer && retry.hidden)invalidate();
+      if(home)update?.(id);
     }
     if(!nearby || document.visibilityState==='hidden' || !retry.hidden)return;
     if(rendered!==month || needsRefresh())void load();
     else{
       schedule();
-      if(offerDue)refreshOffer();
+
     }
   }
   retry.onclick=()=>{
     retry.hidden=true;
-    if(ownOffer && home)invalidate();
+
     void load();
   };
 
@@ -268,7 +187,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
     const first = firstMonth();
     if(month<first)month=first;
     if(loadingMonth===month)return;
-    if(ownOffer && needsRefresh())invalidate();
+
     loadingMonth=month;
     clearTimeout(timer);
     const run=++generation;
@@ -334,32 +253,48 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
       message.classList.toggle('sr', !incomplete);
       message.textContent=name+(incomplete?' · Einzelne Angaben fehlen.':' · Tagesdaten geladen.');
       schedule();
-      if(offerDue && nearby && document.visibilityState!=='hidden')refreshOffer();
+      if(home)update?.(id);
     } catch {
       if(run!==generation)return;
       maskExpired();
       // Another selected month may have failed while this one is still valid.
       const ttl=remaining(month);
       if(ttl>0)timer=setTimeout(maskExpired,Math.ceil(ttl)+1);
-      if(home && ownOffer){invalidate();offer.style.removeProperty('min-height');offer.textContent='Bitte lade die Kalenderdaten erneut.';}
       fallbackNeeded=true;
       updateFallback();
       retry.hidden=!root.dataset.endpoint;
+      if(home)update?.(id);
       message.classList.remove('sr');
       message.textContent='Wir konnten den Kalender gerade nicht aktualisieren.'+
         (calendar?' Du kannst auch den alternativen Kalender nutzen.':' Du kannst die Verfügbarkeit auch persönlich erfragen.');
     } finally {if(run===generation)loadingMonth='';}
   }
   get('[data-month-controls]').hidden=!root.dataset.endpoint;
-  // Cached pages may resume after both the offer and the monthly response expired.
-  window.addEventListener('pagehide',()=>{
-    invalidate();
+  if(home)views.set(id,{
+    root,nearby:()=>nearby,
+    check({arrival,departure}){
+      if(!retry.hidden)return 'Bitte lade die Kalenderdaten erneut.';
+      // The selected calendar must still verify every night. Other calendars
+      // use the shared stay response, without eagerly fetching hidden months.
+      if(ownRange)return rangeIssue(arrival,departure,dayAt);
+      const first=dayAt(arrival);
+      if(first && (!Number.isSafeInteger(first.minimumNights)||first.minimumNights<1))
+        return 'Der Mindestaufenthalt ist noch unbekannt.';
+      if(first && addDays(arrival,first.minimumNights)>departure)
+        return 'Mindestaufenthalt: '+first.minimumNights+' Nächte.';
+      for(let d=arrival;d<departure;d=addDays(d,1)){
+        const day=dayAt(d);
+        if(day && day.availability!=='available')return day.availability==='unavailable'
+          ?'In diesem Zeitraum ist mindestens eine Nacht belegt.':'Verfügbarkeit noch ungeklärt.';
+      }
+      return '';
+    }
   });
   if(home && 'IntersectionObserver' in window){
     nearby=false;
     const observer=new IntersectionObserver(entries=>{
       nearby=entries[0].isIntersecting;
-      if(nearby)resume();
+      if(nearby){resume();update?.(id);}
     },{rootMargin:'240px'});
     observer.observe(root);
   }else void load();
@@ -367,3 +302,5 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   document.addEventListener('visibilitychange',resume);
   window.addEventListener('focus',resume);
 }
+const search=document.querySelector<HTMLFormElement>('#availability-form');
+if(search && views.size)update=compareTrips(search,views);

@@ -271,3 +271,7 @@ Geprüft mit synthetischen Daten: Startseite, Saphir, tatsächliche HTTP-Anmelde
 ## 7.13-B · Startseite und Apartment-Suchergebnisse · 09.12.2026
 
 Separater Entwicklungszweig `work/7.13-b-startseite-suche` ab `023783a`. Die vorhandene Reisesuche öffnet direkt im Einstieg. Der Apartmentvergleich sortiert bestätigte, passende Angebote zuerst und erhält die Reiseparameter auf den lokalen Wegen zwischen Einstieg, Übersicht und Detail. Einzelne Tagespreise sind an die bestätigte Basis des Apartments und aktuelle Kalenderdaten gebunden. Die fachliche Bestätigung der Basis für sechs Apartments steht aus. [Prüfstand und sechs Screenshots](docs/abnahme-713b/README.md).
+
+## 7.13-C.4a · Gemeinsamer Reisepreis und Kurzvergleich · 13.12.2026
+
+Separater Entwicklungszweig `work/7.13-c4a-reisepreis` ab `fb79d305ef45be6e80a79229a9538e54b7be96be`. Eine gemeinsame Aufenthaltsabfrage versorgt die sieben Preisübersichten und einen versetzbaren Kurzvergleich. Die bestehende Ergebnisübersicht verwendet dieselbe Prüfung und Gesamtsumme. [Prüfprotokoll und Abnahmebilder](docs/abnahme-713c4a/README.md). C.4b und die gemeinsame Bereitstellung stehen unter gesonderter Freigabe. Der installierte Stand bleibt C.3b.
