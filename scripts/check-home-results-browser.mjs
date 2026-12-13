@@ -86,10 +86,14 @@ try {
         await locator.evaluate(el=>Promise.all([...el.querySelectorAll('img')].filter(i=>i.getBoundingClientRect().width).map(img=>{img.loading='eager';return img.decode();})));
         await locator.screenshot({path:output+'/'+name+'-'+width+'.jpg',type:'jpeg',quality:90,timeout:90000});
       };
-      await feature('balcony').click();
       await feature('dishwasher').click();
+      await feature('ground').click();
+      assert.deepEqual((await order()).slice(0,2).sort(),['rubin','saphir']);
+      assert.equal(await page.locator('.directory-card:not(.mismatch)').count(),2);
+      await feature('ground').click();
+      await feature('balcony').click();
       assert.equal(await page.locator('.directory-card:not(.mismatch)').count(),3);
-      assert.match(await page.locator('#smaragd .feature-reason').innerText(),/Nicht bestätigt/);
+      assert.match(await page.locator('#smaragd .feature-reason').innerText(),/Passt nicht.*Geschirrspüler/);
       assert.match(await page.locator('#smaragd').innerText(),/offene Stahltreppe/);
       assert.equal(await page.locator('.directory-card:visible').count(),7);
       await page.selectOption('#sort-apartments','price');
@@ -143,6 +147,9 @@ try {
       await page.locator('#show-matrix').click();
       assert.equal(await matrix.locator('thead th[data-column]:visible').count(),7);
       await checkWidth();
+      assert.match(await row('beds').locator('[data-column=rubin]').innerText(),/200 cm/);
+      assert.equal(await row('dishwasher').locator('[data-column=rubin]').innerText(),'Ja');
+      assert.equal(await row('dishwasher').locator('[data-column=smaragd]').innerText(),'Nein');
       if(width===1440)await captureSection(matrix,'alle');
       assert.equal(queries.length,beforeComparison,'No additional requests while comparing');
       await page.locator('#close-matrix').click();

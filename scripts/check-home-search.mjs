@@ -188,13 +188,22 @@ try{
   assert(field('[data-row=offer]').hidden);
   assert.equal(field('#sort-apartments option[value=price]').disabled,true);
   assert.equal(matrix.querySelectorAll('thead [data-column]:not([hidden])').length,2);
-  assert(!field('[data-row=beds]').textContent.includes('200 cm'));
+  const value=(row,id)=>field('[data-row='+row+'] [data-column='+id+']').textContent;
+  assert.equal(value('beds','rubin'),'Doppelbett (200 cm) und Etagenbett');
+  assert.equal(value('dishwasher','rubin'),'Ja');
+  assert.equal(value('dishwasher','smaragd'),'Nein');
   field('#differences').click();
-  assert(field('[data-row=beds]').hidden);
+  assert(!field('[data-row=beds]').hidden);
+  assert(field('[data-row=dishwasher]').hidden);
   assert(!field('[data-row=kitchen]').hidden);
   toggle('ground');toggle('dishwasher');
-  assert.deepEqual(ids(),['saphir']);
-  assert.match(field('#rubin .feature-reason').textContent,/Nicht bestätigt/);
+  assert.deepEqual(ids(),['saphir','rubin']);
+  assert(field('#rubin .feature-reason').hidden);
+  toggle('terrace');
+  assert.deepEqual(ids(),['saphir','rubin']);
+  toggle('terrace');toggle('ground');
+  assert.deepEqual(ids(),['saphir','rubin','opal','tuerkis','topas']);
+  assert.match(field('#smaragd .feature-reason').textContent,/Passt nicht.*Geschirrspüler/);
   assert.match(field('#bernstein .feature-reason').textContent,/Passt nicht/);
   field('#reset-features').click();toggle('sea');toggle('single');
   assert.deepEqual(ids(),['topas']);
@@ -205,4 +214,4 @@ try{
   assert(matrix.hidden);
   assert.equal(features.w.document.querySelectorAll('[data-pick]:checked').length,0);
 }finally{features.w.close();}
-console.log('Vergleich ohne Reisedaten, kombinierte Ausstattung, unbekannte Angaben, Unterschiede und Preissperre geprüft.');
+console.log('Vergleich ohne Reisedaten, kombinierte Ausstattung, bestätigte Ausstattungsangaben, Unterschiede und Preissperre geprüft.');

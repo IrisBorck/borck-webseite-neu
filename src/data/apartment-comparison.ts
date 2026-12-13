@@ -1,7 +1,7 @@
 import {apartments} from './home';
 
 // Zusätzliche Merkmale aus den Apartmentseiten des Hauses, Stand 13.12.2026.
-// Quellen und offene Angaben siehe docs/abnahme-713c4b. Keine Ausstattung aus
+// Rubin und Smaragd nach Bestätigung durch Iris in C.4c. Keine Ausstattung aus
 // einer fehlenden Angabe ableiten. Die Belegung kommt aus apartment-search.
 const familyBeds='Doppelbett und Etagenbett';
 type Details={
@@ -11,12 +11,12 @@ type Details={
 };
 const details:Record<string,Details>={
   saphir:{beds:familyBeds,view:'Garten',kitchen:'Induktion, Backofen mit Mikrowelle',dishwasher:'Ja'},
-  rubin:{beds:familyBeds,view:'Garten',kitchen:'Ceranfeld und Backofen',dishwasher:'Nicht bestätigt'},
+  rubin:{beds:'Doppelbett (200 cm) und Etagenbett',view:'Garten',kitchen:'Ceranfeld und Backofen',dishwasher:'Ja'},
   opal:{beds:familyBeds,view:'Deich, einmal seitlich',kitchen:'4-Zonen-Kochfeld',dishwasher:'Mini'},
   tuerkis:{beds:familyBeds,view:'Deich',kitchen:'Induktionskochfeld',dishwasher:'Ja'},
   topas:{beds:'Doppelbett und 3 Einzelbetten',view:'Deich und Meer',kitchen:'Mikrowelle mit Grill',dishwasher:'Mini'},
   bernstein:{beds:'Doppelbett',view:'Garten',kitchen:'Mikrowelle, kein Backofen',dishwasher:'Nein',access:'Eigener Eingang, eine Stufe'},
-  smaragd:{beds:'2 Einzelbetten',view:'Seitlicher Deichblick',kitchen:'Mikrowelle mit Backofenfunktion',dishwasher:'Nicht bestätigt',access:'Eigener Eingang über offene Stahltreppe'}
+  smaragd:{beds:'2 Einzelbetten',view:'Seitlicher Deichblick',kitchen:'Mikrowelle mit Backofenfunktion',dishwasher:'Nein',access:'Eigener Eingang über offene Stahltreppe'}
 };
 export const labels={
   size:'Wohnfläche',floor:'Etage',capacity:'Belegung ab 3 Jahren',sleeping:'Schlafzimmer',
