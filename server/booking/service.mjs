@@ -37,6 +37,11 @@ export class BookingService {
   requireThat(age>=0&&age<10*60000,'live_preflight_required',403);
   throw new BookingError('historical_pilot_closed',403);
  }
+ async authorize(quote){
+  requireThat(!quote.selection.apartment||this.provider.mode==='simulation','direct_live_write_disabled',403);
+  await this.writable();
+ }
+ async dispatch(b){return this.provider.create(b);}
  async submit(input){
   requireThat(input&&Object.keys(input).every(k=>['quoteId','key','guest','accepted'].includes(k))&&input.accepted===true&&uuid(input.quoteId)&&uuid(input.key),'invalid_submission');
   const quote=await this.store.quote(input.quoteId);
@@ -48,9 +53,8 @@ export class BookingService {
   // Retrieval of an existing attempt remains possible after the write gate closes.
   const prior=await this.store.existing(input.quoteId,input.key);
   if(prior.length){requireThat(prior.length===1&&prior[0].request_hash===hash,'idempotency_conflict',409);return this.public(await this.store.get(prior[0].id));}
-  // Disabled writes fail before creating any booking records.
-  requireThat(!quote.selection.apartment||this.provider.mode==='simulation','direct_live_write_disabled',403);
-  await this.writable();
+  // A separate operator process can impose a stricter, signed single-use gate.
+  await this.authorize(quote,hash);
   let claim;
   try{claim=await this.store.claim({quoteId:input.quoteId,key:input.key,hash,guest,now:this.clock(),expectedQuote:quote});}
   catch(e){if(e.code==='23505')throw new BookingError('idempotency_conflict',409);throw e;}
@@ -80,7 +84,7 @@ export class BookingService {
    return this.public(await this.store.get(b.id));
   }
   let id;
-  try{id=await this.provider.create(b);}
+  try{id=await this.dispatch(b);}
   catch{
    await this.store.transition(b.id,['submitting'],'uncertain','create_result_unknown');
    // All errors are conservative, including provider 4xx: the slot remains held.
@@ -109,7 +113,7 @@ export class BookingService {
   requireThat(uuid(id),'invalid_id');let b=await this.store.get(id);requireThat(b,'booking_not_found',404);
   if(review){
    requireThat(!this.env.BOOKING_ENABLE_LIVE_WRITE&&b.state==='review'&&b.reason==='reservation_mismatch'&&b.reservation_id>0&&b.create_attempts===1,'review_not_eligible',409);
-  }else if(['confirmed','rejected','price_changed','review'].includes(b.state))return this.public(b);
+  }else if(['confirmed','rejected','price_changed','review','cancelled','cancel_review'].includes(b.state))return this.public(b);
   const from=review?['review']:['uncertain','submitting'];
   if(b.state==='checking'){
    if(this.clock()-new Date(b.updated_at)>30000)await this.store.transition(id,['checking'],'rejected','interrupted_before_dispatch',null,{release:true});

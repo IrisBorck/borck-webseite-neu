@@ -18,15 +18,7 @@ import {assignedUnit,reservationPayload} from '../../server/booking/domain.mjs';
 import {rehearsalSchema,rehearseOnce} from '../../server/booking/pilot-plan.mjs';
 
 const now=new Date('2026-12-14T12:00Z');
-const trip=(apartment='saphir')=>({apartment,arrival:'2027-03-08',departure:'2027-03-15',
- adults16:2,children3to15:0,infants2:0,categories:['regular','regular'],
- extras:{dogs:0,linen:0,towels:0,cot:0,chair:0}});
-function submit(q){
- const lead={firstName:'Test',lastName:'Simulation',street:'Testweg',postalCode:'00000',city:'Testort',country:'Deutschland',email:randomUUID()+'@example.invalid'};
- return {quoteId:q.id,key:randomUUID(),accepted:true,guest:{lead,payment:'transfer',termsVersion,
-  travellers:['Test','Zwei'].map(firstName=>({firstName,lastName:lead.lastName,birthDate:'1980-01-01'})),
-  guestCard:'paper',digitalConsent:false,dogNames:[],wishes:''}};
-}
+import {trip,submit} from './fixtures-714.mjs';
 async function fixture(t){
  const db=new PGlite(),store=new PostgresStore(db),provider=new SimulationProvider({simulateRubin:true});
  t.after(()=>db.close());

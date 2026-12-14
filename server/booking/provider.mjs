@@ -57,7 +57,7 @@ export class SmoobuProvider {
   websiteChannelId(this.env);
   throw new BookingError('historical_pilot_closed',403);
  }
- async read(id){requireThat(Number.isSafeInteger(id)&&id>0,'invalid_reservation',502);return this.call('GET',`/api/reservations/${id}`);}
+ async read(id){requireThat(Number.isSafeInteger(id)&&id>0,'invalid_reservation',502);return this.call('GET',`/api/reservations/${id}?includePriceElements=true`);}
  async find(booking){
   const found=[];
   for(let page=1;page<=100;page++){
@@ -87,7 +87,7 @@ export class SimulationProvider {
  async create(b){
   this.calls++;const p=reservationPayload(b),id=900000+this.calls;
   if(this.fault==='before_create')throw Error('simulated response loss');
-  this.records.set(id,{id,type:'reservation','is-blocked-booking':false,apartment:{id:p.apartmentId},channel:{id:700070,name:'Website'},arrival:p.arrivalDate,departure:p.departureDate,adults:p.adults,children:p.children,email:p.email,notice:p.notice,price:p.price,prepayment:p.prepayment});
+  this.records.set(id,{id,type:'reservation','is-blocked-booking':false,apartment:{id:p.apartmentId},channel:{id:700070,name:'Website'},arrival:p.arrivalDate,departure:p.departureDate,adults:p.adults,children:p.children,email:p.email,notice:p.notice,priceElements:structuredClone(p.priceElements),price:p.price,prepayment:p.prepayment});
   if(this.fault==='after_create')throw Error('simulated response loss');return id;
  }
  async read(id){if(this.fault==='read')throw Error('simulated read failure');return this.records.get(id);}

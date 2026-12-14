@@ -1,0 +1,114 @@
+// Run only against an explicitly supplied fresh ephemeral localhost cluster.
+import assert from 'node:assert/strict';
+import pg from 'pg';
+import {generateKeyPairSync,sign,randomUUID} from 'node:crypto';
+import {migration} from '../../server/booking/runtime.mjs';
+import {PostgresStore} from '../../server/booking/store.mjs';
+import {SimulationProvider,SmoobuProvider} from '../../server/booking/provider.mjs';
+import {BookingService} from '../../server/booking/service.mjs';
+import {manage} from '../../server/booking/management.mjs';
+import {verifyCancellation} from '../../server/booking/cancellation.mjs';
+import {operatorSchema,pilotDatabase,runApprovedPilot,approvalDocument} from '../../server/booking/operator-pilot.mjs';
+import {bookingWindow,addDays} from '../../src/lib/booking-window.mjs';
+import {directGuest} from '../../server/booking/direct.mjs';
+import {trip,submit} from './fixtures-714.mjs';
+
+const url=new URL(process.env.BOOKING_TEST_DATABASE_URL);
+assert.equal(url.hostname,'127.0.0.1');assert.equal(url.pathname,'/postgres');assert.equal(url.search,'');
+const root=new pg.Client({connectionString:url.href});
+await root.connect();
+const pools=[];
+let created=false;
+try{
+ await root.query('CREATE DATABASE '+pilotDatabase);
+ created=true;
+ url.pathname='/'+pilotDatabase;
+ function connect(){
+  const db=new pg.Pool({connectionString:url.href,max:1,statement_timeout:8000});
+  pools.push(db);return db;
+ }
+ const a=connect(),b=connect();
+ const pids=await Promise.all([a,b].map(async db=>(await db.query('SELECT pg_backend_pid() AS pid')).rows[0].pid));
+ assert.notEqual(...pids);console.log('Independent backend PIDs',pids);
+ const schema=await migration();
+ await a.query(schema);
+ await a.query(operatorSchema);
+ const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+ await a.query('INSERT INTO aq_714_key VALUES (true,$1)',[publicKey.export({format:'pem',type:'spki'})]);
+ const arrival=addDays(bookingWindow().today,90),departure=addDays(arrival,7);
+ const store=new PostgresStore(a);
+ let posts=0,reads=0,amount=600,raw;
+ const provider=new SmoobuProvider({SMOOBU_CUSTOMER_ID:'123',SMOOBU_WEBSITE_CHANNEL_ID:'70',SMOOBU_PRICE_UNIT:'major',
+  SMOOBU_API_KEY:'synthetic',SMOOBU_API_SECRET:'synthetic'},async (url,options)=>{
+   if(url.pathname==='/booking/checkApartmentAvailability'){
+    reads++;
+    return Response.json({availableApartments:posts?[]:[133655],errorMessages:[],prices:posts?{}:{
+     133655:{price:amount,currency:'EUR',priceElements:[{type:'basePrice',amount,currencyCode:'EUR'}]}}});
+   }
+   if(options.method==='GET'){
+    assert.equal(url.search,'?includePriceElements=true');return Response.json(raw);
+   }
+   assert.equal(url.pathname,'/api/reservations');posts++;
+   const p=JSON.parse(options.body);
+   raw={id:714,type:'reservation',channel:{id:70},apartment:{id:133655},arrival,departure,adults:2,children:0,
+    'is-blocked-booking':false,notice:p.notice,email:p.email,price:p.price,prepayment:p.prepayment,priceElements:p.priceElements};
+   throw Error('lost reply');
+  });
+ const service=new BookingService({store,provider});
+ async function prepare(offset){
+  const quote=await service.offer({...trip(),arrival:addDays(arrival,offset),departure:addDays(departure,offset)});
+  const input=submit(quote);
+  const plan={marker:randomUUID(),quoteId:quote.id,apartment:'saphir',providerId:133655,
+   arrival:quote.selection.arrival,departure:quote.selection.departure,adults:2,start:Date.now()-500,end:Date.now()+90000};
+  const approval=approvalDocument(plan,quote,directGuest(input.guest,quote.selection,new Date()),'123','a'.repeat(64));
+  const signature=sign(null,Buffer.from(JSON.stringify(approval)),privateKey).toString('base64');
+  return {input,config:{store,provider,approval,signature,verifyIsolation:async fields=>({...fields,
+   messages:'disabled',payments:'disabled',invoices:'disabled',guestCards:'disabled'})}};
+ }
+ const {config,input}=await prepare(0);
+ await assert.rejects(runApprovedPilot({...config,signature:'invalid'},input),/approval_invalid/);
+ await assert.rejects(runApprovedPilot({...config,verifyIsolation:async()=>({})},input),/automation_not_excluded/);
+ const changed=await prepare(12),another=await prepare(24);
+ amount=601;
+ assert.equal((await runApprovedPilot(changed.config,changed.input)).state,'price_changed');
+ assert.equal(posts,0);amount=600;
+ const result=await runApprovedPilot(config,input);
+ assert.equal(result.state,'uncertain');assert.equal(posts,1);assert.equal(reads,5);
+ assert(raw.notice.includes(config.approval.plan.marker));
+ const resumed=new PostgresStore(b);
+ assert.equal((await runApprovedPilot({...config,store:resumed},input)).id,result.id);
+ assert.equal(posts,1);
+ provider.find=async()=>[raw];
+ const restarted=new BookingService({store:resumed,provider});
+ assert.equal((await restarted.reconcile(result.id)).state,'confirmed');
+ assert.equal((await manage(resumed,'tasks',{})).invoice,0);
+ await assert.rejects(manage(resumed,'customer-export',{id:result.id}),/pilot_followup_disabled/);
+ raw.type='cancellation';
+ assert.equal(await verifyCancellation(restarted,result.id,714),'cancelled');
+ await assert.rejects(runApprovedPilot({...another.config,store:resumed},another.input),/pilot_unavailable/);
+ assert.equal((await a.query('SELECT * FROM aq_714_dispatch')).rowCount,1);
+ console.log('Isolated approval, changed price, lost reply, readback and permanent slot OK');
+ const sim=new SimulationProvider({simulateRubin:true});
+ const clients=[a,b].map(db=>new BookingService({store:new PostgresStore(db),provider:sim,clock:()=>new Date('2026-12-14T10:00Z')}));
+ const [one,two]=clients;
+ const [s,r]=await Promise.all([one.offer(trip()),two.offer(trip('rubin'))]);
+ const [first,other]=await Promise.all([one.submit(submit(s)),two.submit(submit(r))]);
+ assert.deepEqual([first.state,other.state],['confirmed','confirmed']);
+ sim.records.get(first.reservationId).type='cancellation';
+ const cancellations=await Promise.all(clients.map(c=>verifyCancellation(c,first.id,first.reservationId)));
+ assert.deepEqual(cancellations,['cancelled','cancelled']);
+ assert.equal((await a.query("SELECT FROM aq_booking_events WHERE booking_id=$1 AND state='cancelled'",[first.id])).rowCount,1);
+ assert.equal((await a.query("SELECT FROM aq_stay_nights WHERE apartment='rubin'")).rowCount,7);
+ const offers=await Promise.all([one.offer(trip()),two.offer({...trip(),arrival:'2027-03-10'})]);
+ const race=await Promise.allSettled(clients.map((c,i)=>c.submit(submit(offers[i]))));
+ assert.equal(race.filter(x=>x.value?.state==='confirmed').length,1);
+ assert.equal(race.find(x=>x.status==='rejected').reason.code,'pilot_already_used');
+ const body=submit(await one.offer({...trip(),arrival:'2027-04-08',departure:'2027-04-15'}));
+ const repeat=await Promise.all(clients.map(c=>c.submit(body)));
+ assert.equal(repeat[0].id,repeat[1].id);assert.equal(sim.calls,4);
+ console.log('Overlapping requests, independent apartments, duplicate submission and concurrent cancellation OK');
+}finally{
+ await Promise.all(pools.map(db=>db.end()));
+ if(created)await root.query('DROP DATABASE '+pilotDatabase);
+ await root.end();
+}

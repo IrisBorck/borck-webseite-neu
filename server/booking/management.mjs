@@ -7,12 +7,12 @@ const join=` FROM aq_bookings b JOIN aq_quotes q ON q.id=b.quote_id LEFT JOIN aq
  LEFT JOIN LATERAL (SELECT COALESCE(sum(amount_cents),0)::int AS paid FROM aq_receipts WHERE booking_id=b.id) r ON true`;
 const open="(q.document->'price'->>'totalCents')::bigint-r.paid";
 const tasks={
- new:"b.state='confirmed' AND w.updated_at IS NULL",
- invoice:"b.state='confirmed' AND NOT COALESCE(w.invoice_done,false)",
- cards:"b.state='confirmed' AND NOT COALESCE(w.cards_done,false)",
- information:"b.state='confirmed' AND NOT COALESCE(w.information_sent,false)"
+ new:"b.state='confirmed' AND b.pilot_marker IS NULL AND w.updated_at IS NULL",
+ invoice:"b.state='confirmed' AND b.pilot_marker IS NULL AND NOT COALESCE(w.invoice_done,false)",
+ cards:"b.state='confirmed' AND b.pilot_marker IS NULL AND NOT COALESCE(w.cards_done,false)",
+ information:"b.state='confirmed' AND b.pilot_marker IS NULL AND NOT COALESCE(w.information_sent,false)"
 };
-const filters={...tasks,all:'true',confirmed:"b.state='confirmed'",review:"b.state IN ('uncertain','review')",payment:"b.state='confirmed' AND "+open+'>0'};
+const filters={...tasks,all:'true',cancelled:"b.state='cancelled'",confirmed:"b.state='confirmed'",review:"b.state IN ('uncertain','review','cancel_review')",payment:"b.state='confirmed' AND b.pilot_marker IS NULL AND "+open+'>0'};
 export async function manage(store,action,input){
  if(action==='tasks'){
   exactKeys(input,[]);
@@ -53,11 +53,12 @@ export async function manage(store,action,input){
   const price=b.quote.price;
   const lines=price.lines.map(line=>({...line,displayLabel:bookingLineLabel(line)}));
   const quote={...b.quote,price:{...price,lines}};
-  return {id,apartmentName:assignedUnit(quote.selection).name,bookingNumber:b.booking_no,guestNumber,testIdentifier:settings?.test_identifier||'',state:b.state,reason:b.reason,reservationId:b.reservation_id,guestId:b.guest_id,guest:b.guest,quote,travellers,card,work,receipts};
+  return {id,pilot:!!b.pilot_marker,apartmentName:assignedUnit(quote.selection).name,bookingNumber:b.booking_no,guestNumber,testIdentifier:settings?.test_identifier||'',state:b.state,reason:b.reason,reservationId:b.reservation_id,guestId:b.guest_id,guest:b.guest,quote,travellers,card,work,receipts};
  }
  return store.transaction(async db=>{
-  const b=(await db.query('SELECT state,document,b.guest FROM aq_bookings b JOIN aq_quotes q ON b.quote_id=q.id WHERE b.id=$1 FOR UPDATE OF b',[id])).rows[0];
+  const b=(await db.query('SELECT state,document,b.guest,b.pilot_marker FROM aq_bookings b JOIN aq_quotes q ON b.quote_id=q.id WHERE b.id=$1 FOR UPDATE OF b',[id])).rows[0];
   requireThat(b,'booking_not_found',404);
+  requireThat(!b.pilot_marker,'pilot_followup_disabled',409);
   if(action==='customer-export'){
    exactKeys(input,['id']);
    requireThat(b.state==='confirmed','not_confirmed',409);
@@ -82,6 +83,7 @@ export async function manage(store,action,input){
    requireThat(paid+cents>=0&&paid+cents<=b.document.price.totalCents,'payment_out_of_range');
    await db.query('INSERT INTO aq_receipts(id,booking_id,amount_cents,paid_on,reason) VALUES($1,$2,$3,$4,$5)',[key,id,cents,date,reason]);
   }else{
+   requireThat(!['cancelled','cancel_review'].includes(b.state),'booking_closed',409);
    requireThat(action==='work','not_found',404);
    exactKeys(input,['id','revision','invoice','invoiceDone','cardsDone','informationSent','note','customer']);
    const {revision,invoiceDone,cardsDone,informationSent}=input;

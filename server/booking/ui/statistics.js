@@ -58,6 +58,8 @@ export function renderStatistics(target,data,money){
  for(const [event,label] of Object.entries(metrics))metric(label,number.format(counts.get(event)??0));
  metric('Bestätigte Direktbuchungen',number.format(data.bookings.count));
  metric('Gesamter Buchungswert',money(Number(data.bookings.cents)));
+ if(data.reversals?.cancelled)metric('Bestätigte Stornos nach Prüftag',number.format(data.reversals.cancelled));
+ if(data.reversals?.pending)metric('Offene Stornoprüfungen nach Prüftag',number.format(data.reversals.pending));
  const pages=data.totals.filter(row=>row.event==='page'),months=card('Belegte Reisezeiträume nach Anreisemonat');
  const demand=grouped(data.totals.filter(row=>row.event==='occupied'),'stay_month');
  const peak=Math.max(0,...demand.values());

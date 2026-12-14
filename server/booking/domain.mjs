@@ -71,16 +71,22 @@ export function reservationPayload(booking){
  const {selection:s,price:p}=booking.quote;const g=booking.guest;
  const local=p.lines.filter(l=>!['accommodation','coupon'].includes(l.key)&&l.cents!==0);
  const priceElements=p.priceElements&&[...p.priceElements,...local.map(l=>({type:'addon',name:l.label,quantity:1,amount:l.cents/100,currencyCode:'EUR'}))];
- return {...(s.discountCode?{couponCode:s.discountCode}:{}),...(priceElements?{priceElements}:{}),arrivalDate:s.arrival,departureDate:s.departure,apartmentId:assignedUnit(s).providerId,channelId:70,firstName:g.firstName,lastName:g.lastName,email:g.email,phone:g.phone,address:{street:[g.street,g.houseNumber].filter(Boolean).join(' '),postalCode:g.postalCode,location:g.city},country:g.country,adults:s.adults16??2,children:s.children15??0,language:'de',arrivalTime:'15:00',departureTime:'10:00',price:p.totalCents/100,priceStatus:0,prepayment:(p.payments[0]?.cents??0)/100,prepaymentStatus:0,notice:`Aquamarin booking ${booking.id}\nGesamtbetrag inkl. Extras und Kurabgabe; eigene Preisaufstellung maßgeblich. ${p.payments.map(x=>`${x.cents/100} EUR bis ${x.due}`).join('; ')}`};
+ return {...(s.discountCode?{couponCode:s.discountCode}:{}),...(priceElements?{priceElements}:{}),arrivalDate:s.arrival,departureDate:s.departure,apartmentId:assignedUnit(s).providerId,channelId:70,firstName:g.firstName,lastName:g.lastName,email:g.email,phone:g.phone,address:{street:[g.street,g.houseNumber].filter(Boolean).join(' '),postalCode:g.postalCode,location:g.city},country:g.country,adults:s.adults16??2,children:s.children15??0,language:'de',arrivalTime:'15:00',departureTime:'10:00',price:p.totalCents/100,priceStatus:0,prepayment:(p.payments[0]?.cents??0)/100,prepaymentStatus:0,notice:`Aquamarin booking ${booking.id}${booking.pilot_marker?' AQUAMARIN-TEST-'+booking.pilot_marker:''}\nGesamtbetrag inkl. Extras und Kurabgabe; eigene Preisaufstellung maßgeblich. ${p.payments.map(x=>`${x.cents/100} EUR bis ${x.due}`).join('; ')}`};
 }
 function presentNumber(value,expected){
- return (typeof value==='number'||(typeof value==='string'&&value.trim()!==''))&&Number(value)===expected;
+ return (Number.isSafeInteger(value)||(typeof value==='string'&&/^(0|[1-9]\d*)$/.test(value)))&&Number(value)===expected;
 }
 function positiveId(value){
  return (Number.isSafeInteger(value)&&value>0) ||
   (typeof value==='string'&&/^[1-9]\d*$/.test(value)&&Number.isSafeInteger(Number(value)));
 }
+import {comparePrices} from './price-readback.mjs';
 export function matchesReservation(raw,booking,expectedChannelId){
+ if(raw?.type!=='reservation'||!matchesIdentity(raw,booking,expectedChannelId))return false;
+ const result=comparePrices(raw,reservationPayload(booking));
+ return result==='complete'||(result==='totals_only'&&!booking.pilot_marker);
+}
+export function matchesIdentity(raw,booking,expectedChannelId){
  const p=reservationPayload(booking);
- return Number.isSafeInteger(expectedChannelId)&&expectedChannelId>0&&raw&&positiveId(raw.id)&&positiveId(raw.apartment?.id)&&positiveId(raw.channel?.id)&&(!booking.reservation_id||Number(raw.id)===booking.reservation_id)&&raw.type==='reservation'&&raw['is-blocked-booking']===false&&Number(raw.apartment?.id)===p.apartmentId&&Number(raw.channel?.id)===expectedChannelId&&raw.arrival===p.arrivalDate&&raw.departure===p.departureDate&&presentNumber(raw.adults,p.adults)&&presentNumber(raw.children,p.children)&&raw.email?.trim().toLowerCase()===p.email.toLowerCase()&&raw.notice?.includes(`Aquamarin booking ${booking.id}`)&&typeof raw.price==='number'&&Math.abs(raw.price-p.price)<0.001&&presentNumber(raw.prepayment,p.prepayment);
+ return Number.isSafeInteger(expectedChannelId)&&expectedChannelId>0&&raw&&positiveId(raw.id)&&positiveId(raw.apartment?.id)&&positiveId(raw.channel?.id)&&(!booking.reservation_id||Number(raw.id)===booking.reservation_id)&&raw['is-blocked-booking']===false&&Number(raw.apartment?.id)===p.apartmentId&&Number(raw.channel?.id)===expectedChannelId&&raw.arrival===p.arrivalDate&&raw.departure===p.departureDate&&presentNumber(raw.adults,p.adults)&&presentNumber(raw.children,p.children)&&raw.email?.trim().toLowerCase()===p.email.toLowerCase()&&raw.notice?.split('\n')[0]===p.notice.split('\n')[0];
 }

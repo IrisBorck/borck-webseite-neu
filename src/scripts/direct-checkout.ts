@@ -170,6 +170,9 @@ export function directCheckout(root:HTMLElement){
    if(!/^B-[1-9]\d*$/.test(b.reference)){uncertain();return;}
    sessionStorage.setItem('aq-direct-confirmed',JSON.stringify(pending));
    location.replace('/pilot/direct/confirmed/'+b.reference);
+  }else if(['cancelled','cancel_review'].includes(b.state)){
+   message.textContent=b.state==='cancelled'?'Diese Buchung wurde storniert.':'Die Stornierung wird geprüft. Bitte nimm Kontakt mit uns auf.';
+   check.hidden=b.state==='cancelled';
   }else if(['rejected','price_changed'].includes(b.state)){
    result.hidden=true;review.prepend(message);review.append(check);sessionStorage.removeItem(storage);pending=null;previous=b.quote.price.totalCents;quote=null;accept.checked=false;check.hidden=true;
    sync();

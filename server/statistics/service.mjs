@@ -39,10 +39,15 @@ export function statistics(db,environment,clock=()=>new Date()){
    // This query runs only inside the corresponding isolated booking database.
    // Return totals only. Reopening a confirmation never creates another count.
    const bookings=(await db.query(`SELECT count(*)::text AS count,COALESCE(sum((q.document->'price'->>'totalCents')::bigint),0)::text AS cents
-    FROM aq_bookings b JOIN aq_quotes q ON q.id=b.quote_id WHERE b.state='confirmed'
+    FROM aq_bookings b JOIN aq_quotes q ON q.id=b.quote_id WHERE b.pilot_marker IS NULL AND b.state='confirmed'
     AND q.document->'selection'->>'apartment' IS NOT NULL AND
     (b.updated_at AT TIME ZONE 'Europe/Berlin')::date BETWEEN $1 AND $2`,[from,until])).rows[0];
-   return {from,until,environment,totals,bookings};
+   // Audit date is the local verification day. Never infer the provider's cancellation time.
+   const reversals=(await db.query(`SELECT count(*) FILTER(WHERE state='cancelled')::int AS cancelled,
+     count(*) FILTER(WHERE state='cancel_review')::int AS pending
+     FROM aq_bookings WHERE pilot_marker IS NULL AND state IN ('cancelled','cancel_review')
+     AND (updated_at AT TIME ZONE 'Europe/Berlin')::date BETWEEN $1 AND $2`,[from,until])).rows[0];
+   return {from,until,environment,totals,bookings,reversals};
   }
  };
 }

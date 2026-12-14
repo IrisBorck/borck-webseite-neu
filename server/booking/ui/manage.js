@@ -18,7 +18,7 @@ for(const button of el('tasks').querySelectorAll('button')){
   await search();el('filters').elements.filter.focus();
  });
 }
-const states={checking:'In Prüfung',submitting:'Anlage begonnen',uncertain:'Ergebnis ungeklärt',review:'Manuelle Klärung',confirmed:'Bestätigt',rejected:'Abgelehnt',price_changed:'Preis geändert'};
+const states={cancelled:'Storniert',cancel_review:'Stornierung ungeklärt',checking:'In Prüfung',submitting:'Anlage begonnen',uncertain:'Ergebnis ungeklärt',review:'Manuelle Klärung',confirmed:'Bestätigt',rejected:'Abgelehnt',price_changed:'Preis geändert'};
 let current=null,offset=0,run=0,paymentKey=crypto.randomUUID();
 async function api(path,data){
  const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Aquamarin-Request':'booking'},body:JSON.stringify(data),cache:'no-store'});
@@ -41,7 +41,7 @@ async function openBooking(id){
  const seq=++run,b=await api('detail',{id});if(seq!==run)return;
  current=b;paymentKey=crypto.randomUUID();el('payment').reset();
  const {guest:g,quote:q,work:w}=b,s=q.selection,price=q.price,card=b.card;
- el('summary').replaceChildren(p('Buchung B-'+b.bookingNumber+' · '+states[b.state]),p(b.apartmentName+' · '+day(s.arrival)+' – '+day(s.departure)),
+ el('summary').replaceChildren(p((b.pilot?'Testreservierung · ':'')+'Buchung B-'+b.bookingNumber+' · '+states[b.state]),p(b.apartmentName+' · '+day(s.arrival)+' – '+day(s.departure)),
   p((s.adults16??s.adults)+((s.adults16??s.adults)===1?' Erwachsener':' Erwachsene')+' · '+(s.children3to15??0)+(s.children3to15===1?' Kind':' Kinder')+' · '+(s.infants2??0)+(s.infants2===1?' Kleinkind':' Kleinkinder')),
   p('Hunde: '+s.extras.dogs+' '+(g.dogNames||[]).join(', ')),p('Wünsche: '+(g.wishes||'–')),p('Letzte Bearbeitung: '+(w?.updated_at?time(w.updated_at):'bisher unbearbeitet')));
  function contact(label,value,scheme){
@@ -67,6 +67,10 @@ async function openBooking(id){
  });
  const total=document.createElement('strong');total.className='grand-total';total.textContent='Vereinbarter Gesamtpreis '+money(price.totalCents);
  el('finance').replaceChildren(...positions,total,...plan,p('Zahlungseingänge und Forderungen werden in sevdesk geführt.'));
+ const closed=b.pilot||['cancelled','cancel_review'].includes(b.state);
+ el('work').hidden=closed;
+ el('payment').hidden=true;
+ if(closed)el('finance').replaceChildren(p('Ursprünglicher Gesamtpreis '+money(price.totalCents)+' · Abrechnung separat prüfen.'));
  const fields=el('work').elements;
  prepareExports(b);fields.customer.value=w?.external_customer||'';fields.invoice.value=w?.invoice||'';fields.note.value=w?.note||'';
  fields.invoiceDone.checked=!!w?.invoice_done;fields.cardsDone.checked=!!w?.cards_done;fields.informationSent.checked=!!w?.information_sent;
@@ -88,7 +92,7 @@ function download(content,type,file){
  a.href=url;a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 function prepareExports(b){
- el('exports').hidden=b.state!=='confirmed'||!b.travellers.length;
+ el('exports').hidden=b.pilot||b.state!=='confirmed'||!b.travellers.length;
  el('csv').disabled=!!(b.work?.external_customer||b.work?.customer_export_at);
  el('avs').hidden=!b.allowTestXml;el('avs').reset();el('avs-settings').hidden=!b.allowTestXml;el('avs-settings').elements.hotelid.value=b.testIdentifier;el('cards').replaceChildren();
  for(const [index,t] of b.travellers.entries()){

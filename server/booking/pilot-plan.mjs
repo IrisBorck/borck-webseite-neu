@@ -21,7 +21,7 @@ CREATE TABLE public.aq_714_rehearsal (
 );`;
 
 const uuid=value=>typeof value==='string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value);
-export async function rehearseOnce(db,plan,quote,now=new Date()){
+export function validatePlan(plan,quote,now){
  exactKeys(plan,['marker','quoteId','apartment','providerId','arrival','departure','adults','start','end']);
  const {marker,quoteId,apartment,providerId,arrival,departure,adults,start,end}=plan;
  const unit=apartmentBooking.saphir;
@@ -34,6 +34,10 @@ export async function rehearseOnce(db,plan,quote,now=new Date()){
  requireThat(assignedUnit(s)===unit&&s.providerId===providerId&&s.arrival===arrival&&s.departure===departure&&
   Number.isSafeInteger(adults)&&adults>=1&&adults<=unit.guests&&s.adults16===adults&&
   s.guests===adults&&s.totalPeople===adults&&s.children3to15===0&&s.infants2===0&&s.children15===0,'outside_test_scope');
+}
+export async function rehearseOnce(db,plan,quote,now=new Date()){
+ validatePlan(plan,quote,now);
+ const {marker,quoteId}=plan;
  // Commit the single slot before any hypothetical dispatch. Never release on timeout.
  const {rowCount}=await db.query(`INSERT INTO public.aq_714_rehearsal
   SELECT true,$1,$2,$3,$4 WHERE to_regclass('public.aq_bookings') IS NULL
