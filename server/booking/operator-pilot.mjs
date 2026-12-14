@@ -2,6 +2,7 @@
 // A separate database owner pins the approval key once. No production key,
 // approval, side-effect verifier or automatic execution is supplied here.
 import {createHash,createPublicKey,verify} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
 import {BookingService} from './service.mjs';
 import {validatePlan} from './pilot-plan.mjs';
 import {requireThat,reservationPayload} from './domain.mjs';
@@ -31,12 +32,36 @@ export function approvalDocument(plan,quote,guest,account,evidence){
  return {purpose:'AQUAMARIN-714-ONE',plan,account,evidence,quoteDigest:quoteDigest(quote),
   requestDigest:digest({quoteId:quote.id,guest,accepted:true})};
 }
+// Separate signed purpose. Never infer mailbox ownership from a guest form.
+const mailPurpose='AQUAMARIN-714-ONE-CHECKIN';
+function confirmationPolicy(plan,address,templateId,channelId){
+ requireThat(plan.adults===2 && typeof address==='string' && address.length<=254 &&
+  /^[A-Za-z0-9_+-]+(?:[.][A-Za-z0-9_+-]+)*@[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+$/.test(address) &&
+  Number.isSafeInteger(templateId)&&templateId>0&&Number.isSafeInteger(channelId)&&channelId>0,
+  'invalid_confirmation_policy',403);
+ return {templateId,channelId,source:'Website',event:'booking',delivery:'immediate',
+  content:'confirmation-with-check-in-link',recipientDigest:digest([plan.marker,address]),count:1};
+}
+export function checkInApproval(plan,quote,guest,account,evidence,templateId,channelId){
+ return {...approvalDocument(plan,quote,guest,account,evidence),purpose:mailPurpose,
+  confirmation:confirmationPolicy(plan,guest.email,templateId,channelId)};
+}
 const effects=['messages','invoices','payments','guestCards'];
-export async function runApprovedPilot({store,provider,env={},approval,signature,verifyIsolation},input){
+export async function runApprovedPilot({store,provider,env={},approval,signature,verifyIsolation,testMailbox},input){
  requireThat(provider.mode==='live' && !env.BOOKING_ENABLE_LIVE_WRITE && typeof verifyIsolation==='function' &&
-  approval?.purpose==='AQUAMARIN-714-ONE' && typeof signature==='string','pilot_disabled',403);
+  ['AQUAMARIN-714-ONE',mailPurpose].includes(approval?.purpose) && typeof signature==='string','pilot_disabled',403);
  const grant=structuredClone(approval);
  const {plan,account,evidence}=grant;
+ const withMail=grant.purpose===mailPurpose;
+ const checkRecipient=email=>{
+  if(!withMail){
+   requireThat(!Object.hasOwn(grant,'confirmation')&&testMailbox===undefined,'invalid_confirmation_policy',403);
+   return;
+  }
+  const policy=confirmationPolicy(plan,testMailbox,grant.confirmation?.templateId,provider.reservationChannelId);
+  requireThat(email===testMailbox && isDeepStrictEqual(grant.confirmation,policy),'confirmation_mismatch',403);
+ };
+ checkRecipient(input?.guest?.lead?.email);
  const checkAccount=()=>requireThat(/^[1-9]\d*$/.test(account)&&account===provider.env.SMOOBU_CUSTOMER_ID&&
   provider.reservationChannelId>0&&typeof evidence==='string'&&/^[0-9a-f]{64}$/.test(evidence),'invalid_evidence',403);
  checkAccount();
@@ -45,7 +70,20 @@ export async function runApprovedPilot({store,provider,env={},approval,signature
   requireThat(quoteDigest(quote)===grant.quoteDigest,'approval_mismatch',403);
  };
  async function checkIsolation(){
-  const proof=await verifyIsolation({account,evidence,marker:plan.marker});
+  const scope={account,evidence,marker:plan.marker};
+  if(withMail){
+   // The independent verifier must inspect current rules, not echo the signed request.
+   const since=Date.now();
+   const proof=await verifyIsolation({...scope});
+   const checkedAt=proof?.checkedAt;
+   requireThat(Number.isSafeInteger(checkedAt)&&checkedAt>=since&&checkedAt<=Date.now()&&
+    isDeepStrictEqual(proof,{...scope,checkedAt,messages:grant.confirmation,mailboxControl:'verified',
+     otherRecipients:'disabled',otherMessages:'disabled',delayed:'disabled',cancellation:'disabled',
+     hostNotifications:'disabled',invoices:'disabled',payments:'disabled',guestCards:'disabled'}),
+     'automation_not_excluded',403);
+   return;
+  }
+  const proof=await verifyIsolation({...scope});
   requireThat(proof?.account===account&&proof.evidence===evidence&&proof.marker===plan.marker&&
    effects.every(k=>proof[k]==='disabled'),'automation_not_excluded',403);
  }
@@ -71,6 +109,7 @@ export async function runApprovedPilot({store,provider,env={},approval,signature
   async dispatch(b){
    const marked={...b,pilot_marker:plan.marker};
    const payload=reservationPayload(marked);
+   checkRecipient(payload.email);
    requireThat(comparePrices(payload,payload)==='complete','price_elements_required',409);
    checkWindow(b.quote);
    // A committed insert is the only permission to dispatch. No retry on lost COMMIT.

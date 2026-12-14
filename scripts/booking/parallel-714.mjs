@@ -8,7 +8,7 @@ import {SimulationProvider,SmoobuProvider} from '../../server/booking/provider.m
 import {BookingService} from '../../server/booking/service.mjs';
 import {manage} from '../../server/booking/management.mjs';
 import {verifyCancellation} from '../../server/booking/cancellation.mjs';
-import {operatorSchema,pilotDatabase,runApprovedPilot,approvalDocument} from '../../server/booking/operator-pilot.mjs';
+import {operatorSchema,pilotDatabase,runApprovedPilot,approvalDocument,checkInApproval} from '../../server/booking/operator-pilot.mjs';
 import {bookingWindow,addDays} from '../../src/lib/booking-window.mjs';
 import {directGuest} from '../../server/booking/direct.mjs';
 import {trip,submit} from './fixtures-714.mjs';
@@ -55,25 +55,59 @@ try{
    throw Error('lost reply');
   });
  const service=new BookingService({store,provider});
+ const mail=process.argv.includes('--check-in');
+ const mailbox='pilot@example.invalid';
  async function prepare(offset){
   const quote=await service.offer({...trip(),arrival:addDays(arrival,offset),departure:addDays(departure,offset)});
   const input=submit(quote);
   const plan={marker:randomUUID(),quoteId:quote.id,apartment:'saphir',providerId:133655,
    arrival:quote.selection.arrival,departure:quote.selection.departure,adults:2,start:Date.now()-500,end:Date.now()+90000};
-  const approval=approvalDocument(plan,quote,directGuest(input.guest,quote.selection,new Date()),'123','a'.repeat(64));
+  if(mail)input.guest.lead.email=mailbox;
+  const approval=(mail?checkInApproval:approvalDocument)(plan,quote,directGuest(input.guest,quote.selection,new Date()),'123','a'.repeat(64),17,70);
   const signature=sign(null,Buffer.from(JSON.stringify(approval)),privateKey).toString('base64');
+  if(mail)return {input,config:{store,provider,approval,signature,testMailbox:mailbox,
+   verifyIsolation:async fields=>({...fields,checkedAt:Date.now(),messages:structuredClone(approval.confirmation),
+    mailboxControl:'verified',otherRecipients:'disabled',otherMessages:'disabled',delayed:'disabled',
+    cancellation:'disabled',hostNotifications:'disabled',payments:'disabled',invoices:'disabled',guestCards:'disabled'})}};
   return {input,config:{store,provider,approval,signature,verifyIsolation:async fields=>({...fields,
    messages:'disabled',payments:'disabled',invoices:'disabled',guestCards:'disabled'})}};
  }
  const {config,input}=await prepare(0);
  await assert.rejects(runApprovedPilot({...config,signature:'invalid'},input),/approval_invalid/);
  await assert.rejects(runApprovedPilot({...config,verifyIsolation:async()=>({})},input),/automation_not_excluded/);
+ if(mail){
+  for(const testMailbox of [undefined,'guest@example.invalid','pilot@example.invalid,other@example.invalid']){
+   await assert.rejects(runApprovedPilot({...config,testMailbox},input),/confirmation_mismatch|invalid_confirmation_policy/);
+  }
+  const different=structuredClone(input);
+  different.guest.lead.email='other@example.invalid';
+  await assert.rejects(runApprovedPilot(config,different),/confirmation_mismatch/);
+  const tampered=structuredClone(config.approval);
+  tampered.confirmation.templateId++;
+  await assert.rejects(runApprovedPilot({...config,approval:tampered},input),/approval_invalid/);
+  for(const delta of [{checkedAt:1},{delayed:'enabled'},{cancellation:'enabled'},{otherRecipients:'enabled'},
+    {hostNotifications:'unknown'},{otherMessages:'enabled'},{mailboxControl:'unknown'},{payments:'enabled'},
+    {invoices:'enabled'},{guestCards:'unknown'},{messages:'disabled'},...[
+     {templateId:18},{channelId:71},{count:2},{recipientDigest:'wrong'},{content:'other'}
+    ].map(fields=>({messages:{...config.approval.confirmation,...fields}}))]){
+   const verifyIsolation=async fields=>({...await config.verifyIsolation(fields),...delta});
+   await assert.rejects(runApprovedPilot({...config,verifyIsolation},input),/automation_not_excluded/);
+  }
+  const late=await prepare(36);
+  let checks=0;
+  const verifyIsolation=async fields=>({...await late.config.verifyIsolation(fields),
+    delayed:++checks===1?'disabled':'enabled'});
+  assert.equal((await runApprovedPilot({...late.config,verifyIsolation},late.input)).state,'rejected');
+  assert.equal(checks,2);assert.equal(posts,0);assert.equal((await a.query('SELECT FROM aq_714_dispatch')).rowCount,0);
+  console.log('Recipient, signature, scope, stale evidence and changed automation blocked');
+ }
  const changed=await prepare(12),another=await prepare(24);
  amount=601;
  assert.equal((await runApprovedPilot(changed.config,changed.input)).state,'price_changed');
  assert.equal(posts,0);amount=600;
  const result=await runApprovedPilot(config,input);
- assert.equal(result.state,'uncertain');assert.equal(posts,1);assert.equal(reads,5);
+ assert.equal(result.state,'uncertain');assert.equal(posts,1);assert.equal(reads,mail?7:5);
+ if(mail)assert.equal(raw.email,mailbox);
  assert(raw.notice.includes(config.approval.plan.marker));
  const resumed=new PostgresStore(b);
  assert.equal((await runApprovedPilot({...config,store:resumed},input)).id,result.id);
@@ -88,6 +122,7 @@ try{
  await assert.rejects(runApprovedPilot({...another.config,store:resumed},another.input),/pilot_unavailable/);
  assert.equal((await a.query('SELECT * FROM aq_714_dispatch')).rowCount,1);
  console.log('Isolated approval, changed price, lost reply, readback and permanent slot OK');
+ if(!mail){
  const sim=new SimulationProvider({simulateRubin:true});
  const clients=[a,b].map(db=>new BookingService({store:new PostgresStore(db),provider:sim,clock:()=>new Date('2026-12-14T10:00Z')}));
  const [one,two]=clients;
@@ -107,6 +142,7 @@ try{
  const repeat=await Promise.all(clients.map(c=>c.submit(body)));
  assert.equal(repeat[0].id,repeat[1].id);assert.equal(sim.calls,4);
  console.log('Overlapping requests, independent apartments, duplicate submission and concurrent cancellation OK');
+ }
 }finally{
  await Promise.all(pools.map(db=>db.end()));
  if(created)await root.query('DROP DATABASE '+pilotDatabase);
