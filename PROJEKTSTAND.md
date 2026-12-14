@@ -1,5 +1,7 @@
 # Projektstand – Haus Aquamarin
 
+Aktuelle Ergänzungen vom 14.12.2026 · [Abnahme 7.14-B.1](PROJEKTSTAND-7.14-B.1.md) · [Vorbereitung 7.14-C](docs/SAPHIR-714-C.md)
+
 Stand: 02.12.2026. Siehe [Projekthandbuch](PROJEKTHANDBUCH.md), [Entscheidungen](ENTSCHEIDUNGEN.md), [AGENTS.md](AGENTS.md).
 
 ## Historischer Bezugspunkt der ersten Übergabe am 01.12.2026
