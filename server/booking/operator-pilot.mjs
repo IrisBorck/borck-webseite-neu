@@ -1,7 +1,7 @@
 // Operator-only entry point. Never imported by HTTP, runtime or background jobs.
 // A separate database owner pins the approval key once. No production key,
-// approval, side-effect verifier or automatic execution is supplied here.
-import {createHash,createPublicKey,verify} from 'node:crypto';
+// approval, automatic sign-off or automatic execution is supplied here.
+import {createPublicKey,verify} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {BookingService} from './service.mjs';
 import {validatePlan} from './pilot-plan.mjs';
@@ -23,64 +23,30 @@ CREATE TABLE public.aq_714_dispatch(singleton boolean PRIMARY KEY CHECK(singleto
  consumed_at timestamptz NOT NULL DEFAULT clock_timestamp(),approval jsonb NOT NULL,signature text NOT NULL);
 COMMIT;`;
 
-// jsonb changes object key order. Preserve array order and the legacy request hash.
-const canonical=value=>JSON.stringify(value,(_,v)=>v && typeof v==='object' && !Array.isArray(v)
- ? Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
-const quoteDigest=q=>createHash('sha256').update(canonical(q)).digest('hex');
-const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-export function approvalDocument(plan,quote,guest,account,evidence){
- return {purpose:'AQUAMARIN-714-ONE',plan,account,evidence,quoteDigest:quoteDigest(quote),
-  requestDigest:digest({quoteId:quote.id,guest,accepted:true})};
-}
-// Separate signed purpose. Never infer mailbox ownership from a guest form.
-const mailPurpose='AQUAMARIN-714-ONE-CHECKIN-AND-HOST-V3';
-function recipientDigest(plan,role,address){
- requireThat(typeof address==='string' && address.length<=254 &&
-  /^[A-Za-z0-9_+-]+(?:[.][A-Za-z0-9_+-]+)*@[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+$/.test(address),
-  'invalid_confirmation_policy',403);
- return digest([plan.marker,role,address]);
-}
-function hostPolicy(plan,address){
- return {event:'new-booking',delivery:'account-email',count:1,
-  recipientDigest:recipientDigest(plan,'host',address)};
-}
-function internalPolicy(plan,address,push){
- const cancellation={event:'cancellation',delivery:'account-email',maxCount:1,
-  recipientDigest:recipientDigest(plan,'host',address)};
- if(push===undefined)return {cancellation,push:'disabled'};
- const {devices,events}=push??{};
- const valid=(list,check)=>Array.isArray(list)&&list.length>0&&new Set(list).size===list.length&&[...list].every(check);
- requireThat(valid(devices,d=>typeof d==='string'&&/^[a-f0-9]{64}$/.test(d))&&
-  valid(events,e=>e==='new-booking'||e==='cancellation'),'invalid_push_policy',403);
- return {cancellation,push:{control:'iris-only-verified',events:[...events].sort(),
-  devicesDigest:digest([plan.marker,[...devices].sort()]),maxPerDevicePerEvent:1}};
-}
-// One existing internal team subscription only. Never add a guest recipient.
-function teamPolicy(plan,teamMailbox){
- if(teamMailbox===undefined)return 'disabled';
- return {recipientDigest:recipientDigest(plan,'saphir-team',teamMailbox),
-  apartment:'saphir',delivery:'existing-team-notification',event:'new-booking',maxCount:1};
-}
-function confirmationPolicy(plan,address,templateId,channelId){
- requireThat(plan.adults===2 && Number.isSafeInteger(templateId)&&templateId>0&&Number.isSafeInteger(channelId)&&channelId>0,
-  'invalid_confirmation_policy',403);
- return {templateId,channelId,source:'Website',event:'booking',delivery:'immediate',
-  content:'confirmation-with-check-in-link',recipientDigest:recipientDigest(plan,'guest',address),count:1};
-}
-export function checkInApproval(plan,quote,guest,account,evidence,templateId,channelId,hostMailbox,push,teamMailbox){
- return {...approvalDocument(plan,quote,guest,account,evidence),purpose:mailPurpose,
-  team:teamPolicy(plan,teamMailbox),
-  internal:internalPolicy(plan,hostMailbox,push),
-  hostNotification:hostPolicy(plan,hostMailbox),
-  confirmation:confirmationPolicy(plan,guest.email,templateId,channelId)};
-}
+import {mailPurpose,quoteDigest,confirmationPolicy,teamPolicy,internalPolicy,hostPolicy} from './pilot-policy.mjs';
+export {approvalDocument,checkInApproval} from './pilot-policy.mjs';
+import {personalPurpose,verifyPersonalOrder} from './personal-pilot.mjs';
+import {directGuest} from './direct.mjs';
+
 const effects=['messages','invoices','payments','guestCards'];
-export async function runApprovedPilot({store,provider,env={},approval,signature,verifyIsolation,testMailbox,hostMailbox,push,teamMailbox},input){
- requireThat(provider.mode==='live' && !env.BOOKING_ENABLE_LIVE_WRITE && typeof verifyIsolation==='function' &&
-  ['AQUAMARIN-714-ONE',mailPurpose].includes(approval?.purpose) && typeof signature==='string','pilot_disabled',403);
+export async function runApprovedPilot(config,input){
+ return execute(config,input,false);
+}
+// Explicit operator-only path. No default, fallback, HTTP handler or environment switch.
+export async function runPersonalPilot(config,input){
+ requireThat(config.approval?.purpose===personalPurpose&&typeof config.loadReview==='function'&&
+  config.verifyIsolation===undefined&&!process.env.BOOKING_ENABLE_LIVE_WRITE,'pilot_disabled',403);
+ return execute(config,structuredClone(input),true);
+}
+async function execute({store,provider,env={},approval,signature,verifyIsolation,testMailbox,hostMailbox,push,teamMailbox,
+ templateId,portals,loadReview},input,personal){
+ requireThat(provider.mode==='live' && !env.BOOKING_ENABLE_LIVE_WRITE &&
+  (personal?approval?.purpose===personalPurpose:typeof verifyIsolation==='function'&&
+  ['AQUAMARIN-714-ONE',mailPurpose].includes(approval?.purpose)) && typeof signature==='string','pilot_disabled',403);
  const grant=structuredClone(approval);
  const {plan,account,evidence}=grant;
- const withMail=grant.purpose===mailPurpose;
+ const withMail=personal||grant.purpose===mailPurpose;
+ let pinnedKey,originalQuote;
  const checkRecipient=email=>{
   if(!withMail){
    requireThat(!Object.hasOwn(grant,'confirmation')&&!Object.hasOwn(grant,'hostNotification')&&
@@ -100,9 +66,19 @@ export async function runApprovedPilot({store,provider,env={},approval,signature
  checkAccount();
  const checkWindow=quote=>{
   validatePlan(plan,quote,new Date());
+  if(personal)requireThat(Date.now()>=grant.operatorCheckedAt&&Date.now()<grant.reviewExpiresAt&&
+   !env.BOOKING_ENABLE_LIVE_WRITE&&!provider.env.BOOKING_ENABLE_LIVE_WRITE&&!process.env.BOOKING_ENABLE_LIVE_WRITE,'personal_review_closed',403);
   requireThat(quoteDigest(quote)===grant.quoteDigest,'approval_mismatch',403);
  };
  async function checkIsolation(){
+  if(personal){
+   checkAccount();
+   const guest=directGuest(input.guest,originalQuote.selection,new Date());
+   await verifyPersonalOrder({context:{plan,quote:originalQuote,guest,account,templateId,
+    channelId:provider.reservationChannelId,testMailbox,hostMailbox,push,teamMailbox,portals},
+    requestKey:input.key,pinnedKey,approval:grant,signature,loadReview});
+   return;
+  }
   const scope={account,evidence,marker:plan.marker};
   if(withMail){
    // The independent verifier must inspect current rules, not echo the signed request.
@@ -132,6 +108,19 @@ export async function runApprovedPilot({store,provider,env={},approval,signature
    requireThat(result.rowCount===1,'pilot_unavailable',403);
    const key=createPublicKey(result.rows[0].verification_key);
    requireThat(key.asymmetricKeyType==='ed25519'&&verify(null,Buffer.from(JSON.stringify(grant)),key,Buffer.from(signature,'base64')),'approval_invalid',403);
+   if(personal){
+    const access=await store.db.query(`SELECT 1 WHERE current_user='aq714_operator' AND session_user=current_user
+     AND NOT EXISTS(SELECT FROM public.aq_bookings)
+     AND to_regclass('public.aq_simulated_provider') IS NULL
+     AND NOT has_schema_privilege('public','CREATE')
+     AND NOT has_any_column_privilege('public.aq_714_dispatch','UPDATE')
+     AND NOT has_table_privilege('public.aq_714_key','INSERT,UPDATE,DELETE,TRUNCATE')
+     AND NOT has_any_column_privilege('public.aq_714_key','INSERT,UPDATE')
+     AND NOT has_table_privilege('public.aq_714_dispatch','UPDATE,DELETE,TRUNCATE')`);
+    requireThat(access.rowCount===1,'wrong_operator',403);
+    pinnedKey=key;
+    originalQuote=structuredClone(quote);
+   }
    await checkIsolation();
    checkWindow(quote);
   }
@@ -152,11 +141,18 @@ export async function runApprovedPilot({store,provider,env={},approval,signature
     const slot=await db.query(`INSERT INTO public.aq_714_dispatch(singleton,marker,booking_id,approval,signature)
       SELECT true,$1,$2,$3,$4 WHERE current_database()=$5 AND clock_timestamp()>=to_timestamp($6/1000.0)
        AND clock_timestamp()<to_timestamp($7/1000.0) ON CONFLICT DO NOTHING`,
-      [plan.marker,b.id,grant,signature,pilotDatabase,plan.start,plan.end]);
+      [plan.marker,b.id,grant,signature,pilotDatabase,plan.start,personal?grant.reviewExpiresAt:plan.end]);
     requireThat(slot.rowCount===1,'pilot_used',409);
     const bound=await db.query("UPDATE public.aq_bookings SET pilot_marker=$2 WHERE id=$1 AND state='submitting' AND create_attempts=1 AND pilot_marker IS NULL",[b.id,plan.marker]);
     requireThat(bound.rowCount===1,'pilot_conflict',409);
    });
+   if(personal){
+    await checkIsolation();
+    checkRecipient(payload.email);
+    const expected=reservationPayload({...marked,quote:originalQuote,
+     guest:directGuest(input.guest,originalQuote.selection,new Date())});
+    requireThat(isDeepStrictEqual(payload,expected),'payload_changed',409);
+   }
    checkWindow(b.quote);
    checkAccount();
    requireThat(Date.now()>=this.lastCheck && Date.now()-this.lastCheck<10000,'preflight_stale',409);

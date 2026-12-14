@@ -1,5 +1,7 @@
 # 7.14-C · Entscheidung zum Nachweis der Folgeprozesse
 
+**Nachtrag 15.12.2026** · Variante B wurde als gesonderter Prüfweg angenommen und im Entwicklungszweig integriert. [Aktueller Ablauf und Grenzen](SAPHIR-714-C-INTEGRATION.md). Der folgende Text dokumentiert den vorangegangenen Entscheidungsstand. Keine Freigabe zur Anlage oder Stornierung.
+
 Stand 15.12.2026 · Vorschlag zur Entscheidung durch Iris und Schreibtisch. Die Reservierung bleibt gesperrt.
 
 ## Entscheidung

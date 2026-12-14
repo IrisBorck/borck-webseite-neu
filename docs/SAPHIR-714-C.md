@@ -1,5 +1,7 @@
 # 7.14-C · Vorbereitung der Saphir-Gesamtabnahme
 
+**Nachtrag 15.12.2026** · Variante B wurde als gesonderter Prüfweg angenommen und im Entwicklungszweig integriert. [Aktueller Ablauf und Grenzen](SAPHIR-714-C-INTEGRATION.md). Der folgende Text dokumentiert den vorangegangenen Entscheidungsstand. Keine Freigabe zur Anlage oder Stornierung.
+
 Stand 14.12.2026. **Gesperrt für echte Vorgänge.** Kein aktiver Auftrag, kein Schlüssel, kein Betriebszugang und keine Freigabe in dieser Dokumentation. Termin, Konto, Kontakte, Portalzuordnungen und Nachweise bleiben privat.
 
 | Weg | Aussage der Prüfung |
