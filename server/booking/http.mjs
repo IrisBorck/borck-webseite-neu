@@ -39,7 +39,7 @@ export async function createBookingServer({service,config}){
    if(role)return await routes.handle({req,res,url,send,role,readBody});
    if(url.search)throw new BookingError('query_not_allowed');
    if(req.method==='GET'&&files.has(url.pathname)){const f=files.get(url.pathname);return send(200,f.body,f.type);}
-   if(req.method==='GET'&&url.pathname==='/pilot/config')return send(200,{scope:SCOPE,serverTime:service.clock().getTime(),deadline:bookingDeadline(SCOPE.arrival),cutoffHour:bookingPolicy.cutoffHour,mode:service.provider.mode,liveWriteEnabled:service.provider.mode==='live'&&service.env.BOOKING_ENABLE_LIVE_WRITE==='SAPHIR-09-14-NOV-2026'});
+   if(req.method==='GET'&&url.pathname==='/pilot/config')return send(200,{scope:SCOPE,serverTime:service.clock().getTime(),deadline:bookingDeadline(SCOPE.arrival),cutoffHour:bookingPolicy.cutoffHour,mode:service.provider.mode,liveWriteEnabled:false});
    if(req.method==='GET'&&/^\/pilot\/(?:attempts|bookings)\/[0-9a-f-]{36}$/.test(url.pathname)){
     const id=url.pathname.split('/').at(-1);
     const booking=url.pathname.includes('/attempts/')?await service.store.byKey(id):await service.store.get(id);

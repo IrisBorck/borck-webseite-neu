@@ -1,5 +1,6 @@
+import {apartmentBooking,protectedApartment as unit} from '../../src/data/booking-policy.mjs';
 import {postalCodeError} from '../../src/lib/postal-code.mjs';
-import {readSaphirJourney,selectedExtras} from '../../src/lib/saphir-travel.mjs';
+import {readApartmentJourney,selectedExtras} from '../../src/lib/saphir-travel.mjs';
 import {bookingWindow} from '../../src/lib/booking-window.mjs';
 import {birthDate} from '../../src/lib/birth-date.mjs';
 import {taxCategories} from '../../src/data/visitor-tax.mjs';
@@ -8,16 +9,17 @@ import {exactKeys,requireThat} from './domain.mjs';
 import {termsVersion} from '../../src/data/legal-version.mjs';
 export {termsVersion};
 export const consentVersion='digitale-gaestekarte-7.3';
-export function directSelection(input,now){
+export function directSelection(input,now,simulateRubin=false){
  exactKeys(input,['apartment','arrival','departure','adults16','children3to15','infants2','extras','categories','discountCode']);
- requireThat(input.apartment==='saphir','invalid_apartment');
+ const apt=typeof input.apartment==='string' && apartmentBooking[input.apartment];
+ requireThat(apt===unit || (simulateRubin && apt===apartmentBooking.rubin),'invalid_apartment');
  const discountCode=textField(input.discountCode??'',80,true);
  const {arrival,departure,adults16,children3to15,infants2}=input;
  requireThat([adults16,children3to15,infants2].every(Number.isSafeInteger),'invalid_party');
- const travel=readSaphirJourney(new URLSearchParams({arrival,departure,adults16,children3to15,infants2}),bookingWindow(now).today);
+ const travel=readApartmentJourney(new URLSearchParams({arrival,departure,adults16,children3to15,infants2}),bookingWindow(now).today,apt);
  requireThat(travel&&travel.children15<=100,'invalid_party');
  exactKeys(input.extras,['linen','towels','cot','chair','dogs']);
- const extras=selectedExtras(input.extras,travel.guests);
+ const extras=selectedExtras(input.extras,travel.guests,apt);
  requireThat(Object.entries(extras).every(([k,n])=>n===input.extras[k]),'invalid_extras');
  requireThat(Array.isArray(input.categories)&&input.categories.length===adults16,'tax_review_required');
  // Retain the tariff class only, never the stated medical eligibility reason.
@@ -26,7 +28,7 @@ export function directSelection(input,now){
   requireThat(rate,'invalid_tax_category');
   return rate;
  });
- return {apartment:'saphir',...travel,extras,categories,...(discountCode?{discountCode}:{})};
+ return {apartment:apt.id,providerId:apt.providerId,...travel,extras,categories,...(discountCode?{discountCode}:{})};
 }
 export function textField(value,max,optional=false){
  requireThat(typeof value==='string','invalid_guest');

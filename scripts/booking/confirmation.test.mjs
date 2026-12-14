@@ -40,6 +40,12 @@ test('Bestätigungs-PDFs haben eingebettete Bilder und umbrechende Preislisten',
   assert.equal(images.length,2);
   assert(row && Number(images[1][1])-Number(row[1])>=21,'Foto braucht Abstand zur ersten Datenzeile');
   assert(pdf.getPage(0).node.normalizedEntries().XObject.keys().length>=2);
+  const rubin={...booking,quote:{selection:{...selection,apartment:'rubin',providerId:133683},price}};
+  const other=await PDFDocument.load(await confirmationPdf(rubin,print));
+  const stream=Buffer.from(decodePDFRawStream(other.getPage(0).node.Contents().lookup(0)).decode()).toString();
+  assert(stream.includes(Buffer.from('Rubin').toString('hex').toUpperCase()));
+  assert.equal(other.getPage(0).node.normalizedEntries().XObject.keys().length,1);
+  await assert.rejects(confirmationPdf({...booking,quote:{selection:{...selection,providerId:133683},price}},print),/invalid_apartment/);
   const extended={...booking,quote:{selection,price:{...price,lines:Array(12).fill(lines).flat()}}};
   assert((await PDFDocument.load(await confirmationPdf(extended,print))).getPageCount()>1);
  }

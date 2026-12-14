@@ -5,10 +5,19 @@ import {readFile} from 'node:fs/promises';
 import {PDFDocument,StandardFonts,rgb} from 'pdf-lib';
 import photos from '../../src/data/saphir-images.json' with {type:'json'};
 import {previewOrigin,previewBase} from '../../src/data/site.mjs';
-import {apartmentBooking,euro} from '../../src/data/booking-policy.mjs';
+import {protectedApartment,bookingApartment,euro} from '../../src/data/booking-policy.mjs';
 
-const photo=photos.find(image=>image.file.includes('Saphir'));
-const photoPath=previewBase+'/images/saphir/'+encodeURIComponent(photo.file);
+const photoSets={saphir:photos[0]};
+function apartment(b){
+ const s=b.quote.selection;
+ return bookingApartment(s.apartment,s.providerId);
+}
+function photoFor(b){
+ const set=apartment(b).photoSet;
+ if(!set)return null;
+ const photo=photoSets[set];
+ return {path:'/images/'+set+'/'+encodeURIComponent(photo.file),alt:photo.alt};
+}
 const heading='Anker gesetzt – deine Auszeit ist gebucht!';
 const welcome='Deine Buchung ist sicher im Hafen angekommen.';
 const intro='Ab jetzt darfst du schon mal von salziger Meeresluft, Sand zwischen den Zehen und einer ordentlichen Portion Nordsee träumen.';
@@ -24,7 +33,7 @@ function summary(b){
  const {price,selection:s}=b.quote;
  const nights=(Date.parse(s.departure)-Date.parse(s.arrival))/86400000;
  return [
-  ['Buchungsnummer','B-'+b.booking_no],['Apartment',apartmentBooking[s.apartment].name],['Urlaubsanschrift',house.name+' · '+house.addressLine],['Lage',apartmentBooking[s.apartment].floor],['Gast',[b.first_name,b.last_name].filter(Boolean).join(' ')],
+  ['Buchungsnummer','B-'+b.booking_no],['Apartment',apartment(b).name],['Urlaubsanschrift',house.name+' · '+house.addressLine],['Lage',apartment(b).floor],['Gast',[b.first_name,b.last_name].filter(Boolean).join(' ')],
   ['Anreise',day(s.arrival)+' · ab 15 Uhr'],['Abreise',day(s.departure)+' · bis 10 Uhr'],
   ['Übernachtungen',String(nights)],['Reisegruppe',[s.adults16+' '+(s.adults16===1?'Erwachsener':'Erwachsene'),s.children3to15 && s.children3to15+' '+(s.children3to15===1?'Kind':'Kinder'),s.infants2 && s.infants2+' '+(s.infants2===1?'Kleinkind':'Kleinkinder')].filter(Boolean).join(' · ')],
   ...price.lines.filter(l=>l.cents!==0).map(l=>[bookingLineLabel(l),euro(l.cents)]),
@@ -45,13 +54,15 @@ async function page(title,body){
  return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' · Haus Aquamarin</title>'+assets.join('')+'<link rel="stylesheet" href="/pilot/direct/confirmed.css"></head><body><a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a>'+navigation+'<main id="inhalt">'+body+'</main><footer><a href="/pilot/direct/impressum">Impressum</a> · <a href="/pilot/direct/agb">AGB</a> · <a href="/pilot/direct/datenschutz">Datenschutz</a></footer></body></html>';
 }
 export function startPage(){
- return page('Haus Aquamarin','<h1>Haus Aquamarin</h1><p>Geschützte Testumgebung · Buchungen werden simuliert.</p><a class="button" href="/pilot/direct/?neu=1">Apartment Saphir ansehen und buchen</a>');
+ return page('Haus Aquamarin','<h1>Haus Aquamarin</h1><p>Geschützte Testumgebung · Buchungen werden simuliert.</p><a class="button" href="/pilot/direct/?neu=1">Apartment '+escape(protectedApartment.name)+' ansehen und buchen</a>');
 }
 const icon=path=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="'+path+'"/></svg>';
 const downloadIcon=icon('M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5');
 const printerIcon=icon('M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7z');
 export function confirmationHtml(b){
- return page('Buchungsbestätigung','<article><p class="badge">Simulierte Buchung · keine Zahlungsaufforderung</p><h1>'+heading+'</h1><p>'+welcome+'</p><p>'+intro+'</p><img class="photo" src="'+photoPath+'" alt="'+escape(photo.alt)+'"><dl>'+summary(b).map(([label,value])=>(label==='Zahlungsart'?'</dl><h2>Deine Zahlung</h2><p>'+paymentIntro+'</p><dl>':'')+'<div'+(label==='Gesamtpreis'?' class="grand-total"':'')+'><dt>'+escape(label)+'</dt><dd>'+escape(value.replace(/ · (ab 15 Uhr|bis 10 Uhr)$/,''))+'</dd></div>').join('')+'</dl><p>'+arrivalInfo+'</p><p>'+arrivalDetails+'</p><p>'+goodbye+'<br>Iris</p><address>Geschäftliche Kontaktanschrift<br>'+provider+'<br>'+contact+'</address><section class="documents"><h2>Deine Buchungsbestätigung</h2><p>Hier kannst du deine Buchungsunterlagen herunterladen und für deine Nordsee-Auszeit aufbewahren.</p><div><a class="button" href="B-'+b.booking_no+'.pdf">'+downloadIcon+'Buchungsbestätigung als PDF herunterladen</a><small>Farbige Originalversion</small></div><div><a class="button secondary" href="B-'+b.booking_no+'-druck.pdf">'+printerIcon+'Druckfreundliche PDF-Version</a><small>Für deine Unterlagen – tintensparend gestaltet</small></div><a href="/pilot/direct/start">Zurück zur Startseite</a></section></article>');
+ const photo=photoFor(b);
+ const picture=photo?'<img class="photo" src="'+previewBase+photo.path+'" alt="'+escape(photo.alt)+'">':'';
+ return page('Buchungsbestätigung','<article><p class="badge">Simulierte Buchung · keine Zahlungsaufforderung</p><h1>'+heading+'</h1><p>'+welcome+'</p><p>'+intro+'</p>'+picture+'<dl>'+summary(b).map(([label,value])=>(label==='Zahlungsart'?'</dl><h2>Deine Zahlung</h2><p>'+paymentIntro+'</p><dl>':'')+'<div'+(label==='Gesamtpreis'?' class="grand-total"':'')+'><dt>'+escape(label)+'</dt><dd>'+escape(value.replace(/ · (ab 15 Uhr|bis 10 Uhr)$/,''))+'</dd></div>').join('')+'</dl><p>'+arrivalInfo+'</p><p>'+arrivalDetails+'</p><p>'+goodbye+'<br>Iris</p><address>Geschäftliche Kontaktanschrift<br>'+provider+'<br>'+contact+'</address><section class="documents"><h2>Deine Buchungsbestätigung</h2><p>Hier kannst du deine Buchungsunterlagen herunterladen und für deine Nordsee-Auszeit aufbewahren.</p><div><a class="button" href="B-'+b.booking_no+'.pdf">'+downloadIcon+'Buchungsbestätigung als PDF herunterladen</a><small>Farbige Originalversion</small></div><div><a class="button secondary" href="B-'+b.booking_no+'-druck.pdf">'+printerIcon+'Druckfreundliche PDF-Version</a><small>Für deine Unterlagen – tintensparend gestaltet</small></div><a href="/pilot/direct/start">Zurück zur Startseite</a></section></article>');
 }
 export async function confirmationPdf(b,print=false){
  const pdf=await PDFDocument.create();
@@ -62,7 +73,8 @@ export async function confirmationPdf(b,print=false){
  const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
  const navy=rgb(.118,.216,.353);
  const logo=await pdf.embedPng(await readFile(new URL('../../dist/images/logo.png',import.meta.url)));
- const image=await pdf.embedJpg(await readFile(new URL('../../dist/images/saphir/'+photo.file,import.meta.url)));
+ const photo=photoFor(b);
+ const image=photo && await pdf.embedJpg(await readFile(new URL('../../dist'+photo.path,import.meta.url)));
  let sheet,y;
  function newPage(){
   sheet=pdf.addPage([595,842]);
@@ -97,11 +109,11 @@ export async function confirmationPdf(b,print=false){
  }
  function section(title){room(54);y-=6;paragraph(title,bold,13);}
  newPage();
- const size=image.scaleToFit(print?92:145,print?62:86);
- const photoBottom=y+12-size.height;
- sheet.drawImage(image,{x:555-size.width,y:photoBottom,...size});
+ const size=image?.scaleToFit(print?92:145,print?62:86);
+ const photoBottom=image?y+12-size.height:y;
+ if(image)sheet.drawImage(image,{x:555-size.width,y:photoBottom,...size});
  paragraph(heading,bold,16);paragraph(welcome);
- y=Math.min(y,photoBottom-22);
+ if(image)y=Math.min(y,photoBottom-22);
  for(const [label,value] of summary(b)){
   if(label==='Zahlungsart'){
    section('Deine Zahlung');

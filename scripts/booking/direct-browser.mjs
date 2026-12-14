@@ -50,7 +50,7 @@ try{
    assert.equal(await journey.locator('[name=children3to15]').inputValue(),'0');
    {
     // Isolated fixture for the dates of the second Safari availability check.
-    r.provider.records.set(42,{arrival:'2026-12-14',departure:'2026-12-21'});
+    r.provider.records.set(42,{apartment:{id:133655},arrival:'2026-12-14',departure:'2026-12-21'});
     await journey.locator('[name=arrival]').fill('2026-12-14');
     await journey.locator('[name=departure]').fill('2026-12-21');
     await journey.locator('[name=adults16]').selectOption('3');

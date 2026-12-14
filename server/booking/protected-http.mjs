@@ -1,3 +1,4 @@
+import {protectedApartment as unit} from '../../src/data/booking-policy.mjs';
 import {statistics} from '../statistics/service.mjs';
 import {wishes} from '../wishes/service.mjs';
 import {confirmationHtml,confirmationPdf,startPage} from './confirmation.mjs';
@@ -24,8 +25,8 @@ export function protectedRoutes(service,config){
  const stats=service.store && service.provider.mode==='simulation' ? statistics(service.store.db,'test',service.clock):null;
  const alerts=service.store && service.provider.mode==='simulation' ? wishes({
   store:service.store,clock:service.clock,lookup:(id,journey)=>{
-   requireThat(id==='saphir','invalid_apartment');
-   return service.provider.availability(journey);
+   requireThat(id===unit.id,'invalid_apartment');
+   return service.provider.availability({...journey,apartment:id});
   },bookingUrl:()=>new URL('/pilot/direct/',config.origin)
  }):null;
  function role(req,path){
@@ -77,7 +78,7 @@ export function protectedRoutes(service,config){
   if(req.method==='GET'&&path===base){
    requireThat(service.provider.mode==='simulation','direct_live_write_disabled',403);
    if(!session)await store.db.query("INSERT INTO aq_guest_sessions VALUES($1,now()+interval '8 hours')",[issue('aq_guest',base)]);
-   const html=(await readFile(new URL('apartments/saphir/index.html',staticRoot),'utf8'))
+   const html=(await readFile(new URL('apartments/'+unit.id+'/index.html',staticRoot),'utf8'))
     .replace(/data-saphir-booking data-endpoint(?:="[^"]*")?/,'data-saphir-booking data-endpoint="'+base+'availability"')
     .replace(/<!--saphir-provider-start-->[\s\S]*?<!--saphir-provider-end-->/, '<a class="button" href="#formularvorschau" data-direct-link>Zur Buchung</a>')
     .replace('data-booking-preview ', (service.provider.realOffers?'data-real-offers ':'')+'data-server-simulation data-booking-preview ')
@@ -85,7 +86,7 @@ export function protectedRoutes(service,config){
     .replace(/connect-src [^;"]+/,"connect-src 'self'");
    requireThat(html.includes('data-direct-link') && !html.includes('data-booking-frame') && !html.includes('data-booking-window'),'simulation_build_required',503);
    const policy="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'";
-   await stats?.page('/apartments/saphir/',req.headers.referer,config.origin);
+   await stats?.page('/apartments/'+unit.id+'/',req.headers.referer,config.origin);
    return send(200,legalLinks(html),'text/html; charset=utf-8',{'Content-Security-Policy':policy,'Referrer-Policy':'same-origin'});
   }
   if(req.method==='GET' && ['agb','datenschutz','impressum'].includes(path.slice(base.length))){
@@ -112,21 +113,21 @@ export function protectedRoutes(service,config){
   }
   if(req.method==='GET'&&path===base+'availability'){
    const travel=readTravel(url.searchParams,bookingWindow(service.clock()).today);
-   requireThat(travel&&travel.guests<=4,'invalid_party');
-   const offer=await service.provider.availability(travel);
-   await stats?.availability('saphir',travel.arrival,offer.status);
-   return send(200,{travel,apartments:[{id:'saphir',...offer}]});
+   requireThat(travel&&travel.guests<=unit.guests,'invalid_party');
+   const offer=await service.provider.availability({...travel,apartment:unit.id});
+   await stats?.availability(unit.id,travel.arrival,offer.status);
+   return send(200,{travel,apartments:[{id:unit.id,...offer}]});
   }
   const data=await readBody();
-  if(path===base+'form-open' && stats){await stats.form('saphir');return send(200,{ok:true});}
+  if(path===base+'form-open' && stats){await stats.form(unit.id);return send(200,{ok:true});}
   if(path.startsWith(base+'wishes/') && alerts){
    const action=path.slice((base+'wishes/').length);
    if(action==='inbox')return send(200,await alerts.inbox(key));
-   if(action==='request')await alerts.request(data,key);
+   if(action==='request'){requireThat(data?.apartment===unit.id,'invalid_apartment');await alerts.request(data,key);}
    else await alerts.act(action,data?.token);
    return send(200,{ok:true});
   }
-  if(path===base+'quotes'){requireThat(data?.apartment==='saphir','invalid_apartment');return send(200,await service.offer(data,key));}
+  if(path===base+'quotes'){requireThat(data?.apartment===unit.id,'invalid_apartment');return send(200,await service.offer(data,key));}
   requireThat(typeof data?.quoteId==='string'&&/^[a-f0-9-]{36}$/i.test(data.quoteId),'invalid_id');
   const owns=(await store.db.query('SELECT 1 FROM aq_quotes WHERE id=$1 AND owner_hash=$2',[data.quoteId,key])).rows.length;
   requireThat(owns,'quote_not_found',404);

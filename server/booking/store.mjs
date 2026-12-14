@@ -1,6 +1,7 @@
+import {isDeepStrictEqual} from 'node:util';
 import {consentVersion} from './direct.mjs';
 import {randomUUID} from 'node:crypto';
-import {BookingError,SCOPE} from './domain.mjs';
+import {BookingError,SCOPE,assignedUnit} from './domain.mjs';
 export class PostgresStore {
  constructor(db){this.db=db;}
  async transaction(fn){
@@ -15,11 +16,12 @@ export class PostgresStore {
  async byKey(key){const r=await this.db.query('SELECT id FROM aq_bookings WHERE idempotency_key=$1',[key]);return r.rows[0]?this.get(r.rows[0].id):null;}
  async quote(id){return (await this.db.query('SELECT document FROM aq_quotes WHERE id=$1',[id])).rows[0]?.document;}
  async get(id){const r=(await this.db.query('SELECT b.*, q.document AS quote FROM aq_bookings b JOIN aq_quotes q ON q.id=b.quote_id WHERE b.id=$1',[id])).rows[0];return r&&{...r,reservation_id:r.reservation_id===null?null:Number(r.reservation_id)};}
- async claim({quoteId,key,hash,guest,now}){
+ async claim({quoteId,key,hash,guest,now,expectedQuote}){
   return this.transaction(async db=>{
    // Serialize on the quote before checking keys; unique indexes handle cross-quote races.
    const q=(await db.query('SELECT document FROM aq_quotes WHERE id=$1 FOR UPDATE',[quoteId])).rows[0]?.document;
    if(!q)throw new BookingError('quote_not_found',404);
+   if(expectedQuote&&!isDeepStrictEqual(q,expectedQuote))throw new BookingError('quote_changed',409);
    const old=(await db.query('SELECT id,request_hash FROM aq_bookings WHERE quote_id=$1 OR idempotency_key=$2',[quoteId,key])).rows;
    if(old.length){if(old.length!==1||old[0].request_hash!==hash)throw new BookingError('idempotency_conflict',409);return {id:old[0].id,fresh:false};}
    if(Date.parse(q.expiresAt)<=now.getTime())throw new BookingError('quote_expired',409);
@@ -37,7 +39,7 @@ export class PostgresStore {
     await db.query('INSERT INTO aq_guest_cards VALUES($1,$2,$3,$4)',[id,guestCard,digitalConsent?consentVersion:null,digitalConsent?now:null]);
    }
    try{
-    await db.query("INSERT INTO aq_stay_nights SELECT 'saphir',n::date,$1 FROM generate_series($2::date,$3::date-1,interval '1 day') n ORDER BY n",[id,q.selection.arrival,q.selection.departure]);
+    await db.query("INSERT INTO aq_stay_nights SELECT $4,n::date,$1 FROM generate_series($2::date,$3::date-1,interval '1 day') n ORDER BY n",[id,q.selection.arrival,q.selection.departure,assignedUnit(q.selection).id]);
     if(!guestId)await db.query('INSERT INTO aq_pilot_slots(scope,booking_id) VALUES ($1,$2)',[SCOPE.id,id]);}
    catch(e){if(e.code==='23505')throw new BookingError('pilot_already_used',409);throw e;}
    await db.query("INSERT INTO aq_booking_events(booking_id,state) VALUES ($1,'checking')",[id]);return {id,fresh:true};

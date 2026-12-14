@@ -1,10 +1,11 @@
+import {apartmentBooking,protectedApartment as unit} from '../../src/data/booking-policy.mjs';
 import { extraLines } from '../../src/data/extras.mjs';
 import { paymentPlan } from '../../src/lib/payment-plan.mjs';
 export { paymentPlan };
 import {randomUUID} from 'node:crypto';
 import {accommodationQuote} from '../../src/lib/apartment-quotes.mjs';
 import {calculateVisitorTax} from '../../src/lib/visitor-tax.mjs';
-export const SCOPE=Object.freeze({id:'saphir-2026-11-09',apartmentId:133655,arrival:'2026-11-09',departure:'2026-11-14',adults:2,children:0});
+export const SCOPE=Object.freeze({id:'saphir-2026-11-09',apartmentId:unit.providerId,arrival:'2026-11-09',departure:'2026-11-14',adults:2,children:0});
 import {taxCategories} from '../../src/data/visitor-tax.mjs';
 export const DIRECT_RULE_VERSION='saphir-7.2-v1';
 export const RULE_VERSION='aquamarin-pilot-2026-10-02-v1';
@@ -53,16 +54,33 @@ export function priceSnapshot(selection,baseCents,now=new Date(),provider={}){
 export function newQuote(selection,baseCents,now=new Date(),provider={}){
  return {id:randomUUID(),selection,price:priceSnapshot(selection,baseCents,now,provider),createdAt:now.toISOString(),expiresAt:new Date(now.getTime()+10*60000).toISOString()};
 }
+// Only the November pilot predates the explicit apartment field.
+export function assignedUnit(s) {
+ if (s===SCOPE) return unit;
+ if (!Object.hasOwn(s,'apartment')) {
+  validateSelection(s);
+  return unit;
+ }
+ const apt=typeof s.apartment==='string' && apartmentBooking[s.apartment];
+ requireThat(apt && (s.providerId===apt.providerId ||
+  (apt===unit && !Object.hasOwn(s,'providerId'))),'invalid_apartment');
+ requireThat(!Object.hasOwn(s,'apartmentId'),'invalid_apartment');
+ return apt;
+}
 export function reservationPayload(booking){
  const {selection:s,price:p}=booking.quote;const g=booking.guest;
  const local=p.lines.filter(l=>!['accommodation','coupon'].includes(l.key)&&l.cents!==0);
  const priceElements=p.priceElements&&[...p.priceElements,...local.map(l=>({type:'addon',name:l.label,quantity:1,amount:l.cents/100,currencyCode:'EUR'}))];
- return {...(s.discountCode?{couponCode:s.discountCode}:{}),...(priceElements?{priceElements}:{}),arrivalDate:s.arrival,departureDate:s.departure,apartmentId:SCOPE.apartmentId,channelId:70,firstName:g.firstName,lastName:g.lastName,email:g.email,phone:g.phone,address:{street:[g.street,g.houseNumber].filter(Boolean).join(' '),postalCode:g.postalCode,location:g.city},country:g.country,adults:s.adults16??2,children:s.children15??0,language:'de',arrivalTime:'15:00',departureTime:'10:00',price:p.totalCents/100,priceStatus:0,prepayment:(p.payments[0]?.cents??0)/100,prepaymentStatus:0,notice:`Aquamarin booking ${booking.id}\nGesamtbetrag inkl. Extras und Kurabgabe; eigene Preisaufstellung maßgeblich. ${p.payments.map(x=>`${x.cents/100} EUR bis ${x.due}`).join('; ')}`};
+ return {...(s.discountCode?{couponCode:s.discountCode}:{}),...(priceElements?{priceElements}:{}),arrivalDate:s.arrival,departureDate:s.departure,apartmentId:assignedUnit(s).providerId,channelId:70,firstName:g.firstName,lastName:g.lastName,email:g.email,phone:g.phone,address:{street:[g.street,g.houseNumber].filter(Boolean).join(' '),postalCode:g.postalCode,location:g.city},country:g.country,adults:s.adults16??2,children:s.children15??0,language:'de',arrivalTime:'15:00',departureTime:'10:00',price:p.totalCents/100,priceStatus:0,prepayment:(p.payments[0]?.cents??0)/100,prepaymentStatus:0,notice:`Aquamarin booking ${booking.id}\nGesamtbetrag inkl. Extras und Kurabgabe; eigene Preisaufstellung maßgeblich. ${p.payments.map(x=>`${x.cents/100} EUR bis ${x.due}`).join('; ')}`};
 }
 function presentNumber(value,expected){
  return (typeof value==='number'||(typeof value==='string'&&value.trim()!==''))&&Number(value)===expected;
 }
+function positiveId(value){
+ return (Number.isSafeInteger(value)&&value>0) ||
+  (typeof value==='string'&&/^[1-9]\d*$/.test(value)&&Number.isSafeInteger(Number(value)));
+}
 export function matchesReservation(raw,booking,expectedChannelId){
  const p=reservationPayload(booking);
- return Number.isSafeInteger(expectedChannelId)&&expectedChannelId>0&&raw&&Number.isSafeInteger(Number(raw.id))&&Number(raw.id)>0&&(!booking.reservation_id||Number(raw.id)===booking.reservation_id)&&raw.type==='reservation'&&raw['is-blocked-booking']===false&&Number(raw.apartment?.id)===p.apartmentId&&Number(raw.channel?.id)===expectedChannelId&&raw.arrival===p.arrivalDate&&raw.departure===p.departureDate&&presentNumber(raw.adults,p.adults)&&presentNumber(raw.children,p.children)&&raw.email?.trim().toLowerCase()===p.email.toLowerCase()&&raw.notice?.includes(`Aquamarin booking ${booking.id}`)&&typeof raw.price==='number'&&Math.abs(raw.price-p.price)<0.001&&presentNumber(raw.prepayment,p.prepayment);
+ return Number.isSafeInteger(expectedChannelId)&&expectedChannelId>0&&raw&&positiveId(raw.id)&&positiveId(raw.apartment?.id)&&positiveId(raw.channel?.id)&&(!booking.reservation_id||Number(raw.id)===booking.reservation_id)&&raw.type==='reservation'&&raw['is-blocked-booking']===false&&Number(raw.apartment?.id)===p.apartmentId&&Number(raw.channel?.id)===expectedChannelId&&raw.arrival===p.arrivalDate&&raw.departure===p.departureDate&&presentNumber(raw.adults,p.adults)&&presentNumber(raw.children,p.children)&&raw.email?.trim().toLowerCase()===p.email.toLowerCase()&&raw.notice?.includes(`Aquamarin booking ${booking.id}`)&&typeof raw.price==='number'&&Math.abs(raw.price-p.price)<0.001&&presentNumber(raw.prepayment,p.prepayment);
 }

@@ -1,3 +1,4 @@
+import {protectedApartment} from '../data/booking-policy.mjs';
 import {bookingLineLabel} from '../lib/booking-line-label.mjs';
 import {termsVersion} from '../data/legal-version.mjs';
 import {euro} from '../data/booking-policy.mjs';
@@ -184,7 +185,7 @@ export function directCheckout(root:HTMLElement){
    const t=selection?.travel;
    const tax=document.querySelector<HTMLInputElement>('#tax-special');
    const categories=t?(tax?.checked?Array.from(document.querySelectorAll<HTMLSelectElement>('[data-person-fields] select'),el=>el.value):Array(t.adults16).fill('regular')):[];
-   const next=t?{apartment:'saphir',discountCode:input.value.trim(),arrival:t.arrival,departure:t.departure,adults16:t.adults16,children3to15:t.children3to15,infants2:t.infants2,extras:selection.extras,categories}:null;
+   const next=t?{apartment:protectedApartment.id,discountCode:input.value.trim(),arrival:t.arrival,departure:t.departure,adults16:t.adults16,children3to15:t.children3to15,infants2:t.infants2,extras:selection.extras,categories}:null;
    const key=JSON.stringify(next);if(key===identity){sync();return;}
    identity=key;payload=next;if(!pending)void offer();
   },

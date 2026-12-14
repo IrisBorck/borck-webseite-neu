@@ -41,7 +41,7 @@ async function openBooking(id){
  const seq=++run,b=await api('detail',{id});if(seq!==run)return;
  current=b;paymentKey=crypto.randomUUID();el('payment').reset();
  const {guest:g,quote:q,work:w}=b,s=q.selection,price=q.price,card=b.card;
- el('summary').replaceChildren(p('Buchung B-'+b.bookingNumber+' · '+states[b.state]),p('Saphir · '+day(s.arrival)+' – '+day(s.departure)),
+ el('summary').replaceChildren(p('Buchung B-'+b.bookingNumber+' · '+states[b.state]),p(b.apartmentName+' · '+day(s.arrival)+' – '+day(s.departure)),
   p((s.adults16??s.adults)+((s.adults16??s.adults)===1?' Erwachsener':' Erwachsene')+' · '+(s.children3to15??0)+(s.children3to15===1?' Kind':' Kinder')+' · '+(s.infants2??0)+(s.infants2===1?' Kleinkind':' Kleinkinder')),
   p('Hunde: '+s.extras.dogs+' '+(g.dogNames||[]).join(', ')),p('Wünsche: '+(g.wishes||'–')),p('Letzte Bearbeitung: '+(w?.updated_at?time(w.updated_at):'bisher unbearbeitet')));
  function contact(label,value,scheme){

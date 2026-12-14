@@ -1,3 +1,4 @@
+import {protectedApartment} from '../data/booking-policy.mjs';
 import {publicOrigin} from '../data/site.mjs';
 export function setupWish(simulation:boolean){
  const form=document.querySelector<HTMLFormElement>('[data-wish]');
@@ -56,7 +57,7 @@ export function setupWish(simulation:boolean){
   const invalid=required.find(field=>!field.validity.valid);
   if(invalid){invalid.focus();return;}
   const data=new FormData(form);
-  try{await call('request',{apartment:'saphir',journey,email:data.get('email'),consent:data.has('consent')});
+  try{await call('request',{apartment:protectedApartment.id,journey,email:data.get('email'),consent:data.has('consent')});
    notice.textContent=live?'Bitte prüfe dein E-Mail-Postfach.':'Bitte öffne das Testpostfach, um deinen Reisewunsch zu bestätigen.';form.reset();if(simulation)await messages();}
   catch{notice.textContent='Der Reisewunsch konnte nicht erfasst werden. Bitte prüfe die E-Mail-Adresse und den Zeitraum.';}
  };

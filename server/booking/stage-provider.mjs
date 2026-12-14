@@ -1,5 +1,6 @@
+import {protectedApartment as unit} from '../../src/data/booking-policy.mjs';
 import {request} from 'node:http';
-import {BookingError,requireThat} from './domain.mjs';
+import {assignedUnit,BookingError,requireThat} from './domain.mjs';
 import {SimulationProvider} from './provider.mjs';
 
 function localOffer(socketPath,body,transport) {
@@ -20,12 +21,16 @@ function localOffer(socketPath,body,transport) {
 // Only offer lookup changes. Create, find and read always use local simulation records.
 export class StageProvider extends SimulationProvider {
  constructor(socketPath,transport=request){super();this.socketPath=socketPath;this.transport=transport;this.realOffers=true;}
- async availability({arrival,departure,guests=2,discountCode}){
-  if([...this.records.values()].some(r=>r.arrival<departure&&r.departure>arrival))return {status:'unavailable'};
-  return localOffer(this.socketPath,{arrival,departure,guests,discountCode},this.transport);
+ async availability(selection){
+  const {arrival,departure,guests=2,discountCode}=selection;
+  requireThat(assignedUnit(selection)===unit,'invalid_apartment');
+  if(this.overlaps(selection))return {status:'unavailable'};
+  const offer=await localOffer(this.socketPath,{apartment:unit.id,arrival,departure,guests,discountCode},this.transport);
+  requireThat(offer?.id===unit.id,'invalid_reader_response',502);
+  return offer;
  }
  async calendar(params){
-  requireThat(params.size===2&&params.get('apartment')==='saphir'&&/^\d{4}-\d{2}$/.test(params.get('month')||''),'invalid_request');
+  requireThat(params.size===2&&params.get('apartment')===unit.id&&/^\d{4}-\d{2}$/.test(params.get('month')||''),'invalid_request');
   const response=await fetch('http://127.0.0.1:8787/calendar?'+params,{redirect:'error',signal:AbortSignal.timeout(12000)});
   return [response.status,await response.json()];
  }

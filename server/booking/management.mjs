@@ -1,6 +1,6 @@
 import {bookingLineLabel} from '../../src/lib/booking-line-label.mjs';
 import {customerCsv} from './exports.mjs';
-import {requireThat,exactKeys} from './domain.mjs';
+import {assignedUnit,requireThat,exactKeys} from './domain.mjs';
 import {textField} from './direct.mjs';
 import {validDate} from '../../src/lib/travel-search.mjs';
 const join=` FROM aq_bookings b JOIN aq_quotes q ON q.id=b.quote_id LEFT JOIN aq_work_items w ON w.booking_id=b.id
@@ -26,7 +26,7 @@ export async function manage(store,action,input){
   requireThat(Object.hasOwn(filters,filter)&&Number.isSafeInteger(offset)&&offset>=0,'invalid_filter');
   const from=input.from||null,until=input.until||null;
   requireThat((!from||validDate(from))&&(!until||validDate(until))&&(!from||!until||from<=until),'invalid_date');
-  const sql=`SELECT b.id,b.booking_no,b.state,b.created_at,q.document->'selection'->>'arrival' AS arrival,q.document->'selection'->>'departure' AS departure,
+  const sql=`SELECT b.id,q.document->'selection'->>'apartment' AS apartment,b.booking_no,b.state,b.created_at,q.document->'selection'->>'arrival' AS arrival,q.document->'selection'->>'departure' AS departure,
    concat_ws(' ',b.guest->>'firstName',b.guest->>'lastName') AS name,${open} AS outstanding${join}
    WHERE ${filters[filter]} AND (strpos(lower(concat_ws(' ',b.id::text,'B-'||b.booking_no,b.guest->>'firstName',b.guest->>'lastName')),lower($1))>0 OR $1='')
    AND ($2::text IS NULL OR q.document->'selection'->>'departure'>$2) AND ($3::text IS NULL OR q.document->'selection'->>'arrival'<=$3)
@@ -53,7 +53,7 @@ export async function manage(store,action,input){
   const price=b.quote.price;
   const lines=price.lines.map(line=>({...line,displayLabel:bookingLineLabel(line)}));
   const quote={...b.quote,price:{...price,lines}};
-  return {id,bookingNumber:b.booking_no,guestNumber,testIdentifier:settings?.test_identifier||'',state:b.state,reason:b.reason,reservationId:b.reservation_id,guestId:b.guest_id,guest:b.guest,quote,travellers,card,work,receipts};
+  return {id,apartmentName:assignedUnit(quote.selection).name,bookingNumber:b.booking_no,guestNumber,testIdentifier:settings?.test_identifier||'',state:b.state,reason:b.reason,reservationId:b.reservation_id,guestId:b.guest_id,guest:b.guest,quote,travellers,card,work,receipts};
  }
  return store.transaction(async db=>{
   const b=(await db.query('SELECT state,document,b.guest FROM aq_bookings b JOIN aq_quotes q ON b.quote_id=q.id WHERE b.id=$1 FOR UPDATE OF b',[id])).rows[0];
