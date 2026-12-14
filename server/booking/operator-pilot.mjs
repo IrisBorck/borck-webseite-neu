@@ -33,7 +33,7 @@ export function approvalDocument(plan,quote,guest,account,evidence){
   requestDigest:digest({quoteId:quote.id,guest,accepted:true})};
 }
 // Separate signed purpose. Never infer mailbox ownership from a guest form.
-const mailPurpose='AQUAMARIN-714-ONE-CHECKIN-AND-HOST';
+const mailPurpose='AQUAMARIN-714-ONE-CHECKIN-AND-HOST-V2';
 function recipientDigest(plan,role,address){
  requireThat(typeof address==='string' && address.length<=254 &&
   /^[A-Za-z0-9_+-]+(?:[.][A-Za-z0-9_+-]+)*@[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+$/.test(address),
@@ -44,19 +44,31 @@ function hostPolicy(plan,address){
  return {event:'new-booking',delivery:'account-email',count:1,
   recipientDigest:recipientDigest(plan,'host',address)};
 }
+function internalPolicy(plan,address,push){
+ const cancellation={event:'cancellation',delivery:'account-email',maxCount:1,
+  recipientDigest:recipientDigest(plan,'host',address)};
+ if(push===undefined)return {cancellation,push:'disabled'};
+ const {devices,events}=push??{};
+ const valid=(list,check)=>Array.isArray(list)&&list.length>0&&new Set(list).size===list.length&&[...list].every(check);
+ requireThat(valid(devices,d=>typeof d==='string'&&/^[a-f0-9]{64}$/.test(d))&&
+  valid(events,e=>e==='new-booking'||e==='cancellation'),'invalid_push_policy',403);
+ return {cancellation,push:{control:'iris-only-verified',events:[...events].sort(),
+  devicesDigest:digest([plan.marker,[...devices].sort()]),maxPerDevicePerEvent:1}};
+}
 function confirmationPolicy(plan,address,templateId,channelId){
  requireThat(plan.adults===2 && Number.isSafeInteger(templateId)&&templateId>0&&Number.isSafeInteger(channelId)&&channelId>0,
   'invalid_confirmation_policy',403);
  return {templateId,channelId,source:'Website',event:'booking',delivery:'immediate',
   content:'confirmation-with-check-in-link',recipientDigest:recipientDigest(plan,'guest',address),count:1};
 }
-export function checkInApproval(plan,quote,guest,account,evidence,templateId,channelId,hostMailbox){
+export function checkInApproval(plan,quote,guest,account,evidence,templateId,channelId,hostMailbox,push){
  return {...approvalDocument(plan,quote,guest,account,evidence),purpose:mailPurpose,
+  internal:internalPolicy(plan,hostMailbox,push),
   hostNotification:hostPolicy(plan,hostMailbox),
   confirmation:confirmationPolicy(plan,guest.email,templateId,channelId)};
 }
 const effects=['messages','invoices','payments','guestCards'];
-export async function runApprovedPilot({store,provider,env={},approval,signature,verifyIsolation,testMailbox,hostMailbox},input){
+export async function runApprovedPilot({store,provider,env={},approval,signature,verifyIsolation,testMailbox,hostMailbox,push},input){
  requireThat(provider.mode==='live' && !env.BOOKING_ENABLE_LIVE_WRITE && typeof verifyIsolation==='function' &&
   ['AQUAMARIN-714-ONE',mailPurpose].includes(approval?.purpose) && typeof signature==='string','pilot_disabled',403);
  const grant=structuredClone(approval);
@@ -65,12 +77,13 @@ export async function runApprovedPilot({store,provider,env={},approval,signature
  const checkRecipient=email=>{
   if(!withMail){
    requireThat(!Object.hasOwn(grant,'confirmation')&&!Object.hasOwn(grant,'hostNotification')&&
-    testMailbox===undefined&&hostMailbox===undefined,'invalid_confirmation_policy',403);
+    !Object.hasOwn(grant,'internal')&&push===undefined&&testMailbox===undefined&&hostMailbox===undefined,'invalid_confirmation_policy',403);
    return;
   }
   const policy=confirmationPolicy(plan,testMailbox,grant.confirmation?.templateId,provider.reservationChannelId);
   requireThat(email===testMailbox && isDeepStrictEqual(grant.confirmation,policy) &&
-   isDeepStrictEqual(grant.hostNotification,hostPolicy(plan,hostMailbox)),'confirmation_mismatch',403);
+   isDeepStrictEqual(grant.hostNotification,hostPolicy(plan,hostMailbox)) &&
+   isDeepStrictEqual(grant.internal,internalPolicy(plan,hostMailbox,push)),'confirmation_mismatch',403);
  };
  checkRecipient(input?.guest?.lead?.email);
  const checkAccount=()=>requireThat(/^[1-9]\d*$/.test(account)&&account===provider.env.SMOOBU_CUSTOMER_ID&&
@@ -91,7 +104,7 @@ export async function runApprovedPilot({store,provider,env={},approval,signature
     isDeepStrictEqual(proof,{...scope,checkedAt,messages:grant.confirmation,mailboxControl:'verified',
      otherRecipients:'disabled',otherMessages:'disabled',delayed:'disabled',cancellation:'disabled',
      hostNotifications:grant.hostNotification,hostMailboxControl:'verified',
-     hostUpdates:'disabled',hostCancellations:'disabled',push:'disabled',forwarding:'disabled',
+     hostUpdates:'disabled',hostCancellations:grant.internal.cancellation,push:grant.internal.push,forwarding:'disabled',
      invoices:'disabled',payments:'disabled',guestCards:'disabled'}),
      'automation_not_excluded',403);
    return;

@@ -58,20 +58,22 @@ try{
  const service=new BookingService({store,provider});
  const mail=process.argv.includes('--check-in');
  const mailbox='pilot@example.invalid',hostMailbox='owner@example.invalid';
+ const push=mail&&!process.argv.includes('--no-push')?{devices:['b'.repeat(64),'c'.repeat(64)],events:['new-booking','cancellation']}:undefined;
  async function prepare(offset){
   const quote=await service.offer({...trip(),arrival:addDays(arrival,offset),departure:addDays(departure,offset)});
   const input=submit(quote);
   const plan={marker:randomUUID(),quoteId:quote.id,apartment:'saphir',providerId:133655,
    arrival:quote.selection.arrival,departure:quote.selection.departure,adults:2,start:Date.now()-500,end:Date.now()+90000};
   if(mail)input.guest.lead.email=mailbox;
-  const approval=(mail?checkInApproval:approvalDocument)(plan,quote,directGuest(input.guest,quote.selection,new Date()),'123','a'.repeat(64),17,70,hostMailbox);
+  const approval=(mail?checkInApproval:approvalDocument)(plan,quote,directGuest(input.guest,quote.selection,new Date()),'123','a'.repeat(64),17,70,hostMailbox,push);
   const signature=sign(null,Buffer.from(JSON.stringify(approval)),privateKey).toString('base64');
-  if(mail)return {input,config:{store,provider,approval,signature,testMailbox:mailbox,hostMailbox,
+  if(mail)return {input,config:{store,provider,approval,signature,testMailbox:mailbox,hostMailbox,push,
    verifyIsolation:async fields=>({...fields,checkedAt:Date.now(),messages:structuredClone(approval.confirmation),
     mailboxControl:'verified',otherRecipients:'disabled',otherMessages:'disabled',delayed:'disabled',
     cancellation:'disabled',hostNotifications:structuredClone(approval.hostNotification),
-    hostMailboxControl:'verified',hostUpdates:'disabled',hostCancellations:'disabled',
-    push:'disabled',forwarding:'disabled',payments:'disabled',invoices:'disabled',guestCards:'disabled'})}};
+    hostMailboxControl:'verified',hostUpdates:'disabled',hostCancellations:{event:'cancellation',delivery:'account-email',
+     maxCount:1,recipientDigest:approval.hostNotification.recipientDigest},
+    push:structuredClone(approval.internal.push),forwarding:'disabled',payments:'disabled',invoices:'disabled',guestCards:'disabled'})}};
   return {input,config:{store,provider,approval,signature,verifyIsolation:async fields=>({...fields,
    messages:'disabled',payments:'disabled',invoices:'disabled',guestCards:'disabled'})}};
  }
@@ -89,6 +91,12 @@ try{
   old.purpose='AQUAMARIN-714-ONE-CHECKIN';
   delete old.hostNotification;
   await assert.rejects(runApprovedPilot({...config,approval:old},input),/pilot_disabled/);
+  old.purpose='AQUAMARIN-714-ONE-CHECKIN-AND-HOST';
+  await assert.rejects(runApprovedPilot({...config,approval:old},input),/pilot_disabled/);
+  for(const other of [{devices:[],events:['new-booking']},{devices:['b'.repeat(64)],events:['update']},
+    {devices:['d'.repeat(64)],events:['cancellation']}]){
+   await assert.rejects(runApprovedPilot({...config,push:other},input),/invalid_push_policy|confirmation_mismatch/);
+  }
   const changedHost=structuredClone(config.approval);
   changedHost.hostNotification.recipientDigest=config.approval.confirmation.recipientDigest;
   await assert.rejects(runApprovedPilot({...config,approval:changedHost},input),/confirmation_mismatch/);
@@ -100,7 +108,12 @@ try{
   await assert.rejects(runApprovedPilot({...config,approval:tampered},input),/approval_invalid/);
   for(const delta of [{checkedAt:1},{delayed:'enabled'},{cancellation:'enabled'},{otherRecipients:'enabled'},
     {hostNotifications:'unknown'},{hostMailboxControl:'unknown'},{forwarding:'enabled'},
-    {hostUpdates:'unknown'},{hostCancellations:'enabled'},{push:'enabled'},
+    {hostUpdates:'unknown'},
+    ...[{maxCount:2},{recipientDigest:config.approval.confirmation.recipientDigest},{event:'update'}]
+     .map(fields=>({hostCancellations:{...config.approval.internal.cancellation,...fields}})),
+    ...[{control:'unknown'},{devicesDigest:'other'},{events:['update']},{maxPerDevicePerEvent:2}]
+     .map(fields=>({push:{...config.approval.internal.push,...fields}})),
+    {hostCancellations:'enabled'},{push:'enabled'},
     ...[{recipientDigest:'wrong'},{count:2},{event:'cancellation'},{delivery:'push'}]
      .map(fields=>({hostNotifications:{...config.approval.hostNotification,...fields}})),
     {otherMessages:'enabled'},{mailboxControl:'unknown'},{payments:'enabled'},
@@ -113,7 +126,7 @@ try{
   const late=await prepare(36);
   let checks=0;
   const verifyIsolation=async fields=>({...await late.config.verifyIsolation(fields),
-    hostCancellations:++checks===1?'disabled':'unknown'});
+    hostCancellations:++checks===1?late.config.approval.internal.cancellation:'unknown'});
   assert.equal((await runApprovedPilot({...late.config,verifyIsolation},late.input)).state,'rejected');
   assert.equal(checks,2);assert.equal(posts,0);assert.equal((await a.query('SELECT FROM aq_714_dispatch')).rowCount,0);
   console.log('Recipient, signature, scope, stale evidence and changed automation blocked');
