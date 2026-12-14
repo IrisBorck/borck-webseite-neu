@@ -50,6 +50,7 @@ try{
    }
    assert.equal(url.pathname,'/api/reservations');posts++;
    const p=JSON.parse(options.body);
+   if(teamMailbox)assert(!options.body.includes(teamMailbox));
    if(mail)assert(!options.body.includes(hostMailbox));
    raw={id:714,type:'reservation',channel:{id:70},apartment:{id:133655},arrival,departure,adults:2,children:0,
     'is-blocked-booking':false,notice:p.notice,email:p.email,price:p.price,prepayment:p.prepayment,priceElements:p.priceElements};
@@ -58,6 +59,7 @@ try{
  const service=new BookingService({store,provider});
  const mail=process.argv.includes('--check-in');
  const mailbox='pilot@example.invalid',hostMailbox='owner@example.invalid';
+ const teamMailbox=mail&&process.argv.includes('--team')?'team@example.invalid':undefined;
  const push=mail&&!process.argv.includes('--no-push')?{devices:['b'.repeat(64),'c'.repeat(64)],events:['new-booking','cancellation']}:undefined;
  async function prepare(offset){
   const quote=await service.offer({...trip(),arrival:addDays(arrival,offset),departure:addDays(departure,offset)});
@@ -65,11 +67,11 @@ try{
   const plan={marker:randomUUID(),quoteId:quote.id,apartment:'saphir',providerId:133655,
    arrival:quote.selection.arrival,departure:quote.selection.departure,adults:2,start:Date.now()-500,end:Date.now()+90000};
   if(mail)input.guest.lead.email=mailbox;
-  const approval=(mail?checkInApproval:approvalDocument)(plan,quote,directGuest(input.guest,quote.selection,new Date()),'123','a'.repeat(64),17,70,hostMailbox,push);
+  const approval=(mail?checkInApproval:approvalDocument)(plan,quote,directGuest(input.guest,quote.selection,new Date()),'123','a'.repeat(64),17,70,hostMailbox,push,teamMailbox);
   const signature=sign(null,Buffer.from(JSON.stringify(approval)),privateKey).toString('base64');
-  if(mail)return {input,config:{store,provider,approval,signature,testMailbox:mailbox,hostMailbox,push,
+  if(mail)return {input,config:{store,provider,approval,signature,testMailbox:mailbox,hostMailbox,push,teamMailbox,
    verifyIsolation:async fields=>({...fields,checkedAt:Date.now(),messages:structuredClone(approval.confirmation),
-    mailboxControl:'verified',otherRecipients:'disabled',otherMessages:'disabled',delayed:'disabled',
+    team:structuredClone(approval.team),mailboxControl:'verified',otherRecipients:'disabled',otherMessages:'disabled',delayed:'disabled',
     cancellation:'disabled',hostNotifications:structuredClone(approval.hostNotification),
     hostMailboxControl:'verified',hostUpdates:'disabled',hostCancellations:{event:'cancellation',delivery:'account-email',
      maxCount:1,recipientDigest:approval.hostNotification.recipientDigest},
@@ -97,6 +99,11 @@ try{
     {devices:['d'.repeat(64)],events:['cancellation']}]){
    await assert.rejects(runApprovedPilot({...config,push:other},input),/invalid_push_policy|confirmation_mismatch/);
   }
+  old.purpose='AQUAMARIN-714-ONE-CHECKIN-AND-HOST-V2';
+  await assert.rejects(runApprovedPilot({...config,approval:old},input),/pilot_disabled/);
+  for(const other of ['other@example.invalid','team@example.invalid,cc@example.invalid',...(teamMailbox?[undefined]:[])]){
+   await assert.rejects(runApprovedPilot({...config,teamMailbox:other},input),/confirmation_mismatch|invalid_confirmation_policy/);
+  }
   const changedHost=structuredClone(config.approval);
   changedHost.hostNotification.recipientDigest=config.approval.confirmation.recipientDigest;
   await assert.rejects(runApprovedPilot({...config,approval:changedHost},input),/confirmation_mismatch/);
@@ -107,6 +114,8 @@ try{
   tampered.confirmation.templateId++;
   await assert.rejects(runApprovedPilot({...config,approval:tampered},input),/approval_invalid/);
   for(const delta of [{checkedAt:1},{delayed:'enabled'},{cancellation:'enabled'},{otherRecipients:'enabled'},
+    {team:'unknown'},...['recipientDigest','delivery','event','apartment','maxCount'].map(k=>({
+     team:{...config.approval.team,[k]:k==='maxCount'?2:'wrong'}})),
     {hostNotifications:'unknown'},{hostMailboxControl:'unknown'},{forwarding:'enabled'},
     {hostUpdates:'unknown'},
     ...[{maxCount:2},{recipientDigest:config.approval.confirmation.recipientDigest},{event:'update'}]

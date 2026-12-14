@@ -33,7 +33,7 @@ export function approvalDocument(plan,quote,guest,account,evidence){
   requestDigest:digest({quoteId:quote.id,guest,accepted:true})};
 }
 // Separate signed purpose. Never infer mailbox ownership from a guest form.
-const mailPurpose='AQUAMARIN-714-ONE-CHECKIN-AND-HOST-V2';
+const mailPurpose='AQUAMARIN-714-ONE-CHECKIN-AND-HOST-V3';
 function recipientDigest(plan,role,address){
  requireThat(typeof address==='string' && address.length<=254 &&
   /^[A-Za-z0-9_+-]+(?:[.][A-Za-z0-9_+-]+)*@[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+$/.test(address),
@@ -55,20 +55,27 @@ function internalPolicy(plan,address,push){
  return {cancellation,push:{control:'iris-only-verified',events:[...events].sort(),
   devicesDigest:digest([plan.marker,[...devices].sort()]),maxPerDevicePerEvent:1}};
 }
+// One existing internal team subscription only. Never add a guest recipient.
+function teamPolicy(plan,teamMailbox){
+ if(teamMailbox===undefined)return 'disabled';
+ return {recipientDigest:recipientDigest(plan,'saphir-team',teamMailbox),
+  apartment:'saphir',delivery:'existing-team-notification',event:'new-booking',maxCount:1};
+}
 function confirmationPolicy(plan,address,templateId,channelId){
  requireThat(plan.adults===2 && Number.isSafeInteger(templateId)&&templateId>0&&Number.isSafeInteger(channelId)&&channelId>0,
   'invalid_confirmation_policy',403);
  return {templateId,channelId,source:'Website',event:'booking',delivery:'immediate',
   content:'confirmation-with-check-in-link',recipientDigest:recipientDigest(plan,'guest',address),count:1};
 }
-export function checkInApproval(plan,quote,guest,account,evidence,templateId,channelId,hostMailbox,push){
+export function checkInApproval(plan,quote,guest,account,evidence,templateId,channelId,hostMailbox,push,teamMailbox){
  return {...approvalDocument(plan,quote,guest,account,evidence),purpose:mailPurpose,
+  team:teamPolicy(plan,teamMailbox),
   internal:internalPolicy(plan,hostMailbox,push),
   hostNotification:hostPolicy(plan,hostMailbox),
   confirmation:confirmationPolicy(plan,guest.email,templateId,channelId)};
 }
 const effects=['messages','invoices','payments','guestCards'];
-export async function runApprovedPilot({store,provider,env={},approval,signature,verifyIsolation,testMailbox,hostMailbox,push},input){
+export async function runApprovedPilot({store,provider,env={},approval,signature,verifyIsolation,testMailbox,hostMailbox,push,teamMailbox},input){
  requireThat(provider.mode==='live' && !env.BOOKING_ENABLE_LIVE_WRITE && typeof verifyIsolation==='function' &&
   ['AQUAMARIN-714-ONE',mailPurpose].includes(approval?.purpose) && typeof signature==='string','pilot_disabled',403);
  const grant=structuredClone(approval);
@@ -77,11 +84,13 @@ export async function runApprovedPilot({store,provider,env={},approval,signature
  const checkRecipient=email=>{
   if(!withMail){
    requireThat(!Object.hasOwn(grant,'confirmation')&&!Object.hasOwn(grant,'hostNotification')&&
+    !Object.hasOwn(grant,'team')&&teamMailbox===undefined&&
     !Object.hasOwn(grant,'internal')&&push===undefined&&testMailbox===undefined&&hostMailbox===undefined,'invalid_confirmation_policy',403);
    return;
   }
   const policy=confirmationPolicy(plan,testMailbox,grant.confirmation?.templateId,provider.reservationChannelId);
   requireThat(email===testMailbox && isDeepStrictEqual(grant.confirmation,policy) &&
+   isDeepStrictEqual(grant.team,teamPolicy(plan,teamMailbox)) &&
    isDeepStrictEqual(grant.hostNotification,hostPolicy(plan,hostMailbox)) &&
    isDeepStrictEqual(grant.internal,internalPolicy(plan,hostMailbox,push)),'confirmation_mismatch',403);
  };
@@ -102,7 +111,7 @@ export async function runApprovedPilot({store,provider,env={},approval,signature
    const checkedAt=proof?.checkedAt;
    requireThat(Number.isSafeInteger(checkedAt)&&checkedAt>=since&&checkedAt<=Date.now()&&
     isDeepStrictEqual(proof,{...scope,checkedAt,messages:grant.confirmation,mailboxControl:'verified',
-     otherRecipients:'disabled',otherMessages:'disabled',delayed:'disabled',cancellation:'disabled',
+     team:grant.team,otherRecipients:'disabled',otherMessages:'disabled',delayed:'disabled',cancellation:'disabled',
      hostNotifications:grant.hostNotification,hostMailboxControl:'verified',
      hostUpdates:'disabled',hostCancellations:grant.internal.cancellation,push:grant.internal.push,forwarding:'disabled',
      invoices:'disabled',payments:'disabled',guestCards:'disabled'}),
