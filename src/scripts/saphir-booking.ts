@@ -1,3 +1,5 @@
+import {validatedOffers} from './calendar-offer';
+import {setupAlternatives,departureOption,linkDateFields,offerClock,setupTravelBar,showBreakdown} from './detail-travel';
 import {renderCalendarPrice} from './calendar-price';
 import {syncTravelNavigation} from './travel-navigation';
 import {guestEntryURL, readEntry} from '../lib/saphir-handoff.mjs';
@@ -5,8 +7,8 @@ import {setupWish} from './availability-wish';
 import { initBookingPreview } from './booking-preview';
 import {addDays,arrivalStatus} from '../lib/booking-window.mjs';
 import { todayISO, travelURL, validDate, smoobuApartmentURL } from '../lib/travel-search.mjs';
-import { stayPriceLabel, saphirTravel, readSaphirJourney, saphirResult, compatibleTax, emptyExtras, selectedExtras, extrasCents } from '../lib/saphir-travel.mjs';
-import { partyKeys, searchTravelURL } from '../lib/search-party.mjs';
+import { saphirTravel, readSaphirJourney, saphirResult, emptyExtras, selectedExtras } from '../lib/saphir-travel.mjs';
+import { partyKeys, readSearchTravel, searchTravelURL } from '../lib/search-party.mjs';
 import { minimumStayMessage, stayNights } from '../lib/apartment-quotes.mjs';
 import { euro, apartmentBooking } from '../data/booking-policy.mjs';
 
@@ -99,26 +101,14 @@ function showState(title:string,description:string) {
 function renderPrice(failure?:string) {
   updateBar();
   const calendarOffer=document.querySelector<HTMLElement>('[data-rate-calendar] [data-offer]');
-  if(calendarOffer){
-    if(quote && travel){
-      const taxCents=compatibleTax(tax,travel) ? tax.cents : null;
-      renderCalendarPrice(calendarOffer,travel,quote,taxCents,'#optional-title','Kurabgabe');
-    }else calendarOffer.replaceChildren();
-  }
+  if(!quote || !travel)calendarOffer?.replaceChildren();
   breakdown.hidden = !quote; empty.hidden = Boolean(quote);
   flow.hidden = !quote && !correcting;
   flow.toggleAttribute('data-repricing',!quote && correcting);
   action.hidden=false;
   if (!quote) { updatePreview(null, travel, failure); if(providerBooking)providerBooking.open=false; return; }
-  const write = (selector:string,value:string) => { breakdown.querySelector<HTMLElement>(selector)!.textContent=value; };
-  const validTax = compatibleTax(tax,travel) && tax.adults16===travel?.adults16 && tax.children15===travel?.children15;
-  write('[data-base-price]',euro(quote.baseCents)); write('[data-short-price]',euro(quote.shortStayCents));
-  write('[data-extras-price]',euro(extrasCents(extras)));
-  const names:Record<string,string>={linen:'Bettwäsche',towels:'Handtuchpaket',cot:'Babybett',chair:'Hochstuhl',dogs:'Hund'};
-  write('[data-extras-description]',Object.entries(extras).filter(([,n])=>n>0).map(([key,n])=>`${n} × ${names[key]}`).join(' · ') || 'Keine ausgewählt');
-  write('[data-tax-price]',validTax?euro(tax.cents):'Noch nicht berechenbar');
-  write('[data-sum-label]',validTax?'Voraussichtliche Aufenthaltsgesamtkosten':'Zwischensumme ohne Kurabgabe');
-  const total = euro(quote.totalCents+extrasCents(extras)+(validTax?tax.cents:0));
+  const {validTax,amount,extraCents}=showBreakdown(breakdown,price,status,quote,extras,tax,travel!);
+  if(calendarOffer && travel)renderCalendarPrice(calendarOffer,travel,quote,validTax?tax!.cents:null,'#optional-title','Kurabgabe',extraCents);
   preview.hidden = !validTax || !requestedForm;
   if(simulation && !openingCounted && !preview.hidden){
     openingCounted=true;
@@ -126,20 +116,14 @@ function renderPrice(failure?:string) {
       headers:{'Content-Type':'application/json','X-Aquamarin-Request':'booking'},body:'{}'}).catch(()=>{});
   }
   action.hidden=simulation && !preview.hidden;
-  for(const [selector,hide] of [['[data-short-price]',!quote.shortStayCents],['[data-extras-price]',!extrasCents(extras)],['[data-tax-price]',validTax && tax.cents===0]] as const){
-    breakdown.querySelector(selector)!.parentElement!.hidden=Boolean(hide);
-  }
   const link=document.querySelector<HTMLElement>('[data-preview-link]') || directLink;
   if(link)link.hidden=!validTax || (simulation && !preview.hidden);
-  write('[data-price-sum]',total);
-  price.textContent = total;
-  status.textContent = stayPriceLabel(false,validTax?tax.cents:null,extrasCents(extras));
   if(handoff && travel && taxLink){
     handoff.href=guestEntryURL(travel,extras,'formular',guestDestination);
     taxLink.href=guestEntryURL(travel,extras,'auswahl',guestDestination);
   }
   if (validTax) updatePreview({travel: travel!, quote, extras, taxCents: validTax ? tax.cents : null,
-    totalCents: validTax ? quote.totalCents + extrasCents(extras) + tax.cents : null});
+    totalCents: amount});
   else updatePreview(null,travel,'Die Kurabgabe ist noch offen.');
 
 }
@@ -153,13 +137,29 @@ function updateExtras() {
   }
   extraNote.textContent=previous!==extras.linen?'Die Bettwäschemenge wurde an deine kleinere Reisegruppe angepasst.':travel?'Deine Vorauswahl wird in der Kostenübersicht berücksichtigt. Bis zu acht Handtuchpakete sind auswählbar.':'Bitte zuerst oben deine Reisegruppe angeben.';
 }
-function updateURL(next:Journey|null) {
+function updateURL(next:ReturnType<typeof readSearchTravel>) {
   const url=searchTravelURL(location.href,next,location.origin);
   if(!simulation)syncTravelNavigation(next);
-  back.href=searchTravelURL(back.href,next,location.origin).href;
+  if(new URL(back.href).origin===location.origin)back.href=searchTravelURL(back.href,next,location.origin).href;
   history.replaceState(null,'',url);
 }
+const minimumButton=document.querySelector<HTMLButtonElement>('[data-minimum-option]')!;
+const alternatives=setupAlternatives('saphir',back.href);
+function removeSuggestion(){alternatives();departureOption(minimumButton,'',undefined,()=>{});}
+// Protected checkout owns its own signed quote lifecycle. Never interrupt a pending checkout.
+const publicClock=offerClock(()=>{
+  removeSuggestion();showWish(null);quote=null;checked=false;correcting=false;
+  action.textContent='Erneut prüfen';submit.hidden=false;
+  showState('Preis erneut prüfen','Die letzte Abfrage ist abgelaufen. Deine Reisedaten bleiben erhalten.');
+  renderPrice('Bitte prüfe deinen Aufenthalt erneut.');
+});
+document.addEventListener('click',event=>{
+  if(event.target instanceof Element && event.target.closest('[data-preview-handoff],[data-book-saphir],[data-booking]') && publicClock.check()){
+    event.preventDefault();event.stopImmediatePropagation();
+  }
+},true);
 function acceptJourney(next:Journey|null) {
+  removeSuggestion();publicClock.clear();
   showWish(null);clearTimeout(timer);generation++;request?.abort();request=null;travel=next;quote=null;tax=null;checked=false;
   action.disabled=false;action.textContent=automatic?'Reisedaten ändern':'Preis prüfen'; submit.disabled=false;submit.hidden=automatic;
   accepted=new Map(['arrival','departure',...partyKeys].map(k=>[k,field(k).value]));
@@ -176,6 +176,7 @@ function acceptJourney(next:Journey|null) {
   showState('Deine Nordsee-Auszeit',next?(automatic?'Wir prüfen deinen Wunschtermin …':'Schau jetzt, ob dein Wunschtermin verfügbar ist und was dein Aufenthalt kostet.'):'Wähle deinen Reisezeitraum und deine Reisegruppe.');
   empty.textContent='Prüfe oben deinen Reisezeitraum, um die Kostenübersicht zu sehen.';
   updateURL(next);updateExtras();renderPrice();emitTravel();
+  back.textContent='Zurück zur Apartments-Übersicht';
 }
 function validate() {
   arrival.min=todayISO();departure.min=addDays(arrival.value||arrival.min,1);
@@ -202,7 +203,8 @@ async function checkPrice() {
   if(!travel || request || quote || arrivalStatus(travel.arrival)!=='regular')return;
   clearTimeout(timer);
   showWish(null);
-  const selected=travel,run=++generation;
+  const selected=travel,run=++generation,start=Date.now(),tick=performance.now();
+  publicClock.clear();removeSuggestion();
   request?.abort();const controller=new AbortController();request=controller;
   const focusOnCheck=document.activeElement===submit;
   action.disabled=true;submit.disabled=true;quote=null;checked=false;renderPrice();
@@ -213,9 +215,12 @@ async function checkPrice() {
     // Regular occupancy only: infants remain in the journey but not API guests.
     const url=travelURL(bar.dataset.endpoint,selected,location.origin);
     const response=await fetch(url,{signal:controller.signal,cache:'no-store',credentials:preview.hasAttribute('data-server-simulation')?'same-origin':'omit',redirect:'error',headers:{Accept:'application/json'}});
-    if(!response.ok)throw Error('Unavailable');
-    const item=saphirResult(await response.json(),selected);
+    if(!response.ok || Number(response.headers?.get('Age')??0)!==0)throw Error('Unavailable');
+    const data=await response.json();
+    const item=saphirResult(data,selected);
     if(run!==generation)return;
+    if(controller.signal.aborted || Date.now()-start>=12000 || performance.now()-tick>=12000 || arrivalStatus(selected.arrival)!=='regular')throw Error('Stale offer');
+    if(!simulation)publicClock.watch(start,tick);
     if(item.status==='unavailable')showWish({...selected});
     checked=true;
     if(item.status==='available') {
@@ -224,6 +229,16 @@ async function checkPrice() {
       automatic=true;submit.hidden=true;editor.open=false;action.textContent='Zur Buchung';
     } else {
       showState(item.status==='minimum_stay'?minimumStayMessage(item.minimumNights,selected):item.status==='unavailable'?'Hier hat schon jemand Anker geworfen. Leider ist dein Wunschtermin belegt.':item.status==='restriction'?'Nicht direkt buchbar':'Preis derzeit nicht abrufbar',item.status==='minimum_stay'?'Frag Iris, ob eine kürzere Buchung möglich ist.':'Prüfe einen anderen Zeitraum.');
+      if(item.status==='minimum_stay')departureOption(minimumButton,selected.arrival,item.minimumNights,day=>{
+        if(selected!==travel || publicClock.check())return;
+        departure.value=day;
+        departure.dispatchEvent(new Event('input',{bubbles:true}));
+        form.requestSubmit();
+      });
+      if(!simulation){
+        // Saphir can also use single-unit responses. Only complete public batches qualify for alternatives.
+        try {alternatives(selected,validatedOffers(data,selected));} catch {alternatives();}
+      }
       editor.open=wishForm.hidden;
       submit.hidden=!wishForm.hidden;
       action.textContent='Zeitraum ändern';empty.textContent=price.textContent;
@@ -247,6 +262,7 @@ async function checkPrice() {
   } finally {clearTimeout(timeout);if(run===generation){action.disabled=false;submit.disabled=false;request=null;}}
 }
 document.addEventListener('booking-window-closed',()=>{
+  publicClock.clear();removeSuggestion();
   showWish(null);clearTimeout(timer);generation++;request?.abort();request=null;quote=null;checked=false;correcting=false;renderPrice();
   action.disabled=false;submit.disabled=false;action.textContent='Persönlich anfragen';
   showState('Auf Anfrage','Für diese Anreise bitte persönlich melden.');
@@ -256,23 +272,7 @@ function editTravel(){if(!wishForm.hidden){showWish(null);submit.hidden=false;}e
 bar.querySelector('[data-edit-travel]')!.addEventListener('click',editTravel);
 form.addEventListener('input',()=>{validate();if(!providerFrame?.hasAttribute('src'))applyForm();});
 form.addEventListener('change',applyForm);
-// Segment editing can emit change while the year is still being typed.
-let typingArrival=false;
-function advanceToDeparture(){
-  if(document.activeElement!==arrival || arrivalStatus(arrival.value)!=='regular' || !arrival.validity.valid)return;
-  departure.focus();
-  try { departure.showPicker?.(); } catch { /* Focus still permits manual date entry. */ }
-}
-arrival.addEventListener('pointerdown',()=>{typingArrival=false;});
-arrival.addEventListener('focus',()=>{typingArrival=false;});
-arrival.addEventListener('keydown',event=>{
-  if(event.key==='Enter' && typingArrival && arrivalStatus(arrival.value)==='regular'){
-    event.preventDefault();advanceToDeparture();
-  } else if(/^\d$/.test(event.key) || ['ArrowUp','ArrowDown','Backspace','Delete'].includes(event.key)){
-    typingArrival=true;
-  }
-});
-arrival.addEventListener('change',()=>{if(!typingArrival)advanceToDeparture();});
+linkDateFields(arrival,departure);
 form.addEventListener('submit',event=>{event.preventDefault();if(!applyForm() || !form.reportValidity() || !travel)return;void checkPrice();});
 action.addEventListener('click',()=>{
   if(!travel || (checked && !quote)){editTravel();return;}
@@ -284,32 +284,7 @@ action.addEventListener('click',()=>{
 for(const input of extraFields)input.addEventListener('change',()=>{extras={...extras,[input.dataset.extra!]:Number(input.value)};updateExtras();renderPrice();});
 document.addEventListener('saphir-tax-result',event=>{tax=(event as CustomEvent).detail;renderPrice();});
 document.addEventListener('saphir-journey-request',emitTravel);
-// Shared anchor and keyboard-focus clearance; no additional journey selector.
-document.documentElement.classList.add('saphir-page');
-const header=document.querySelector<HTMLElement>('.site-header')!;
-const box=document.querySelector<HTMLElement>('.travel-box')!;
-let observer:IntersectionObserver|undefined;
-let observedHeaderHeight=-1;
-const measure=()=>{
-  const h=Math.ceil(header.getBoundingClientRect().height),b=getComputedStyle(bar).position==='sticky'?bar.getBoundingClientRect().height:0;
-  if('IntersectionObserver' in window && observedHeaderHeight!==h){
-    observedHeaderHeight=h;
-    observer?.disconnect();
-    observer=new IntersectionObserver(([entry])=>{
-      boxVisible=entry.isIntersecting;
-      updateBar();
-    },{rootMargin:`-${h}px 0px 0px 0px`});
-    observer.observe(box);
-  }
-  document.documentElement.style.setProperty('--saphir-header-height',`${h}px`);
-  document.documentElement.style.setProperty('--saphir-scroll-offset',`${Math.ceil(h+b+18)}px`);
-};
-new ResizeObserver(measure).observe(header);new ResizeObserver(measure).observe(bar);window.addEventListener('resize',measure);measure();
-document.addEventListener('focusin',event=>{
-  const element=event.target as HTMLElement;if(!element.matches(':focus-visible') || element.closest('dialog,.site-header,[data-saphir-booking]'))return;
-  const limit=header.getBoundingClientRect().bottom+(getComputedStyle(bar).visibility==='visible' && getComputedStyle(bar).position==='sticky'?bar.getBoundingClientRect().height:0);
-  const rect=element.getBoundingClientRect();if(rect.top<limit && rect.bottom>0)element.scrollIntoView({block:'center'});
-});
+setupTravelBar(bar,visible=>{boxVisible=visible;updateBar();});
 function restore(){
   const params=new URLSearchParams(location.search),legacy=saphirTravel(params),next=readSaphirJourney(params);
   for(const key of ['arrival','departure'])field(key).value=validDate(params.get(key))?params.get(key)!:'';
@@ -323,7 +298,14 @@ function restore(){
   automatic=Boolean(next);editor.open=!next;
   acceptJourney(next);
   if(next)void checkPrice();
-  if(!next && legacy){
+  const incoming=!simulation && !next ? readSearchTravel(params) : null;
+  if(incoming && incoming.guests>apartmentBooking.saphir.guests){
+    // Retain the full group for comparison only. Never reduce it for the protected checkout.
+    updateURL(incoming);
+    showState('Mehr Platz nötig','Saphir hat bis zu vier reguläre Schlafplätze.');
+    groupNote.textContent='Für deine Suche mit '+incoming.guests+' Personen ab 3 Jahren brauchst du mehr Platz. Deine Reisegruppe bleibt beim Vergleich erhalten.';
+    back.textContent='Größere Wohnungen für diese Reise vergleichen';
+  } else if(!next && legacy){
     const url=travelURL(location.href,legacy,location.origin);history.replaceState(null,'',url);
     groupNote.textContent=`Übernommen: ${legacy.guests} Personen. Bitte gib einmal an, wie viele davon ab 16, 3–15 bzw. bis 2 Jahre alt sind. Es wird keine Aufteilung angenommen.`;
   }

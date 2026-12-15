@@ -16,7 +16,7 @@ const details:Record<string,Details>={
   tuerkis:{beds:familyBeds,view:'Deich',kitchen:'Induktionskochfeld',dishwasher:'Ja'},
   topas:{beds:'Doppelbett und 3 Einzelbetten',view:'Deich und Meer',kitchen:'Mikrowelle mit Grill',dishwasher:'Mini'},
   bernstein:{beds:'Doppelbett',view:'Garten',kitchen:'Mikrowelle, kein Backofen',dishwasher:'Nein',access:'Eigener Eingang, eine Stufe'},
-  smaragd:{beds:'2 Einzelbetten',view:'Seitlicher Deichblick',kitchen:'Mikrowelle mit Backofenfunktion',dishwasher:'Nein',access:'Eigener Eingang über offene Stahltreppe'}
+  smaragd:{beds:'2 Einzelbetten',view:'Seitlicher Deichblick',kitchen:'Mikrowelle',dishwasher:'Nein',access:'Eigener Eingang über offene Stahltreppe'}
 };
 export const labels={
   size:'Wohnfläche',floor:'Etage',capacity:'Belegung ab 3 Jahren',sleeping:'Schlafzimmer',

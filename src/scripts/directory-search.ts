@@ -1,3 +1,4 @@
+import {suggestDeparture} from './stay-suggestion';
 import {setupComparison} from './apartment-comparison';
 import {fetchOffers,stayPrice,type Travel,type Result} from './calendar-offer';
 import {syncTravelNavigation} from './travel-navigation';
@@ -32,6 +33,7 @@ function cardState(card:HTMLElement,message:string) {
   card.querySelector<HTMLElement>('[data-card-status]')!.textContent=message;
   card.querySelector<HTMLElement>('[data-card-status]')!.hidden=false;
   for(const selector of ['[data-card-price]','[data-card-fee]','[data-card-tax]','[data-card-contact]']) card.querySelector<HTMLElement>(selector)!.hidden=true;
+  card.querySelector('.check-longer-stay')?.remove();
   card.classList.remove('capacity-mismatch','is-unavailable');
 }
 const originalTargets=new Map(links.map(link=>[link,link.href]));
@@ -89,6 +91,8 @@ function render(card:HTMLElement,item:Result,travel:Travel) {
   } else if(item.status==='minimum_stay') {
     cardState(card,minimumStayMessage(item.minimumNights,travel));
     card.querySelector<HTMLElement>('[data-card-contact]')!.hidden=false;
+    suggestDeparture(card.querySelector<HTMLElement>('.card-result')!,form,travel,item.minimumNights!,
+      ()=>expiry>Date.now() && monotonicExpiry>performance.now() && fingerprint()===observed);
   } else if(item.status==='capacity') {
     cardState(card,`Für ${travel.guests} Personen ab 3 Jahren zu klein`); card.classList.add('capacity-mismatch');
   } else if(item.status==='restriction') {

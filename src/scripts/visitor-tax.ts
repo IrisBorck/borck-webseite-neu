@@ -1,6 +1,6 @@
 import { calculateVisitorTax } from '../lib/visitor-tax.mjs';
-import { readSaphirJourney } from '../lib/saphir-travel.mjs';
-import { euro } from '../data/booking-policy.mjs';
+import { readApartmentJourney } from '../lib/saphir-travel.mjs';
+import { bookingApartment, euro } from '../data/booking-policy.mjs';
 
 for (const root of document.querySelectorAll<HTMLElement>('[data-tax-calculator]')) {
   const form = root.querySelector('form')!;
@@ -13,7 +13,8 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-tax-calculator]
   const note = root.querySelector<HTMLElement>('[data-tax-travel-note]')!;
   const amount = root.querySelector<HTMLElement>('[data-tax-amount]')!;
   const details = root.querySelector<HTMLDetailsElement>('[data-tax-details]')!;
-  let journey = readSaphirJourney(new URLSearchParams(location.search));
+  const unit=bookingApartment(document.querySelector<HTMLElement>('[data-detail-offer]')?.dataset.detailOffer ?? 'saphir');
+  let journey = readApartmentJourney(new URLSearchParams(location.search),undefined,unit);
   function clearResult() {
     result.hidden = true; result.replaceChildren(); feedback.textContent = '';
     amount.textContent = 'Noch nicht berechenbar'; details.hidden = true;

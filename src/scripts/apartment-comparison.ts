@@ -22,6 +22,19 @@ export function setupComparison(cards:HTMLElement[],grid:HTMLElement){
   const priceOption=sort.querySelector<HTMLOptionElement>('[value=price]')!;
   const rows=[...wrap.querySelectorAll<HTMLTableRowElement>('tr')];
   const columns=rows.map(row=>new Map([...row.querySelectorAll<HTMLElement>('[data-column]')].map(cell=>[cell.dataset.column!,cell])));
+  // The explicitly selected apartments follow the guest in this tab only.
+  // Never save rates, party details, accessibility preferences or personal data.
+  const key='aquamarin.comparison.v1';
+  try {
+    const ids=sessionStorage.getItem(key)?.split(',') ?? [];
+    for(const entry of entries)if(ids.includes(entry.id))picked.add(entry.id);
+  } catch { /* A comparison also works when the browser blocks storage. */ }
+  function keepSelection(){
+    try{
+      if(picked.size)sessionStorage.setItem(key,[...picked].join(','));
+      else sessionStorage.removeItem(key);
+    } catch { /* Keep the page-local selection. */ }
+  }
   function matches(a:typeof entries[number]){
     const missing:string[]=[],unknown:string[]=[];
     for(const key of active){
@@ -101,6 +114,7 @@ export function setupComparison(cards:HTMLElement[],grid:HTMLElement){
   }
   function select(id:string,on:boolean){
     if(on)picked.add(id);else picked.delete(id);
+    keepSelection();
     draw();
   }
   function open(source:HTMLElement){
@@ -134,7 +148,7 @@ export function setupComparison(cards:HTMLElement[],grid:HTMLElement){
   for(const button of toggles)button.onclick=()=>select(button.dataset.toggle!,!picked.has(button.dataset.toggle!));
   openButton.onclick=()=>panel.hidden?open(openButton):close();
   el('#close-matrix').onclick=close;
-  el('#clear-comparison').onclick=()=>{picked.clear();differences.checked=false;draw();close();};
+  el('#clear-comparison').onclick=()=>{picked.clear();keepSelection();differences.checked=false;draw();close();};
   el('[data-tools]').hidden=false;
   return {
     clear(next:Travel|null){

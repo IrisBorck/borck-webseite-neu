@@ -44,6 +44,8 @@ try{
    page.setDefaultTimeout(9000);
    if(width===390)await page.addInitScript(()=>Object.defineProperty(AbortSignal,'timeout',{value:undefined}));
    await page.goto(config.origin+'/pilot/direct/');
+   assert.equal(await page.locator('[data-back-apartments]').getAttribute('href'),'https://irisborck.github.io/borck-webseite-neu/apartments/');
+   assert.equal(await page.locator('a[href^="/borck-webseite-neu/"]').count(),0);
    let root=page.locator('[data-server-simulation]'), form=root.locator('form');
    let journey=page.locator('#saphir-travel-form');
    assert.equal(await journey.locator('[name=infants2]').inputValue(),'0');
@@ -56,6 +58,7 @@ try{
     await journey.locator('[name=adults16]').selectOption('3');
     const check=page.locator('[form=saphir-travel-form][type=submit]');
     await check.click();
+    assert.equal(await page.locator('[data-back-apartments]').getAttribute('href'),'https://irisborck.github.io/borck-webseite-neu/apartments/');
     const wish=page.locator('[data-wish]');
     await wish.getByRole('heading',{name:'Hier hat schon jemand Anker geworfen.'}).waitFor();
     assert(await journey.isHidden());

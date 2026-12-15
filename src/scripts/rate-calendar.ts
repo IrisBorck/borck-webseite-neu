@@ -1,3 +1,4 @@
+import {departureOption} from './detail-travel';
 import {calendarCache} from './calendar-cache';
 import {compareTrips,type CalendarView} from './trip-comparison';
 import {rangeIssue} from '../lib/calendar-selection.mjs';
@@ -14,9 +15,14 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   const id=root.dataset.calendarId || root.dataset.apartment!;
   const verified=Boolean(root.dataset.currency);
   const home=Boolean(root.dataset.calendarId);
-  const form=document.querySelector<HTMLFormElement>(home?'#availability-form':'#saphir-travel-form');
+  const form=document.querySelector<HTMLFormElement>(home?'#availability-form':id==='saphir'?'#saphir-travel-form':'#detail-travel');
   const field=(key:string)=>form?.elements.namedItem(key) as HTMLInputElement|null;
   const selection=get('[data-selection]');
+  const minimum=get<HTMLButtonElement>('[data-calendar-minimum]');
+  function hideMinimum(){
+    minimum.hidden=true;
+    minimum.onclick=null;
+  }
   const {dayAt,read,remaining}=calendarCache(root,id);
   const retry=get<HTMLButtonElement>('[data-calendar-retry]');
   function notify(input:HTMLInputElement){
@@ -104,6 +110,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
     if(!button || button.disabled || !form)return;
     if(needsRefresh()){resume();return;}
     const date=button.dataset.day!;
+    hideMinimum();
     if(!pending || date<=pending){
       if(dayAt(date)?.availability!=='available' || arrivalStatus(date)!=='regular')return;
       pending=date;ownRange=false;
@@ -111,19 +118,37 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
       selection.textContent='Anreise '+date.split('-').reverse().join('.')+' gewählt. Bitte wähle deine Abreise.';
     }else{
       const problem=rangeIssue(pending,date,dayAt);
-      if(problem){selection.textContent=problem;return;}
-      const start=pending;
-      pending='';ownRange=true;
-      changeFieldDates(start,date);
-      selection.textContent='Gewählt: '+start.split('-').reverse().join('.')+' bis '+date.split('-').reverse().join('.')+'.';
-      if(!home)form.requestSubmit();
+      if(problem){
+        selection.textContent=problem;
+        const nights=dayAt(pending)?.minimumNights;
+        if(Number.isSafeInteger(nights) && nights>=1 && nights<=366 &&
+           date<addDays(pending,nights) && !rangeIssue(pending,addDays(pending,nights),dayAt)){
+          const start=pending;
+          departureOption(minimum,start,nights,day=>{
+            hideMinimum();
+            if(start!==pending || needsRefresh()){resume();return;}
+            const issue=rangeIssue(start,day,dayAt);
+            if(issue){selection.textContent=issue;return;}
+            complete(start,day);
+            paint();
+          });
+        }
+        return;
+      }
+      complete(pending,date);
     }
     paint();
   });
+  function complete(start:string,date:string){
+      pending='';ownRange=true;
+      changeFieldDates(start,date);
+      selection.textContent='Gewählt: '+start.split('-').reverse().join('.')+' bis '+date.split('-').reverse().join('.')+'.';
+      if(!home)form?.requestSubmit();
+  }
   form?.addEventListener('input',event=>{
     if(syncing)return;
     if(['arrival','departure'].includes((event.target as HTMLInputElement).name)){
-      pending='';ownRange=false;
+      hideMinimum();pending='';ownRange=false;
       const target=field('arrival')?.value.slice(0,7);
       if(target && target!==month && target>=firstMonth() && target<shiftMonth(firstMonth(),calendarMonths)){
         generation++;
@@ -167,7 +192,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   function resume(){
     if(!root.dataset.endpoint)return;
     if(needsRefresh()){
-      maskExpired();
+      hideMinimum();maskExpired();
       if(home)update?.(id);
     }
     if(!nearby || document.visibilityState==='hidden' || !retry.hidden)return;
@@ -188,7 +213,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
     if(month<first)month=first;
     if(loadingMonth===month)return;
 
-    loadingMonth=month;
+    hideMinimum();loadingMonth=month;
     clearTimeout(timer);
     const run=++generation;
     retry.hidden=true;

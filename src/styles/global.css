@@ -35,3 +35,6 @@ dialog{padding:0;width:min(650px,calc(100% - 32px));max-height:85dvh;border:1px 
 
 .hero-copy h1 {color:white;font-weight:800}
 .hero-copy > p.hero-claim:not(.eyebrow) {font-size:clamp(1.25rem,2.5vw,1.5rem);color:#c5f4ee;margin-bottom:1rem}
+
+.check-longer-stay{display:block;max-width:100%;margin-top:.6rem;min-height:44px;background:var(--aqua,#eef8f7);color:#125d59;border:1px solid #347973;border-radius:12px;padding:8px 13px;font-size:15px;line-height:1.35;font-weight:650;text-align:left;cursor:pointer}
+.check-longer-stay:hover,.check-longer-stay:focus-visible{background:var(--navy);color:white}

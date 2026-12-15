@@ -1,10 +1,12 @@
 import {inquiryMessage} from '../lib/short-inquiry.mjs';
 import {apartments} from '../data/home';
-if(location.hash.startsWith('#kurzanfrage=')){
-  const params=new URLSearchParams(location.hash.slice('#kurzanfrage='.length));
+const general=location.hash.startsWith('#reiseanfrage=');
+if(general || location.hash.startsWith('#kurzanfrage=')){
+  const params=new URLSearchParams(location.hash.slice(location.hash.indexOf('=')+1));
   const data=Object.fromEntries(params);
-  if(!apartments.some(a=>a.name===data.apartment))delete data.apartment;
-  document.querySelector<HTMLTextAreaElement>('#contact-message')!.value=inquiryMessage(data);
+  if(general)data.apartment=apartments.find(a=>a.id===data.apartment)?.name ?? '';
+  else if(!apartments.some(a=>a.name===data.apartment))delete data.apartment;
+  document.querySelector<HTMLTextAreaElement>('#contact-message')!.value=inquiryMessage(data,general);
   history.replaceState(history.state,'',location.pathname+location.search);
 }
 const form = document.querySelector<HTMLFormElement>('#contact-form')!;

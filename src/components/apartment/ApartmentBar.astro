@@ -1,0 +1,13 @@
+---
+const {unit,endpoint}=Astro.props;
+const label='Preis und Verfügbarkeit für '+unit.name;
+// The protected Saphir handoff matches the literal marker followed by data-endpoint.
+---
+{unit.id==='saphir'
+  ? <div class="saphir-booking-bar" data-saphir-booking data-endpoint={endpoint} aria-label={label}><slot /></div>
+  : <div class="saphir-booking-bar" data-detail-offer={unit.id} data-endpoint={endpoint} aria-label={label}><slot /></div>}
+<style>
+.saphir-booking-bar[data-box-visible]{visibility:hidden}
+.saphir-booking-bar{position:sticky;top:var(--saphir-header-height,83px);z-index:40;background:rgba(255,255,255,.98);border-block:1px solid var(--line);box-shadow:0 8px 20px rgba(30,55,90,.04)}
+@media(max-height:550px){.saphir-booking-bar{position:static}}
+</style>

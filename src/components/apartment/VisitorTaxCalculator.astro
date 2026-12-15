@@ -1,13 +1,13 @@
 ---
 import { taxCategories, taxNotice, separateTax } from '../../data/visitor-tax.mjs';
-const { maxPeople = 100 } = Astro.props;
+const { maxPeople = 100, travelLink='#saphir-price-entry' } = Astro.props;
 ---
 <section class="tax-calculator" aria-labelledby="tax-calc-title" data-tax-calculator data-max-people={maxPeople}>
 <header><h2 id="tax-calc-title">Kurabgabe</h2></header>
 <p data-tax-travel-note class="subtle">Die Reisegruppe wird aus der oberen Maske übernommen.</p>
 <p class="tax-amount" data-tax-amount aria-live="polite">Noch nicht berechnet</p>
 <form autocomplete="off" novalidate>
-<p class="subtle"><a href="#saphir-price-entry">Reisedaten oben ändern</a></p>
+<p class="subtle"><a href={travelLink}>Reisedaten oben ändern</a></p>
 <label class="check-label"><input id="tax-special" type="checkbox" aria-controls="tax-people" aria-expanded="false" /> Ermäßigung oder Befreiung berücksichtigen</label>
 <div id="tax-people" hidden>
 <p class="subtle" id="tax-category-help">Wähle pro Person genau eine zutreffende Kategorie. Eine Begleitperson ist nur bei erfüllten Voraussetzungen ermäßigt oder befreit.</p>

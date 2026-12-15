@@ -2,9 +2,9 @@
 import { house } from '../data/house.mjs';
 import { publicOrigin } from '../data/site.mjs';
 import { apartments } from '../data/home';
-import { wifi } from '../data/amenities';
+import { apartmentDetails, apartmentImagePath } from '../data/apartment-details';
 import { saphirEquipment } from '../data/saphir-equipment';
-import photos from '../data/saphir-images.json';
+
 
 const {title,description: customDescription} = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -25,7 +25,8 @@ const documents: Record<string,[string,string]> = {
 };
 const label = apartment?.name ?? documents[path]?.[0] ?? title.split(' | ')[0];
 const description = customDescription ?? documents[path]?.[1] ?? (apartment ? apartment.lead + ' – ' + apartment.line : title);
-const imagePaths = apartment?.id === 'saphir' ? photos.filter(p=>p.file.includes('Saphir')).map(p=>'/images/saphir/'+encodeURIComponent(p.file)) : [apartment ? '/images/'+apartment.image+'-1024.webp' : '/images/haus-aquamarin-aussenansicht.jpeg'];
+const detail = apartment && apartmentDetails[apartment.id];
+const imagePaths = apartment && detail ? detail.images.map(p=>apartmentImagePath(apartment.id,p.file)) : ['/images/haus-aquamarin-aussenansicht.jpeg'];
 const images = imagePaths.map(p=>origin+p);
 const id = publicOrigin + '/#haus';
 const ref = (x:string)=>({'@id':x});
@@ -44,10 +45,20 @@ const lodgings = {
 };
 const isSaphir = apartment?.id === 'saphir';
 const feature = (name:string) => ({'@type':'LocationFeatureSpecification',name,value:true});
-function saphirFeatures(scope:'house'|'apartment') {
- return saphirEquipment.flatMap(group => group.features)
+function amenities(scope:'house'|'apartment') {
+ const groups = scope==='house' ? saphirEquipment : detail?.equipment ?? [];
+ return groups.flatMap(group => group.features)
    .filter(item => Boolean(item.house) === (scope === 'house'))
-   .map(item => ({...feature(item.text.join('')), ...(item.note && {description:item.note})}));
+   .flatMap(item=>{
+     const text=item.text.join('').trim();
+     const description=item.note ? {description:item.note} : {};
+     if(/^kein(e|en)? /i.test(text))return [{...feature(text.replace(/^kein(e|en)? /i,'')),value:false,...description}];
+     if(/, kein(e|en)? /i.test(text)){
+       const [included,excluded]=text.split(/, kein(?:e|en)? /i);
+       return [feature(included),{...feature(excluded),value:false}];
+     }
+     return [{...feature(text),...description}];
+   });
 }
 const vacation = apartment && {
  '@type':'VacationRental','@id':aptId(apartment.id), identifier:apartment.id, url:canonical, name:'Ferienwohnung '+apartment.name+' · '+house.name,
@@ -55,13 +66,18 @@ const vacation = apartment && {
  checkinTime:house.checkIn, checkoutTime:house.checkOut, petsAllowed:true,
  containsPlace:{'@type':'Accommodation','@id':aptId(apartment.id)+'-raum',name:apartment.name,
  occupancy:{'@type':'QuantitativeValue',value:apartment.guests},floorSize:{'@type':'QuantitativeValue',value:Number(apartment.size.match(/\d+/)?.[0]),unitCode:'MTK'},
- amenityFeature:isSaphir ? saphirFeatures('apartment') : [wifi.title,apartment.outdoorLabel].map(feature)}
+ numberOfBedrooms:apartment.sleeping==='1-Raum-Apartment' ? 0 : Number.parseInt(apartment.sleeping,10),
+ amenityFeature:amenities('apartment')}
 };
 const crumbs = [{name:'Startseite',item:origin+'/'},...(apartment ? [{name:'Apartments',item:origin+'/apartments/'}]:[]),{name:label,item:canonical}];
 const bread = {'@type':'BreadcrumbList','@id':canonical+'#navigation',itemListElement:crumbs.map((c,i)=>({'@type':'ListItem',position:i+1,...c}))};
+const directory = path==='/apartments/' ? {
+ '@type':'ItemList','@id':canonical+'#auswahl',numberOfItems:apartments.length,
+ itemListElement:apartments.map((a,i)=>({'@type':'ListItem',position:i+1,name:a.name,url:origin+'/apartments/'+a.id+'/'}))
+} : null;
 const page = {'@type':path==='/kontakt/'?'ContactPage':path==='/apartments/'?'CollectionPage':'WebPage','@id':canonical+'#seite',url:canonical,inLanguage:'de',name:title,description,
- ...(apartment ? {mainEntity:ref(aptId(apartment.id))}:path==='/' ? {mainEntity:ref(id)}:{}),...(path!=='/'?{breadcrumb:ref(canonical+'#navigation')}:{})};
-const graph = {'@context':'https://schema.org','@graph':[page,...(path==='/'?[lodgings,host]:[]),...(isSaphir?[{...lodgings,amenityFeature:saphirFeatures('house')}]:[]),...(vacation?[vacation]:[]),...(path!=='/'?[bread]:[])]};
+ ...(apartment ? {mainEntity:ref(aptId(apartment.id))}:directory ? {mainEntity:ref(directory['@id'])} : path==='/' ? {mainEntity:ref(id)}:{}),...(path!=='/'?{breadcrumb:ref(canonical+'#navigation')}:{})};
+const graph = {'@context':'https://schema.org','@graph':[page,...(path==='/'?[lodgings,host]:[]),...(apartment?[{...lodgings,amenityFeature:amenities('house')}]:[]),...(directory?[directory]:[]),...(vacation?[vacation]:[]),...(path!=='/'?[bread]:[])]};
 ---
 <meta name="robots" content={prod && !missing ? 'index, follow' : 'noindex, nofollow, noarchive'} />
 <meta name="description" content={description} />

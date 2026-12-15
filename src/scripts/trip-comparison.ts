@@ -1,3 +1,4 @@
+import {suggestDeparture} from './stay-suggestion';
 import {calendarProperties} from '../data/calendar-bases.mjs';
 import {euro} from '../data/booking-policy.mjs';
 import {arrivalStatus} from '../lib/booking-window.mjs';
@@ -91,7 +92,10 @@ export function compareTrips(form:HTMLFormElement,views:Map<string,CalendarView>
     }else{
       if(!item && !failed && trip && box.querySelector('dl'))box.style.minHeight=box.offsetHeight+'px';
       displayed.delete(id);
-      if(box.textContent!==status)box.textContent=status;
+      if(box.firstChild?.textContent!==status || !status)box.textContent=status;
+      if(trip && item?.status==='minimum_stay' && permitted() && trip.guests<=capacity && !box.querySelector('.check-longer-stay')){
+        suggestDeparture(box,form,trip,item.minimumNights!,()=>fresh() && key()===previous);
+      }
     }
     if(item || failed || !trip || !permitted())box.style.removeProperty('min-height');
     if(link){

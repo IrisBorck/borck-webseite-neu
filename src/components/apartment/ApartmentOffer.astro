@@ -1,0 +1,48 @@
+---
+import ApartmentTravel from './ApartmentTravel.astro';
+import SaphirExtras from './SaphirExtras.astro';
+import SaphirPriceSummary from './SaphirPriceSummary.astro';
+import VisitorTaxCalculator from './VisitorTaxCalculator.astro';
+import PersonalBooking from '../PersonalBooking.astro';
+import {bookingApartment} from '../../data/booking-policy.mjs';
+import {publicOrigin} from '../../data/site.mjs';
+const {apartment,endpoint=''}=Astro.props;
+const unit=bookingApartment(apartment.id,apartment.providerId);
+if(unit.id==='saphir')throw Error('Saphir has a separate protected handoff');
+const base=import.meta.env.BASE_URL.replace(/\/$/,'');
+const contact=base+'/kontakt/';
+---
+<ApartmentTravel id={unit.id} endpoint={endpoint}>
+  <slot />
+  <Fragment slot="options">
+    <a class="button secondary" href="#optional-title" data-review-offer hidden>Extras und Reisepreis</a>
+    <a class="text-link" href={contact} data-inquire>Unverbindlich anfragen</a>
+  </Fragment>
+</ApartmentTravel>
+<section class="offer-flow" aria-label={'Dein Aufenthalt in '+unit.name} data-booking-flow hidden>
+  <div class="container inner">
+    <div class="card"><SaphirExtras apartment={unit.id} /></div>
+    <VisitorTaxCalculator maxPeople={unit.guests} travelLink="#verfuegbarkeit" />
+    <div class="card" id="buchung" tabindex="-1">
+      <SaphirPriceSummary estimateOnly />
+      <div class="next">
+        <a class="button" href={contact} data-inquire>Unverbindlich bei Iris anfragen</a>
+        <a class="text-link" data-existing-booking href={publicOrigin+'/'+unit.id} rel="noreferrer">Zur Buchung auf der bisherigen Website</a>
+      </div>
+      <p class="note" data-next-note>Deine Anfrage kannst du vor dem Versand in Ruhe prüfen. Für eine Buchung auf der bisherigen Website gib dort bitte deine Reise und deine Extras erneut ein.</p>
+    </div>
+  </div>
+</section>
+<PersonalBooking variant="apartment" />
+<script src="../../scripts/apartment-offer.ts"></script>
+<style>
+.offer-flow{padding-block:clamp(20px,3vw,34px);background:var(--aqua)}
+.inner{display:grid;gap:clamp(16px,2vw,24px)}
+.card{background:white;border:1px solid var(--line);border-radius:20px;min-width:0;padding:clamp(16px,3vw,24px)}
+.card :global(.optional){margin:0;padding:0;border:0}
+.card :global(.price-summary){padding-top:0;border-top:0}
+.note{font-size:.875rem;line-height:1.55;margin-top:12px}
+.next{display:flex;flex-wrap:wrap;gap:.45rem 1rem;align-items:center}
+.next a{white-space:normal;min-height:44px}
+@media(max-width:600px){.next{align-items:stretch;flex-direction:column}.next .text-link{justify-content:center;text-align:center}}
+</style>

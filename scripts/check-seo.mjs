@@ -51,11 +51,29 @@ for(const file of findPages('')){
     assert.equal(h.geo.longitude,house.longitude);
     assert.equal(h.geo.latitude,house.latitude);
   } else {assert.equal(find('BreadcrumbList').itemListElement.at(-1).item,canonical);}
+  if(route==='/apartments/'){
+    const list=find('ItemList');
+    assert.equal(list.numberOfItems,7);
+    assert.deepEqual(new Set(list.itemListElement.map(e=>e.url)),
+      new Set([...doc.querySelectorAll('[data-directory-apartment]')].map(e=>canonical+e.id+'/')));
+    for(const a of doc.querySelectorAll('[data-travel-link]')){
+      assert.equal(new URL(a.getAttribute('href'),canonical).href,canonical+a.closest('article').id+'/');
+    }
+  }
   if(/^\/apartments\/[^/]+\/$/.test(route)){
     const a=find('VacationRental'), room=a.containsPlace;
     assert.equal(a['@id'],publicOrigin+route+'#ferienwohnung'); assert.ok(!ids.has(a['@id'])); ids.add(a['@id']);
     assert.equal(room['@type'],'Accommodation'); assert.ok(room.occupancy.value>=2&&room.floorSize.value>0);
-    assert.equal(a.geo.latitude,house.latitude); assert.ok(a.image.length>=1);
+    assert.equal(a.geo.latitude,house.latitude); assert.ok(a.image.length>=5);
+    assert.equal(new Set(a.image).size,a.image.length);
+    assert.equal(a.image.length,doc.querySelectorAll('[data-photo-entry]').length);
+    assert.ok(room.amenityFeature.length>2 && Number.isInteger(room.numberOfBedrooms));
+    assert.ok([...doc.querySelectorAll('img')].every(img=>img.hasAttribute('alt')),file+' fehlender Bildtext');
+    assert.equal(doc.querySelectorAll('[data-photo-entry][data-alt=""]').length,0);
+    if(!production && a.identifier!=='saphir'){
+      assert.equal(doc.querySelectorAll('[data-preview-handoff], iframe, [data-booking-frame]').length,0);
+      assert.ok(!read(file).includes('/pilot/direct/'));
+    }
     for(const url of a.image){assert.ok(url.startsWith(origin+'/images/'));assert.ok(existsSync(join(dir,decodeURIComponent(url.slice(origin.length)))),url);}
     assert.ok(!('offers' in a)&&!('aggregateRating' in a));
   }

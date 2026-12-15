@@ -14,6 +14,7 @@ import GuideTeaser from '../components/GuideTeaser.astro';
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import Photo from '../components/Photo.astro';
+import imageAlts from '../data/apartment-image-alts.json';
 import SearchPartyFields from '../components/SearchPartyFields.astro';
 import { apartments } from '../data/home';
 import {distances} from '../data/distances.mjs';
@@ -28,7 +29,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <Header availabilityHref="#verfuegbarkeit" />
   <main id="inhalt">
     <section class="hero" aria-labelledby="hero-title">
-      <img src={`${base}/images/hero-panorama.jpg`} width="2048" height="659" alt="Panorama der Familienlagune Perlebucht mit Landseite links und Wasser rechts" class="hero-photo" fetchpriority="high" />
+      <img src={base+"/images/perlebucht-2048.webp"} srcset={base+"/images/perlebucht-960.webp 960w, "+base+"/images/perlebucht-2048.webp 2048w"} sizes="(max-width: 700px) 960px, 100vw" width="2048" height="659" alt="Panorama der Familienlagune Perlebucht mit Landseite links und Wasser rechts" class="hero-photo" fetchpriority="high" />
       <div class="container hero-inner"><div class="hero-copy">
         <p class="eyebrow">HAUS AQUAMARIN · BÜSUM</p><h1 id="hero-title">Ferienwohnungen in Büsum an der Perlebucht</h1>
         <p class="hero-claim">Zeit für Nordseeluft.</p>
@@ -86,7 +87,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <p id="filter-status" class="filter-status" role="status">{apartments.length} Apartments zur Auswahl</p>
         <div class="apartment-grid">
           {apartments.map(a => <article class="apartment-card" data-apartment={a.id} data-guests={a.guests} data-type={a.type}>
-            <div class="card-photo"><Photo stem={a.image} alt={`Wohnbereich im Apartment ${a.name}`} /><span class="photo-tag">{a.floor}</span></div>
+            <div class="card-photo"><Photo stem={a.image} alt={imageAlts[a.id as keyof typeof imageAlts]} /><span class="photo-tag">{a.floor}</span></div>
             <div class="card-copy"><h3>{a.name}</h3><p class="card-subline"><strong>{a.lead}</strong> – {a.line}</p><ul class="feature-capsules" aria-label={`Merkmale von ${a.name}`}><li>{a.size}</li><li>bis {a.guests} Pers.</li><li>{a.outdoorLabel}</li><li>{a.sleeping}</li></ul><a class="button" href={`${base}/apartments/${a.id}/`}>Apartment {a.name} ansehen <Icon name="arrow" /></a></div>
             <RateCalendar apartment={a.id} name={a.name} endpoint={endpoint} home priceLink="#verfuegbarkeit" />
           </article>)}

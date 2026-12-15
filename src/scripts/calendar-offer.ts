@@ -22,7 +22,12 @@ export async function fetchOffers(travel:Travel,endpoint:string,signal:AbortSign
   const response=await fetch(url,{signal,credentials:'omit',cache:'no-store',redirect:'error',headers:{Accept:'application/json'}});
   if(!response.ok || Number(response.headers?.get('Age')??0)!==0)throw Error('Search unavailable');
   const data=await response.json();
-  if(signal.aborted || data?.travel?.arrival!==travel.arrival || data.travel.departure!==travel.departure ||
+  if(signal.aborted)throw Error('Search cancelled');
+  return validatedOffers(data,travel);
+}
+
+export function validatedOffers(data:{travel?:Travel;apartments?:Result[]},travel:Travel):Result[]{
+  if(data?.travel?.arrival!==travel.arrival || data.travel.departure!==travel.departure ||
       data.travel.guests!==travel.guests || !Array.isArray(data.apartments) ||
       data.apartments.length!==searchApartments.length)throw Error('Invalid response');
   const ids=new Set(searchApartments.map(a=>a.id));

@@ -46,7 +46,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <ApartmentComparison />
 <div class="directory-cards">
 {apartments.map((a,index) => <article class="directory-card" id={a.id} data-directory-apartment={a.id} data-guests={a.guests} aria-labelledby={`name-${a.id}`}>
-<div class="directory-head"><div class="directory-photo"><Photo stem={a.image} alt={imageAlts[a.id as keyof typeof imageAlts]} eager={index===0} sizes="108px" /></div>
+<div class="directory-head"><a data-info-link aria-label={a.name+' ansehen'} href={base+'/apartments/'+a.id+'/'} class="directory-photo"><Photo stem={a.image} alt={imageAlts[a.id as keyof typeof imageAlts]} eager={index===0} sizes="108px" /></a>
 <div class="directory-copy">
   <h3 id={`name-${a.id}`}><a href={`${base}/apartments/${a.id}/`} data-info-link>{a.name}</a></h3>
   <div>{a.size} · bis {a.guests} Pers.</div>
@@ -63,7 +63,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <label><input type="checkbox" data-pick={a.id} aria-label={a.name+' vergleichen'} /> Vergleichen</label>
   <button type="button" class="plain" data-open-picked aria-controls="comparison-panel" hidden>Auswahl ansehen</button>
 </div>
-<div class="directory-action"><div class="card-result" data-card-result><p data-card-status>Preis &amp; Verfügbarkeit nach Reisedatum</p><p data-card-price class="card-price" hidden></p><p data-card-fee class="price-note" hidden></p><p data-card-tax class="price-note" hidden>zzgl. Kurabgabe</p><a data-card-contact class="price-note" href={'tel:'+house.telephone} hidden>Frag Iris, ob eine kürzere Buchung möglich ist.</a></div><a class="button" data-travel-link href={a.id==='saphir'?`${base}/apartments/saphir/`:`https://www.nordsee-buesum-fewo.de/${a.id}`}><span data-directory-label>Apartment {a.name} ansehen</span> <Icon name="arrow" /></a>{a.id!=='saphir' && <span class="destination-note">Detailseite auf unserer bestehenden Website</span>}</div>
+<div class="directory-action"><div class="card-result" data-card-result><p data-card-status>Preis &amp; Verfügbarkeit nach Reisedatum</p><p data-card-price class="card-price" hidden></p><p data-card-fee class="price-note" hidden></p><p data-card-tax class="price-note" hidden>zzgl. Kurabgabe</p><a data-card-contact class="price-note" href={'tel:'+house.telephone} hidden>Frag Iris, ob eine kürzere Buchung möglich ist.</a></div><a class="button" data-travel-link href={base+'/apartments/'+a.id+'/'}><span data-directory-label>Apartment {a.name} ansehen</span> <Icon name="arrow" /></a></div>
 </article>)}
 </div>
 <p class="directory-help">Du bist unsicher, welches Apartment zu dir passt? <a href={'tel:'+house.telephone}>Ruf Iris an: 0172 7952082</a>.</p>
@@ -78,7 +78,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 .directory-page{padding-bottom:64px}.directory-intro{padding-top:48px}.directory-intro h1{max-width:820px}.intro-copy{font-size:20px;line-height:1.55;margin-top:20px;max-width:760px}.travel-search{background:white;border:1px solid var(--line);border-radius:18px;padding:26px 28px;margin-top:32px;box-shadow:0 8px 28px rgba(30,55,90,.04)}.search-heading,.selection-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px}.search-heading h2{font-size:24px;color:var(--navy)}.search-heading span,.selection-heading>span{font-size:14px}.search-heading{margin-bottom:20px}#directory-search{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:end}#directory-search .button{grid-column:1/-1;justify-self:end;min-height:52px;padding-inline:16px;font-size:14px}#directory-search .field input{max-width:100%;appearance:none;-webkit-appearance:none}.search-foot{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-top:14px;font-size:14px}.search-foot button{padding:4px 0;text-decoration:underline;text-underline-offset:4px;flex-shrink:0}.search-note{font-size:13px;line-height:1.5;margin-top:12px;max-width:none}.directory-list{margin-top:48px}.selection-heading h2{font-size:25px;color:var(--navy)}.overview-note{font-size:14px;margin:12px 0 22px;max-width:none}.directory-cards{display:grid;gap:16px;margin-top:16px}.directory-cards{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
 .directory-card{min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:white;overflow:hidden}
 .directory-action{display:grid;gap:8px;margin:0 16px;padding:12px 0 16px;border-top:1px solid var(--line)}
-.directory-action .button{font-size:15px;min-height:44px}.destination-note{font-size:13px;text-align:center}
+.directory-action .button{font-size:15px;min-height:44px}
 .card-result{font-size:15px}.is-unavailable,.capacity-mismatch{background:#f5f5f3}.is-unavailable .directory-photo,.capacity-mismatch .directory-photo{opacity:.68}
 .directory-help{margin-top:28px;font-size:16px}.directory-card:target{outline:2px solid var(--green);outline-offset:3px}
 @media(max-width:1000px){.directory-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
