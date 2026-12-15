@@ -1,3 +1,4 @@
+import {requireSharedBudget} from '../provider-budget.mjs';
 import {StageProvider} from './stage-provider.mjs';
 import pg from 'pg';
 import {readFile} from 'node:fs/promises';
@@ -15,6 +16,7 @@ export async function runtime(env,{migrate=false,readerTransport}={}){
   await db.exec(await readFile(new URL('../statistics/schema.sql',import.meta.url),'utf8'));
  }else{
   if(!env.DATABASE_URL)throw Error('DATABASE_URL required');
+  if(!migrate)requireSharedBudget(env);
   db=new pg.Pool({connectionString:env.DATABASE_URL,max:4,connectionTimeoutMillis:5000,statement_timeout:15000});
   if(migrate)await db.query(await migration());
   const v=await db.query('SELECT version FROM aq_booking_schema');if(!v.rows.some(x=>x.version===5))throw Error('Migration required');

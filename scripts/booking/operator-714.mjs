@@ -3,6 +3,7 @@ import {createPublicKey,randomUUID,verify} from 'node:crypto';
 import {isDeepStrictEqual as same} from 'node:util';
 import {readFile,lstat} from 'node:fs/promises';
 import {join} from 'node:path';
+import {requireSharedBudget} from '../../server/provider-budget.mjs';
 import {BookingService} from '../../server/booking/service.mjs';
 import {directGuest} from '../../server/booking/direct.mjs';
 import {requireThat} from '../../server/booking/domain.mjs';
@@ -48,6 +49,7 @@ export function privateReviewReader(dir){
 export async function executeSignedOrder({store,provider,policy,input,order,reviewDir}){
  requireThat(provider.env.SMOOBU_CUSTOMER_ID===policy.account&&provider.reservationChannelId===policy.channelId&&
   !provider.env.BOOKING_ENABLE_LIVE_WRITE,'scope_changed');
+ requireSharedBudget(provider.env);
  const {templateId,testMailbox,teamMailbox,hostMailbox,push,portals}=policy;
  return runPersonalPilot({store,provider,templateId,testMailbox,teamMailbox,hostMailbox,push,portals,
   approval:order.approval,signature:order.signature,loadReview:privateReviewReader(reviewDir)},input);

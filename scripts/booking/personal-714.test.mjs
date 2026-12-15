@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {generateKeyPairSync,randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
+import {providerBudget} from '../../server/provider-budget.mjs';
 import {migration} from '../../server/booking/runtime.mjs';
 import {PostgresStore} from '../../server/booking/store.mjs';
 import {localSignature} from './sign-714.mjs';
@@ -32,7 +33,7 @@ try{
  await db.query('INSERT INTO aq_714_key VALUES(true,$1)',[publicKey.export({format:'pem',type:'spki'})]);
  await db.exec('CREATE ROLE aq714_operator INHERIT LOGIN; GRANT aq714_executor TO aq714_operator');
  const pristine=await db.dumpDataDir();
- for(const scenario of ['success','revoked-second','revoked-final','changed-price','lost-response']){
+ for(const scenario of ['success','revoked-second','revoked-final','changed-price','lost-response','busy-before','busy-after']){
   await db.close();
   db=new PGlite({database:pilotDatabase,loadDataDir:pristine});
   await db.exec('SET SESSION AUTHORIZATION aq714_operator');
@@ -50,6 +51,7 @@ try{
      departure:p.departureDate,adults:p.adults,children:0,'is-blocked-booking':false,email:p.email,
      notice:p.notice,price:p.price,prepayment:p.prepayment,priceElements:p.priceElements,
      'price-paid':'No','prepayment-paid':'No'};
+    if(scenario==='busy-after')throw Object.assign(Error('lost after dispatch'),{code:'provider_busy'});
     if(scenario==='lost-response')throw Error('timeout');
     return Response.json({id:71});
    },read:async()=>raw};
@@ -76,7 +78,9 @@ try{
    return {active,record,notes,reviewSignature,evidence};
   }};
   if(scenario==='success'){
-   await assert.rejects(executeSignedOrder({store,provider,policy,input,order,reviewDir:'/missing-714-test-notes'}),/ENOENT/);
+   await assert.rejects(executeSignedOrder({store,provider,policy,input,order,reviewDir:'/missing-714-test-notes'}),/shared_provider_budget_required/);
+   const configured={...provider,env:{...provider.env,SMOOBU_BUDGET_SOCKET:'/missing-714-test-socket'}};
+   await assert.rejects(executeSignedOrder({store,provider:configured,policy,input,order,reviewDir:'/missing-714-test-notes'}),/ENOENT/);
    await assert.rejects(runPersonalPilot({...config,approval:{...approval,purpose:'AQUAMARIN-714-ONE-CHECKIN-AND-HOST-V3'}},input),/pilot_disabled/);
    await assert.rejects(runApprovedPilot({...config,verifyIsolation:async()=>true},input),/pilot_disabled/);
    for(const change of [{signature:reviewSignature},{verifyIsolation:()=>true},{signature:''},{loadReview:undefined},
@@ -90,11 +94,18 @@ try{
    assert.equal((await db.query('SELECT FROM aq_bookings')).rowCount,0);
    checks=0;
   }
+  if(scenario==='busy-before')providerBudget(provider.env).pause(60);
   const result=await runPersonalPilot(config,input);
-  const sent=['success','lost-response'].includes(scenario);
+  const sent=['success','lost-response','busy-after'].includes(scenario);
   assert.equal(result.state,({success:'confirmed','revoked-second':'rejected','revoked-final':'uncertain',
-   'changed-price':'price_changed','lost-response':'uncertain'})[scenario],JSON.stringify(result));
-  assert.equal(checks,scenario==='changed-price'?1:scenario==='revoked-second'?2:3);
+   'changed-price':'price_changed','lost-response':'uncertain','busy-before':'rejected','busy-after':'uncertain'})[scenario],JSON.stringify(result));
+  assert.equal(checks,scenario==='changed-price'?1:['revoked-second','busy-before'].includes(scenario)?2:3);
+  if(scenario.startsWith('busy-')){
+   const before=scenario==='busy-before';
+   assert.equal(result.reason,before?'budget_not_dispatched':'create_result_unknown');
+   assert.equal(result.attempts,before?0:1);
+   assert.equal((await db.query('SELECT FROM aq_stay_nights')).rowCount,before?0:7);
+  }
   assert.equal((await db.query('SELECT FROM aq_714_dispatch')).rowCount,Number(sent||scenario==='revoked-final'));
   await runPersonalPilot(config,input);
   assert.equal(posts,Number(sent));

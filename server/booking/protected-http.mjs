@@ -26,7 +26,7 @@ export function protectedRoutes(service,config){
  const alerts=service.store && service.provider.mode==='simulation' ? wishes({
   store:service.store,clock:service.clock,lookup:(id,journey)=>{
    requireThat(id===unit.id,'invalid_apartment');
-   return service.provider.availability({...journey,apartment:id});
+   return service.provider.availability({...journey,apartment:id},'background');
   },bookingUrl:()=>new URL('/pilot/direct/',config.origin)
  }):null;
  function role(req,path){

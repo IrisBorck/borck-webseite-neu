@@ -37,10 +37,11 @@ for (const [index,[id,providerId,capacity]] of expected.entries()) {
 let detailCurrency = 'EUR';
 const fetchFixture = async url => {
   if (url.pathname.startsWith('/api/apartments/')) return Response.json({currency:detailCurrency});
-  const id = Number(url.searchParams.get('apartments[]'));
-  assert(Object.hasOwn(rows,id));
-  const key = id+'/'+url.searchParams.get('end_date');
-  counts.set(key,(counts.get(key)??0)+1);
+  for(const id of url.searchParams.getAll('apartments[]')){
+    assert(Object.hasOwn(rows,id));
+    const key = id+'/'+url.searchParams.get('end_date');
+    counts.set(key,(counts.get(key)??0)+1);
+  }
   // Deliberately include other apartments, even when the requested apartment is missing.
   return Response.json({data:Object.fromEntries(Object.entries(rows).filter(([,v])=>v!==null))});
 };
@@ -65,7 +66,8 @@ await Promise.all(expected.map(async ([id,providerId],index)=>{
   assert.equal(counts.get(providerId+'/2027-03-31'),1);
   assert.equal(counts.get(providerId+'/2027-04-30'),1);
 }));
-const availabilityReader=createCalendarReader(env,fetchFixture,()=>clock,unverified);
+assert.equal(read.snapshot().groupedMonths,2);
+const availabilityReader=createCalendarReader({...env},fetchFixture,()=>clock,unverified);
 for(const [id] of expected){
   const query=params(id);
   query.set('view','availability');

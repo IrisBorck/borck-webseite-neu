@@ -3,9 +3,9 @@ import {request} from 'node:http';
 import {assignedUnit,BookingError,requireThat} from './domain.mjs';
 import {SimulationProvider} from './provider.mjs';
 
-function localOffer(socketPath,body,transport) {
+function localOffer(socketPath,body,transport,lane) {
  return new Promise((resolve,reject)=>{
-  const req=transport({socketPath,path:'/offer',method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000)},async res=>{
+  const req=transport({socketPath,path:'/offer',method:'POST',headers:{'Content-Type':'application/json',...(lane==='background'?{'X-Aquamarin-Background':'1'}:{})},signal:AbortSignal.timeout(12000)},async res=>{
    try{
     const chunks=[];let bytes=0;
     for await(const part of res){bytes+=part.length;requireThat(bytes<=65536,'invalid_reader_response',502);chunks.push(part);}
@@ -21,11 +21,11 @@ function localOffer(socketPath,body,transport) {
 // Only offer lookup changes. Create, find and read always use local simulation records.
 export class StageProvider extends SimulationProvider {
  constructor(socketPath,transport=request){super();this.socketPath=socketPath;this.transport=transport;this.realOffers=true;}
- async availability(selection){
+ async availability(selection,lane='search'){
   const {arrival,departure,guests=2,discountCode}=selection;
   requireThat(assignedUnit(selection)===unit,'invalid_apartment');
   if(this.overlaps(selection))return {status:'unavailable'};
-  const offer=await localOffer(this.socketPath,{apartment:unit.id,arrival,departure,guests,discountCode},this.transport);
+  const offer=await localOffer(this.socketPath,{apartment:unit.id,arrival,departure,guests,discountCode},this.transport,lane);
   requireThat(offer?.id===unit.id,'invalid_reader_response',502);
   return offer;
  }

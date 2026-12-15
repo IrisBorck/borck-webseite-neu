@@ -26,7 +26,9 @@ export function offerReader(env, fetchImpl=fetch) {
    const {arrival,departure,guests,discountCode=''}=input;
    const travel=readTravel(new URLSearchParams({arrival,departure,guests}));
    requireThat(travel&&Number.isSafeInteger(guests)&&guests<=unit.guests&&typeof discountCode==='string'&&discountCode.length<=80,'invalid_request');
-   reply(200,await provider.availability({...travel,apartment:unit.id,discountCode}));
+   // The private simulation socket can only lower priority, never claim a booking slot.
+   const lane=req.headers['x-aquamarin-background']==='1'?'background':'search';
+   reply(200,await provider.availability({...travel,apartment:unit.id,discountCode},lane));
   }catch(e){reply(e instanceof BookingError?e.status:503,{error:e instanceof BookingError?e.code:'provider_unavailable'});}
   finally{active--;}
  });

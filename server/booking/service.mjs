@@ -6,6 +6,8 @@ import {isDeepStrictEqual} from 'node:util';
 import {createHash} from 'node:crypto';
 import {assignedUnit,BookingError,SCOPE,DIRECT_RULE_VERSION,RULE_VERSION,requireThat,validateSelection,validateGuest,newQuote,priceSnapshot,matchesReservation} from './domain.mjs';
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);
+// Only an internal pre-admission result. Never infer non-delivery from an HTTP status or error.
+export const NO_DISPATCH_CAPACITY=Symbol('no_dispatch_capacity');
 export class BookingService {
  constructor({store,provider,env={},clock=()=>new Date()}){this.store=store;this.provider=provider;this.env=env;this.clock=clock;}
  requireRegular(day){
@@ -14,9 +16,9 @@ export class BookingService {
  get simulateRubin(){
   return this.provider.constructor===SimulationProvider && this.provider.mode==='simulation' && this.provider.simulateRubin;
  }
- async checkedAvailability(selection){
+ async checkedAvailability(selection,lane='booking'){
   const apt=assignedUnit(selection);
-  const a=await this.provider.availability(selection);
+  const a=await this.provider.availability(selection,lane);
   requireThat(a && (a.id===undefined || a.id===apt.id) &&
    (a.providerId===undefined || a.providerId===apt.providerId),'wrong_offer_apartment',502);
   return a;
@@ -25,7 +27,7 @@ export class BookingService {
   const selection=input?.apartment ? directSelection(input,this.clock(),this.simulateRubin) : validateSelection(input);
   if(!selection.apartment)requireThat(this.clock()<new Date(SCOPE.arrival+'T00:00:00+01:00'),'test_period_passed',409);
   this.requireRegular(selection.arrival);
-  const a=await this.checkedAvailability(selection);requireThat(a?.status==='available'&&a.currency==='EUR','not_available',409);
+  const a=await this.checkedAvailability(selection,'search');requireThat(a?.status==='available'&&a.currency==='EUR','not_available',409);
   this.requireRegular(selection.arrival);
   return this.store.saveQuote(newQuote(selection,a.baseCents,this.clock(),a),owner);
  }
@@ -88,6 +90,10 @@ export class BookingService {
   catch{
    await this.store.transition(b.id,['submitting'],'uncertain','create_result_unknown');
    // All errors are conservative, including provider 4xx: the slot remains held.
+   return this.public(await this.store.get(b.id));
+  }
+  if(id===NO_DISPATCH_CAPACITY){
+   await this.store.transition(b.id,['submitting'],'rejected','budget_not_dispatched',null,{release:true,cancelDispatch:true});
    return this.public(await this.store.get(b.id));
   }
   try{

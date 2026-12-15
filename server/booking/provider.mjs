@@ -1,4 +1,5 @@
 import {createHash,createHmac,randomUUID} from 'node:crypto';
+import {providerBudget} from '../provider-budget.mjs';
 import {normalizeAvailability} from '../availability.mjs';
 import {assignedUnit,SCOPE,BookingError,requireThat,reservationPayload} from './domain.mjs';
 import {websiteChannelId} from './config.mjs';
@@ -14,21 +15,28 @@ export class SmoobuProvider {
   const canonical=[method,url.pathname,query,stamp,nonce,createHash('sha256').update(body).digest('hex'),key].join('\n');
   return {'Content-Type':'application/json','X-API-Key':key,'X-Timestamp':stamp,'X-Nonce':nonce,'X-Signature':createHmac('sha256',this.env.SMOOBU_API_SECRET).update(canonical).digest('base64')};
  }
- async call(method,path,payload){
+ async call(method,path,payload,lane='search'){
   requireThat((method==='POST' && path==='/booking/checkApartmentAvailability') ||
    (method==='GET' && /^\/api\/reservations(?:\/\d+|\?)/.test(path)),'invalid_provider_target',403);
   const url=new URL(path,base);requireThat(url.origin===base,'invalid_provider_target',500);
   const body=payload===undefined?'':JSON.stringify(payload);
-  const response=await this.fetch(url,{method,headers:this.headers(method,url,body),...(body?{body}:{}),redirect:'error',signal:AbortSignal.timeout(10000)});
-  if(!response.ok){const e=new BookingError('provider_error',502);e.upstreamStatus=response.status;throw e;}
-  return response.json();
+  const budget=providerBudget(this.env);
+  return budget.run(method==='GET'?'booking':lane,async signal=>{
+   const response=await this.fetch(url,{method,headers:this.headers(method,url,body),...(body?{body}:{}),redirect:'error',signal});
+   budget.observe(response);
+   if(!response.ok){
+    await response.body?.cancel();
+    const e=new BookingError('provider_error',502);e.upstreamStatus=response.status;throw e;
+   }
+   return response.json();
+  });
  }
- async availability(selection=SCOPE){
+ async availability(selection=SCOPE,lane='search'){
   const {arrival,departure,guests=2}=selection;
   const apt=assignedUnit(selection);
   requireThat(Number.isSafeInteger(guests)&&guests>=1&&guests<=apt.guests,'invalid_party');
   const customerId=Number(this.env.SMOOBU_CUSTOMER_ID);requireThat(Number.isSafeInteger(customerId)&&customerId>0,'provider_configuration',503);
-  const raw=await this.call('POST','/booking/checkApartmentAvailability',{arrivalDate:arrival,departureDate:departure,guests,apartments:[apt.providerId],customerId,...(selection.discountCode?{discountCode:selection.discountCode}:{})});
+  const raw=await this.call('POST','/booking/checkApartmentAvailability',{arrivalDate:arrival,departureDate:departure,guests,apartments:[apt.providerId],customerId,...(selection.discountCode?{discountCode:selection.discountCode}:{})},lane);
   // A foreign positive result must never count as proof of a blocked calendar.
   requireThat(Array.isArray(raw?.availableApartments)&&raw.availableApartments.length<=1&&
    raw.availableApartments.every(id=>id===apt.providerId)&&

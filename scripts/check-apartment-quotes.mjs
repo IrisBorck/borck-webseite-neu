@@ -46,6 +46,9 @@ for(const errorCode of [400,402,403,404,999]) {
 }
 const foreign=structuredClone(raw);foreign.prices[133655].currency='USD';assert.equal(normalizeAvailability(foreign,travel,basis)[0].status,'price_unknown');
 assert.throws(()=>normalizeAvailability({title:'error'},travel,basis));
+const mixed=structuredClone(liveShape);
+mixed.prices[133655].currency='USD';
+assert.equal(normalizeAvailability(mixed,travel,basis)[0].status,'price_unknown');
 assert.equal(normalizeAvailability(raw,{...travel,guests:5},basis)[0].status,'capacity');
 // Different prices and deliberately reversed provider order detect ID mix-ups.
 const all={availableApartments:searchApartments.map(a=>a.providerId).reverse(),prices:Object.fromEntries(searchApartments.map((a,i)=>[a.providerId,{price:320+i*17.23,currency:'EUR'}])),errorMessages:{}};
@@ -77,7 +80,10 @@ const success=await handleAvailability(new Request(url),{SMOOBU_API_KEY:'test',S
 });
 assert.equal(success.status,200);assert.equal((await success.json()).apartments[0].baseCents,33000);
 const env={SMOOBU_API_KEY:'test',SMOOBU_API_SECRET:'test',SMOOBU_CUSTOMER_ID:'1',SMOOBU_PRICE_UNIT:'major'};
-for(const failure of [async()=>new Response('{}',{status:429}),async()=>new Response('{broken'),async()=>{throw Error('network');}]) {
+const throttled=await handleAvailability(new Request(url),{...env},async()=>new Response('{}',{status:429,headers:{'Retry-After':'12'}}));
+assert.equal(throttled.status,429);assert.equal(throttled.headers.get('Retry-After'),'12');
+assert.deepEqual(await throttled.json(),{error:'busy'});
+for(const failure of [async()=>new Response('{broken'),async()=>{throw Error('network');}]) {
  const response=await handleAvailability(new Request(url),env,failure);
  assert.equal(response.status,502);assert.deepEqual(await response.json(),{error:'provider_unavailable'});
 }

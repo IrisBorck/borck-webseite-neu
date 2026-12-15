@@ -3,7 +3,8 @@
 // approval, automatic sign-off or automatic execution is supplied here.
 import {createPublicKey,verify} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
-import {BookingService} from './service.mjs';
+import {providerBudget} from '../provider-budget.mjs';
+import {BookingService,NO_DISPATCH_CAPACITY} from './service.mjs';
 import {validatePlan} from './pilot-plan.mjs';
 import {requireThat,reservationPayload} from './domain.mjs';
 import {comparePrices} from './price-readback.mjs';
@@ -136,32 +137,49 @@ async function execute({store,provider,env={},approval,signature,verifyIsolation
    checkRecipient(payload.email);
    requireThat(comparePrices(payload,payload)==='complete','price_elements_required',409);
    checkWindow(b.quote);
-   // A committed insert is the only permission to dispatch. No retry on lost COMMIT.
-   await store.transaction(async db=>{
-    const slot=await db.query(`INSERT INTO public.aq_714_dispatch(singleton,marker,booking_id,approval,signature)
-      SELECT true,$1,$2,$3,$4 WHERE current_database()=$5 AND clock_timestamp()>=to_timestamp($6/1000.0)
-       AND clock_timestamp()<to_timestamp($7/1000.0) ON CONFLICT DO NOTHING`,
-      [plan.marker,b.id,grant,signature,pilotDatabase,plan.start,personal?grant.reviewExpiresAt:plan.end]);
-    requireThat(slot.rowCount===1,'pilot_used',409);
-    const bound=await db.query("UPDATE public.aq_bookings SET pilot_marker=$2 WHERE id=$1 AND state='submitting' AND create_attempts=1 AND pilot_marker IS NULL",[b.id,plan.marker]);
-    requireThat(bound.rowCount===1,'pilot_conflict',409);
+   // Only a refused permit before entering this callback can prove non-dispatch.
+   // Starting the transaction, losing COMMIT or losing a response remain uncertain.
+   const budget=providerBudget(provider.env);
+   let entered=false;
+   return budget.run('booking',async signal=>{
+    entered=true;
+    signal.throwIfAborted();
+    checkWindow(b.quote);
+    checkAccount();
+    requireThat(Date.now()>=this.lastCheck && Date.now()-this.lastCheck<10000,'preflight_stale',409);
+    // A committed insert is the only permission to dispatch. No retry on lost COMMIT.
+    await store.transaction(async db=>{
+     const slot=await db.query(`INSERT INTO public.aq_714_dispatch(singleton,marker,booking_id,approval,signature)
+       SELECT true,$1,$2,$3,$4 WHERE current_database()=$5 AND clock_timestamp()>=to_timestamp($6/1000.0)
+        AND clock_timestamp()<to_timestamp($7/1000.0) ON CONFLICT DO NOTHING`,
+       [plan.marker,b.id,grant,signature,pilotDatabase,plan.start,personal?grant.reviewExpiresAt:plan.end]);
+     requireThat(slot.rowCount===1,'pilot_used',409);
+     const bound=await db.query("UPDATE public.aq_bookings SET pilot_marker=$2 WHERE id=$1 AND state='submitting' AND create_attempts=1 AND pilot_marker IS NULL",[b.id,plan.marker]);
+     requireThat(bound.rowCount===1,'pilot_conflict',409);
+    });
+    if(personal){
+     await checkIsolation();
+     checkRecipient(payload.email);
+     const expected=reservationPayload({...marked,quote:originalQuote,
+      guest:directGuest(input.guest,originalQuote.selection,new Date())});
+     requireThat(isDeepStrictEqual(payload,expected),'payload_changed',409);
+    }
+    checkWindow(b.quote);
+    checkAccount();
+    requireThat(Date.now()>=this.lastCheck && Date.now()-this.lastCheck<10000,'preflight_stale',409);
+    const url=new URL('https://login.smoobu.com/api/reservations');
+    const body=JSON.stringify(payload);
+    signal.throwIfAborted();
+    const response=await provider.fetch(url,{method:'POST',headers:provider.headers('POST',url,body),body,
+     redirect:'error',signal});
+    budget.observe(response);
+    if(!response.ok)await response.body?.cancel();
+    requireThat(response.ok,'unknown_create_result',502);
+    return (await response.json()).id;
+   }).catch(error=>{
+    if(!entered && error?.code==='provider_busy')return NO_DISPATCH_CAPACITY;
+    throw error;
    });
-   if(personal){
-    await checkIsolation();
-    checkRecipient(payload.email);
-    const expected=reservationPayload({...marked,quote:originalQuote,
-     guest:directGuest(input.guest,originalQuote.selection,new Date())});
-    requireThat(isDeepStrictEqual(payload,expected),'payload_changed',409);
-   }
-   checkWindow(b.quote);
-   checkAccount();
-   requireThat(Date.now()>=this.lastCheck && Date.now()-this.lastCheck<10000,'preflight_stale',409);
-   const url=new URL('https://login.smoobu.com/api/reservations');
-   const body=JSON.stringify(payload);
-   const response=await provider.fetch(url,{method:'POST',headers:provider.headers('POST',url,body),body,
-    redirect:'error',signal:AbortSignal.timeout(10000)});
-   requireThat(response.ok,'unknown_create_result',502);
-   return (await response.json()).id;
   }
  }
  return new SingleAttempt({store,provider,env}).submit(input);
