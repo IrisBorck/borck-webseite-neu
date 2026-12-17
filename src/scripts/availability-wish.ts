@@ -4,9 +4,8 @@ export function setupWish(simulation:boolean){
  const form=document.querySelector<HTMLFormElement>('[data-wish]');
  const live=!simulation && form?.hasAttribute('data-live-wishes') && location.origin===publicOrigin;
  if(!form || (!simulation && !live))return ()=>{};
- const mailbox=document.querySelector<HTMLDetailsElement>('[data-test-inbox]')!;
- mailbox.hidden=!simulation;
- const list=mailbox.querySelector('div')!;
+ const mailbox=document.querySelector<HTMLDetailsElement>('[data-test-inbox]');
+ if(mailbox)mailbox.hidden=!simulation;
  const notice=form.querySelector('output')!;
  let journey:Record<string,unknown>|null=null;
  async function call(path:string,data:unknown){
@@ -16,6 +15,8 @@ export function setupWish(simulation:boolean){
   return res.json();
  }
  async function messages(){
+  const list=mailbox?.querySelector('div');
+  if(!simulation || !list)return;
   try{
    const rows=await call('inbox',{});
    list.replaceChildren();
@@ -35,8 +36,10 @@ export function setupWish(simulation:boolean){
    }
   }catch{list.textContent='Testpostfach derzeit nicht erreichbar.';}
  }
- mailbox.querySelector('button')!.onclick=()=>void messages();
- mailbox.ontoggle=()=>{if(mailbox.open)void messages();};
+ if(mailbox){
+  mailbox.querySelector('button')!.onclick=()=>void messages();
+  mailbox.ontoggle=()=>{if(mailbox.open)void messages();};
+ }
  const required=Array.from(form.querySelectorAll<HTMLInputElement>('input[required]'));
  form.noValidate=true;
  let attempted=false;

@@ -5,12 +5,17 @@ import SaphirPriceSummary from './SaphirPriceSummary.astro';
 import VisitorTaxCalculator from './VisitorTaxCalculator.astro';
 import PersonalBooking from '../PersonalBooking.astro';
 import {bookingApartment} from '../../data/booking-policy.mjs';
+import {smoobuApartmentURL} from '../../lib/travel-search.mjs';
 import {publicOrigin} from '../../data/site.mjs';
 const {apartment,endpoint=''}=Astro.props;
 const unit=bookingApartment(apartment.id,apartment.providerId);
 if(unit.id==='saphir')throw Error('Saphir has a separate protected handoff');
 const base=import.meta.env.BASE_URL.replace(/\/$/,'');
 const contact=base+'/kontakt/';
+const preview=Astro.site?.origin!==publicOrigin;
+// Old slugs will redirect to these detail pages after the domain switch.
+// The production link therefore uses the established form for this unit only.
+const bookingTarget=preview ? publicOrigin+'/'+unit.id : smoobuApartmentURL(unit.apartmentId,null).href;
 ---
 <ApartmentTravel id={unit.id} endpoint={endpoint}>
   <slot />
@@ -27,9 +32,10 @@ const contact=base+'/kontakt/';
       <SaphirPriceSummary estimateOnly />
       <div class="next">
         <a class="button" href={contact} data-inquire>Unverbindlich bei Iris anfragen</a>
-        <a class="text-link" data-existing-booking href={publicOrigin+'/'+unit.id} rel="noreferrer">Zur Buchung auf der bisherigen Website</a>
+        <a class="text-link" data-existing-booking href={bookingTarget} rel="noreferrer">{preview?'Zur Buchung auf der bisherigen Website':'Zum Buchungsformular bei Smoobu'}</a>
       </div>
-      <p class="note" data-next-note>Deine Anfrage kannst du vor dem Versand in Ruhe prüfen. Für eine Buchung auf der bisherigen Website gib dort bitte deine Reise und deine Extras erneut ein.</p>
+      <p class="note" data-next-note>Die Anfrage öffnet einen Entwurf für Iris und reserviert nichts. Verbindlich buchen kannst du {preview?'auf der bisherigen Website':'im Buchungsformular von Smoobu'}. Gib dort bitte deine Reise und die Extras erneut ein und prüfe den Endpreis.</p>
+      <p class="note" data-tax-note hidden>Die Kurabgabe ist noch offen. Frage deinen vollständigen Reisepreis bitte bei Iris an.</p>
     </div>
   </div>
 </section>

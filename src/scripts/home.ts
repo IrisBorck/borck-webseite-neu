@@ -1,4 +1,4 @@
-import {syncTravelNavigation} from './travel-navigation';
+import {readPartyOnly,syncTravelNavigation} from './travel-navigation';
 import { readParty, readSearchTravel, partySummary } from '../lib/search-party.mjs';
 import { todayISO, validDate } from '../lib/travel-search.mjs';
 
@@ -17,7 +17,7 @@ function filterApartments(filter: string) {
   let count = 0;
   cards.forEach(card => {
     const guests = Number(card.dataset.guests);
-    const fits = filter === 'zwei' ? guests >= 2 : filter === 'vier' ? guests >= 4 : filter === 'fuenf' ? guests >= 5 : ['terrasse', 'balkon'].includes(filter) ? card.dataset.type === filter : true;
+    const fits = filter === 'ground' ? card.hasAttribute('data-ground') : filter === 'zwei' ? guests >= 2 : filter === 'vier' ? guests >= 4 : filter === 'fuenf' ? guests >= 5 : ['terrasse', 'balkon'].includes(filter) ? card.dataset.type === filter : true;
     card.hidden = !fits; if (fits) count++;
   });
   filterButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
@@ -34,15 +34,26 @@ document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach(b => b.addE
 const form = document.querySelector<HTMLFormElement>('#availability-form')!;
 const arrival = document.querySelector<HTMLInputElement>('#arrival')!;
 const departure = document.querySelector<HTMLInputElement>('#departure')!;
-const incomingTravel=readSearchTravel(new URLSearchParams(location.search));
+const incoming=new URLSearchParams(location.search);
+const incomingTravel=readSearchTravel(incoming);
+const incomingParty=incomingTravel || readPartyOnly(incoming);
+const fields=['adults16','children3to15','infants2'] as const;
+let partySelected=Boolean(incomingParty);
 if(incomingTravel){
-  for(const key of ['arrival','departure','adults16','children3to15','infants2'] as const){
-    (form.elements.namedItem(key) as HTMLInputElement).value=String(incomingTravel[key]);
-  }
+  arrival.value=incomingTravel.arrival;
+  departure.value=incomingTravel.departure;
 }
-function syncDates() {
-  syncTravelNavigation(readSearchTravel(new URLSearchParams(new FormData(form) as any)));
-  const party = readParty(new URLSearchParams(new FormData(form) as any));
+if(incomingParty){
+  for(const key of fields)(form.elements.namedItem(key) as HTMLInputElement).value=String(incomingParty[key]);
+}
+function syncDates(event?:Event) {
+  const values=new URLSearchParams(new FormData(form) as any);
+  const party=readParty(values);
+  partySelected ||= fields.some(key=>{
+    const field=form.elements.namedItem(key) as HTMLInputElement;
+    return field===event?.target || field.value!==field.defaultValue;
+  });
+  syncTravelNavigation(readSearchTravel(values),partySelected ? party : undefined);
   const children = form.elements.namedItem('children3to15') as HTMLInputElement;
   children.setCustomValidity(party ? '' : 'Bitte gib ganze, nicht negative Zahlen und insgesamt eine bis fünf Personen ab 3 Jahren an.');
   form.querySelector<HTMLElement>('[data-party-note]')!.textContent = party ? partySummary(party) : 'Bitte vervollständige deine Reisegruppe. Kleinkinder bis 2 Jahre zählen nicht zur regulären Maximalbelegung.';
@@ -84,7 +95,7 @@ document.querySelectorAll<HTMLDialogElement>('dialog:not(.inquiry)').forEach(dia
 const bar = document.querySelector<HTMLElement>('.mobile-booking')!;
 const hero = document.querySelector<HTMLElement>('.hero')!;
 const booking = document.querySelector<HTMLElement>('#verfuegbarkeit')!;
-const apartmentsSection=document.getElementById('apartments');
+const apartmentsSection=document.querySelector<HTMLElement>('#apartments > .container');
 const ending = document.querySelector<HTMLElement>('#abschluss')!;
 const mobile = window.matchMedia('(max-width: 700px)');
 let scheduled = false;
@@ -96,7 +107,7 @@ function updateBar() {
   const cards=apartmentsSection?.getBoundingClientRect();
   const comparison=document.querySelector('[data-central-comparison] details[open]:not([hidden])')?.getBoundingClientRect();
   const comparisonVisible=comparison && comparison.top<innerHeight && comparison.bottom>0;
-  const calendarsVisible=cards && cards.top<window.innerHeight && cards.bottom>0;
+  const calendarsVisible=cards && cards.top<window.innerHeight && cards.bottom>68;
   const endingVisible = ending.getBoundingClientRect().top < window.innerHeight;
   const hide = !mobile.matches || hero.getBoundingClientRect().bottom > 68 || bookingVisible || Boolean(calendarsVisible || comparisonVisible) || endingVisible || !!document.querySelector('dialog[open]');
   if(bar.hidden!==hide)bar.hidden=hide;

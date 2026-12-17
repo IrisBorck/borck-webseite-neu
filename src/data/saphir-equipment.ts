@@ -1,3 +1,4 @@
+import { saphirBed, saphirKitchen, apartments } from './home';
 import { wifi } from './amenities';
 
 // Gerade Textabschnitte sind normal gesetzt, ungerade im sichtbaren Text hervorgehoben.
@@ -15,14 +16,14 @@ export const saphirEquipment: { title: string; features: Feature[] }[] = [
   ] },
   { title: 'Küche', features: [
     { text: ['Offene ', 'Einbauküche', ' im Wohn- und Essbereich'] },
-    { text: ['', 'Induktionskochfeld'] },
-    { text: ['', 'Backofen mit Mikrowellenfunktion'] },
-    { text: ['', 'Geschirrspüler'] },
+    { text: ['', saphirKitchen[0]] },
+    { text: ['', saphirKitchen[1]] },
+    { text: ['', apartments.find(a => a.id === 'saphir')!.dishwasherLabel!] },
     { text: ['', 'Kühlschrank mit Gefrierfach'] },
     { text: ['', 'Kaffeemaschine, Wasserkocher und Toaster'] },
   ] },
   { title: 'Schlafen', features: [
-    { text: ['Schlafzimmer mit ', 'Doppelbett (180 cm)', ' und ', 'zwei Matratzen à 90 cm'] },
+    { text: ['Schlafzimmer mit ', saphirBed, ' und ', 'zwei Matratzen à 90 cm'] },
     { text: ['Zweites Schlafzimmer mit ', 'Etagenbett (2 Schlafplätze)'] },
     { text: ['', 'Kopfkissen und Bettdecken', ' für alle Betten vorhanden'],
       note: 'Bezüge und Handtücher können optional hinzugebucht oder selbst mitgebracht werden.' },

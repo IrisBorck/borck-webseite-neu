@@ -1,7 +1,8 @@
 ---
 import {house} from '../../data/house.mjs';
 import {publicOrigin} from '../../data/site.mjs';
-const liveWishes=Astro.site?.origin===publicOrigin && import.meta.env.PUBLIC_TRAVEL_WISHES==='enabled';
+const preview=Astro.site?.origin!==publicOrigin;
+const liveWishes=!preview && import.meta.env.PUBLIC_TRAVEL_WISHES==='enabled';
 import DepartureDate from "../DepartureDate.astro";
 import ApartmentBar from './ApartmentBar.astro';
 import ShortInquiry from "../ShortInquiry.astro";
@@ -36,7 +37,7 @@ const choices=Array.from({length:1+(pilot?unit.guests:Math.max(...Object.values(
 <label>Kinder von 3 bis 15 Jahren<select name="children3to15" required><option value="">Bitte wählen</option>{choices.map(n=><option value={n}>{n}</option>)}</select></label>
 <label>Kleinkinder bis einschließlich 2 Jahre<input name="infants2" type="number" min="0" step="1" inputmode="numeric" required /></label>
 </div></details>
-<p class="group-note" data-group-note>Bis zu {unit.guests} reguläre Schlafplätze. Kleinkinder bis 2 Jahre zählen nicht mit.</p>
+<p class="group-note" data-group-note>Bis zu {unit.guests} reguläre Schlafplätze. Kleinkinder bis einschließlich 2 Jahre bitte separat angeben. Sie zählen bei der regulären Belegung nicht mit.</p>
 <p class="group-note" data-journey-note>Wähle deinen Reisezeitraum und gib an, wer mitreist.</p>
 </form>
 <div class="search-footer"><ShortInquiry formId={formId} apartment={unit.name} /><button form={formId} type="submit" class="button">Preise &amp; Verfügbarkeit prüfen <Icon name="arrow" /></button></div>
@@ -58,7 +59,7 @@ const choices=Array.from({length:1+(pilot?unit.guests:Math.max(...Object.values(
   <p data-occupied-dates></p><p data-occupied-party></p>
   <button type="button" class="wish-edit">Reisedaten ändern</button>
 </div>
-<form data-wish data-live-wishes={liveWishes || undefined} hidden>
+{(preview || liveWishes) && <form data-wish data-live-wishes={liveWishes || undefined} hidden>
 <h3><Icon name="anchor" /> Hier hat schon jemand Anker geworfen.</h3>
 <p>Leider ist dein Wunschtermin belegt.</p>
 <p class="wish-invitation"><strong>Noch ist nicht aller Tage Ebbe!</strong><br />Lass dich benachrichtigen, sobald dein Wunschtermin wieder frei wird.</p>
@@ -68,8 +69,8 @@ const choices=Array.from({length:1+(pilot?unit.guests:Math.max(...Object.values(
 <label class="wish-consent"><input name="consent" type="checkbox" required aria-describedby="wish-consent-error" /> Ich möchte für diesen Reisewunsch einmalig benachrichtigt werden. Ich kann mich jederzeit abmelden.</label>
 <span id="wish-consent-error" class="wish-error" hidden></span>
 <button type="submit" class="button">{liveWishes ? 'Benachrichtigung anfordern' : 'Verfügbarkeitsalarm testen'}</button><output aria-live="polite" aria-atomic="true"></output>
-</form>
-<details data-test-inbox hidden><summary>Simuliertes Testpostfach</summary><button type="button">Testpostfach aktualisieren</button><div role="status"></div></details></>}
+</form>}
+{preview && <details data-test-inbox hidden><summary>Simuliertes Testpostfach</summary><button type="button">Testpostfach aktualisieren</button><div role="status"></div></details>}</>}
 <p><a data-back-apartments href={`${base}/apartments/`}>Zurück zur Apartments-Übersicht</a></p>
 </div>
 </section>

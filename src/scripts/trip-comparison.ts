@@ -179,15 +179,28 @@ export function compareTrips(form:HTMLFormElement,views:Map<string,CalendarView>
       }
     });
   }
-  panel?.addEventListener('click',event=>{
-    const jump=(event.target as Element).closest<HTMLElement>('[data-jump]');
-    if(!jump)return;
-    const view=views.get(jump.dataset.jump!)!;
+  function reveal(id:string){
+    const view=views.get(id);
+    if(!view)return;
     if(view.root.closest('article')?.hidden)document.querySelector<HTMLButtonElement>('[data-filter=alle]')?.click();
+    const holder=view.root.closest<HTMLDetailsElement>('[data-calendar-panel]');
+    if(holder)holder.open=true;
     const heading=view.root.querySelector('h2')!;
     heading.tabIndex=-1;
     heading.focus({preventScroll:true});
-  });
+  }
+  for(const jump of document.querySelectorAll<HTMLAnchorElement>('[data-jump],[data-calendar-jump]')){
+    jump.addEventListener('click',event=>{
+      if(!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+        reveal(jump.dataset.jump || jump.dataset.calendarJump!);
+    });
+  }
+  function followHash(){
+    const match=/^#([a-z]+)-calendar-title$/.exec(location.hash);
+    if(match)reveal(match[1]);
+  }
+  window.addEventListener('hashchange',followHash);
+  followHash();
   document.querySelector('.filters')?.addEventListener('click',()=>{
     if(views.get(origin)?.root.closest('article')?.hidden){origin='';present(false);show();}
   });

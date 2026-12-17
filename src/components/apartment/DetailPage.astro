@@ -30,7 +30,7 @@ const description = `${a.name} im Haus Aquamarin in Büsum an der Perlebucht. ${
 ---
 <Layout {title} {description} {bookingEnabled} searchEndpoint={endpoint}>
   <a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a>
-  {preview && <div class="preview-banner">Neue Website · Vorschau <span>{a.id === 'saphir' ? '· Saphir direkt buchen · nur als Simulation' : '— Preise prüfen und unverbindlich anfragen.'}</span></div>}
+  {preview && <div class="preview-banner">Neue Website · Vorschau <span>{a.id === 'saphir' ? '· Saphir · geschützte Simulation' : '· Preise prüfen und unverbindlich anfragen.'}</span></div>}
   <Header availabilityHref={priceLink} />
   <main id="inhalt" class:list={['apartment-detail', {'saphir-detail': a.id === 'saphir'}]}>
     <div class="container apartment-intro">
@@ -53,6 +53,7 @@ const description = `${a.name} im Haus Aquamarin in Büsum an der Perlebucht. ${
         <li><strong>{a.floor}</strong></li>
         <li><strong>{a.sleeping}</strong></li>
         <li>{a.outdoor}</li>
+        {a.petsAllowed && <li>Hunde willkommen</li>}
       </ul>
     </div>
 
@@ -106,7 +107,7 @@ const description = `${a.name} im Haus Aquamarin in Büsum an der Perlebucht. ${
       </div>
     </section>
     <section class="section container information-grid" aria-label="Buchungsinformationen und Kurabgabe">
-      <BookingInformation {preview} />
+      <BookingInformation {preview} apartment={a.id} />
       <VisitorTaxInformation />
     </section>
     <DetailLocation />

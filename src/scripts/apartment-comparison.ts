@@ -25,14 +25,25 @@ export function setupComparison(cards:HTMLElement[],grid:HTMLElement){
   // The explicitly selected apartments follow the guest in this tab only.
   // Never save rates, party details, accessibility preferences or personal data.
   const key='aquamarin.comparison.v1';
+  const viewKey=key+'.view';
   try {
     const ids=sessionStorage.getItem(key)?.split(',') ?? [];
     for(const entry of entries)if(ids.includes(entry.id))picked.add(entry.id);
+    if(picked.size){
+      const mode=sessionStorage.getItem(viewKey)?.split(',');
+      panel.hidden=mode?.[0]!=='open';
+      differences.checked=mode?.[1]==='diff';
+    }
   } catch { /* A comparison also works when the browser blocks storage. */ }
   function keepSelection(){
     try{
-      if(picked.size)sessionStorage.setItem(key,[...picked].join(','));
-      else sessionStorage.removeItem(key);
+      if(picked.size){
+        sessionStorage.setItem(key,[...picked].join(','));
+        sessionStorage.setItem(viewKey,[panel.hidden?'closed':'open',differences.checked?'diff':'all'].join(','));
+      }else{
+        sessionStorage.removeItem(key);
+        sessionStorage.removeItem(viewKey);
+      }
     } catch { /* Keep the page-local selection. */ }
   }
   function matches(a:typeof entries[number]){
@@ -120,13 +131,13 @@ export function setupComparison(cards:HTMLElement[],grid:HTMLElement){
   function open(source:HTMLElement){
     opener=source;
     if(!picked.size)entries.forEach(a=>picked.add(a.id));
-    panel.hidden=false;draw();
+    panel.hidden=false;keepSelection();draw();
     wrap.scrollLeft=0;
     el('#compare-title').focus({preventScroll:true});
     panel.scrollIntoView({block:'start'});
   }
   function close(){
-    panel.hidden=true;
+    panel.hidden=true;keepSelection();
     openButton.setAttribute('aria-expanded','false');
     (opener.hidden?openButton:opener).focus();
   }
@@ -137,7 +148,7 @@ export function setupComparison(cards:HTMLElement[],grid:HTMLElement){
   };
   el('#reset-features').onclick=()=>{active.clear();draw();featureButtons[0].focus();};
   sort.onchange=draw;
-  differences.onchange=draw;
+  differences.onchange=()=>{keepSelection();draw();};
   for(const {card,id} of entries){
     const checkbox=card.querySelector<HTMLInputElement>('[data-pick]')!;
     checkbox.onchange=()=>select(id,checkbox.checked);

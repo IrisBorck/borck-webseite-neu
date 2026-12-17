@@ -1,7 +1,25 @@
-import {searchTravelURL} from '../lib/search-party.mjs';
+import {partyKeys,readParty,searchTravelURL} from '../lib/search-party.mjs';
+
+type Trip=ReturnType<typeof import('../lib/search-party.mjs').readSearchTravel>;
+type Party=ReturnType<typeof readParty>;
+
+// A group alone may populate the search fields. It never constitutes an offer
+// request, never invents age bands and cannot override a malformed full trip.
+export function readPartyOnly(params:URLSearchParams){
+  if(['arrival','departure','guests','children15'].some(k=>params.has(k)))return null;
+  return readParty(params);
+}
+
+export function navigationURL(href:string,travel:Trip,party?:Party){
+  const url=searchTravelURL(href,travel,location.origin);
+  if(!travel && party && url.origin===location.origin){
+    for(const key of partyKeys)url.searchParams.set(key,String(party[key]));
+  }
+  return url;
+}
 
 // Only local links back into the apartment search carry its public fields.
-export function syncTravelNavigation(travel:ReturnType<typeof import('../lib/search-party.mjs').readSearchTravel>) {
+export function syncTravelNavigation(travel:Trip,party?:Party) {
   const brand=document.querySelector<HTMLAnchorElement>('.site-header .brand');
   if(!brand)return;
   const home=new URL(brand.href);
@@ -9,7 +27,7 @@ export function syncTravelNavigation(travel:ReturnType<typeof import('../lib/sea
   const local=new URL(location.href);
   const source=own?.[1] || (local.pathname===home.pathname+'reisefuehrer/' && local.searchParams.get('von'));
   // Keep the guide's return state in the browser fragment. No storage, prices or personal form data.
-  const trip=travel ? searchTravelURL(home.pathname,travel,location.origin).search : '';
+  const trip=navigationURL(home.pathname,travel,party).search;
 
   for(const link of document.querySelectorAll<HTMLAnchorElement>('a[href]')){
     const url=new URL(link.href,location.href);
@@ -20,7 +38,7 @@ export function syncTravelNavigation(travel:ReturnType<typeof import('../lib/sea
       url.hash=(target || (trip?'inhalt':''))+trip;
       link.href=url.href;
     } else if(url.pathname===home.pathname || url.pathname.startsWith(home.pathname+'apartments/')){
-      link.href=searchTravelURL(url.href,travel,location.origin).href;
+      link.href=navigationURL(url.href,travel,party).href;
     }
   }
 }

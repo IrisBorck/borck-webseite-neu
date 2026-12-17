@@ -7,7 +7,7 @@ import {chromium} from 'playwright';
 import executable from '@sparticuz/chromium';
 import {monthDates} from '../src/lib/calendar-month.mjs';
 import {calendarProperties} from '../src/data/calendar-bases.mjs';
-import {previewBase} from '../src/data/site.mjs';
+import {previewBase,publicOrigin} from '../src/data/site.mjs';
 
 const origin='https://detail.example.invalid';
 const base=previewBase+'/';
@@ -90,7 +90,9 @@ try{
     assert.equal(offers,before+1);
     const booking=el('[data-existing-booking]');
     assert(await booking.isVisible());
-    assert.equal(new URL(await booking.getAttribute('href')).search,'');
+    assert.equal(await booking.getAttribute('href'),publicOrigin+'/'+id);
+    assert.match(await booking.innerText(),/bisherigen Website/);
+    assert.match(await el('[data-next-note]').innerText(),/reserviert nichts/);
     assert.equal(await booking.getAttribute('rel'),'noreferrer');
     await checkWidth();
   }

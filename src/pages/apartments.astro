@@ -1,4 +1,6 @@
 ---
+import { publicOrigin } from '../data/site.mjs';
+const showPreview = Astro.site?.origin !== publicOrigin;
 import DepartureDate from "../components/DepartureDate.astro";
 import ShortInquiry from "../components/ShortInquiry.astro";
 import { house } from '../data/house.mjs';
@@ -20,7 +22,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Layout title="Apartments · Haus Aquamarin in Büsum" searchEndpoint={endpoint}>
 <a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a>
-<div class="preview-banner">Neue Website · Vorschau <span>— Apartments im Vergleich</span></div>
+{showPreview && <div class="preview-banner">Neue Website · Vorschau <span>— Apartments im Vergleich</span></div>}
 <Header />
 <main id="inhalt" class="sand directory-page">
 <section class="directory-intro container" aria-labelledby="directory-title">
@@ -43,6 +45,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <section class="directory-list container" aria-labelledby="selection-title" id="search-results" tabindex="-1">
 <div class="selection-heading"><h2 id="selection-title">Apartments im Vergleich</h2><span><span id="result-summary" role="status">7 Apartments zur Auswahl</span></span></div>
 
+<aside class="step-tip">
+  <Icon name="heart" />
+  <p><strong>Zu zweit mit Hund und möglichst wenig Treppen?</strong> Schau dir <a href={base+'/apartments/bernstein/'}>Bernstein</a> an. {apartments.find(a=>a.id==='bernstein')!.fields.access}.
+    Auch {apartments.filter(a=>a.matches.ground && a.id!=='bernstein').map((a,i)=><Fragment>{i>0 && ' und '}<a href={base+'/apartments/'+a.id+'/'}>{a.name}</a></Fragment>)} liegen im Erdgeschoss.
+    Wenn jede Schwelle zählt, <a href={'tel:'+house.telephone}>ruf mich gerne an</a>.</p>
+</aside>
 <ApartmentComparison />
 <div class="directory-cards">
 {apartments.map((a,index) => <article class="directory-card" id={a.id} data-directory-apartment={a.id} data-guests={a.guests} aria-labelledby={`name-${a.id}`}>
@@ -53,9 +61,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <div>{a.floor}</div>
 </div></div>
 <div class="directory-details">
-  <p>{a.sleeping} · {a.fields.beds}</p>
+  <p><strong>{a.sleeping}</strong> · {a.fields.beds}</p>
   <p>{a.outdoor}</p>
-  <p>{a.fields.kitchen}</p>
+  <p><strong>Küche</strong> · {a.fields.kitchen}{a.dishwasherLabel && ' · '+a.dishwasherLabel}</p>
   {a.fields.access!=='Keine Angabe' && <p class="access-note">{a.fields.access}</p>}
   <p class="feature-reason" hidden></p>
 </div>
@@ -74,6 +82,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <script src="../scripts/directory-search.ts"></script>
 </Layout>
 <style>
+.step-tip{display:flex;align-items:flex-start;gap:.7rem;max-width:85ch;background:var(--aqua);padding:14px 18px;border-radius:14px;margin:16px 0;font-size:17px}
+.step-tip :global(.icon){flex-shrink:0;margin-top:.18rem;color:#116f6a}
+.step-tip p{margin:0;line-height:1.55}.step-tip a{font-weight:650;text-underline-offset:.18em}
+@media(max-width:650px){.step-tip{font-size:16px;padding:12px}.step-tip :global(.icon){display:none}}
+
 .night-button{color:var(--navy);text-decoration:underline;text-underline-offset:3px;padding:4px 0}.card-result [data-card-price]{color:var(--navy)}
 .directory-page{padding-bottom:64px}.directory-intro{padding-top:48px}.directory-intro h1{max-width:820px}.intro-copy{font-size:20px;line-height:1.55;margin-top:20px;max-width:760px}.travel-search{background:white;border:1px solid var(--line);border-radius:18px;padding:26px 28px;margin-top:32px;box-shadow:0 8px 28px rgba(30,55,90,.04)}.search-heading,.selection-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px}.search-heading h2{font-size:24px;color:var(--navy)}.search-heading span,.selection-heading>span{font-size:14px}.search-heading{margin-bottom:20px}#directory-search{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:end}#directory-search .button{grid-column:1/-1;justify-self:end;min-height:52px;padding-inline:16px;font-size:14px}#directory-search .field input{max-width:100%;appearance:none;-webkit-appearance:none}.search-foot{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-top:14px;font-size:14px}.search-foot button{padding:4px 0;text-decoration:underline;text-underline-offset:4px;flex-shrink:0}.search-note{font-size:13px;line-height:1.5;margin-top:12px;max-width:none}.directory-list{margin-top:48px}.selection-heading h2{font-size:25px;color:var(--navy)}.overview-note{font-size:14px;margin:12px 0 22px;max-width:none}.directory-cards{display:grid;gap:16px;margin-top:16px}.directory-cards{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
 .directory-card{min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:white;overflow:hidden}

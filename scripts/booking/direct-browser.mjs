@@ -114,7 +114,7 @@ try{
    await page.locator('[data-extra=towels]').selectOption('3');
    }
    async function totals(total){
-    await page.waitForFunction(value=>['[data-price-sum]','[data-stay-price]','[data-total]','.finish [data-total]'].every(s=>document.querySelector(s)?.textContent?.includes(value)),total);
+    await page.waitForFunction(value=>['[data-price-sum]','[data-stay-price]','[data-result-amount]','[data-total]','.finish [data-total]'].every(s=>document.querySelector(s)?.textContent?.includes(value)),total);
     assert.match(await page.locator('[data-base-price]').innerText(),/550,00/);
    }
    if(width!==1440)assert(await root.isHidden());
@@ -224,10 +224,13 @@ try{
    assert(await form.locator('[type=submit]').isDisabled());
    await code.fill('TEST-10');await form.locator('.finish').getByText('Aktionsrabatt',{exact:true}).waitFor();
    await totals('602,80');
+   assert.match(await page.locator('[data-result-description]').innerText(),/Aktionsrabatt berücksichtigt/);
+   assert.equal(await page.locator('[data-offer] .sum dt').innerText(),'Preis vor Aktionsrabatt');
    assert.match(await form.locator('#direct-code-status').innerText(),/Ahoi, Sparfuchs!.*55,00/);
    assert.match(await page.locator('[data-stay-status]').innerText(),/Gesamtpreis inkl. 44,80.*Kurabgabe und 63,00.*Extras/);
    assert.match(await page.locator('[data-price-breakdown]').innerText(),/-55,00/);
-   assert.match(await page.locator('[data-result-amount]').innerText(),/495,00/);
+   assert.equal(await page.locator('[data-result-amount]').innerText(),await page.locator('[data-price-sum]').innerText(),
+     'Nach Rabatt alle Kosten anzeigen, einschließlich Extras und Kurabgabe');
    if(width===1440){await code.fill('');await totals('657,80');}
    await form.locator('[type=submit]').click();
    const acceptance=form.getByRole('checkbox',{name:/Ich bestätige das angezeigte Serverangebot/});

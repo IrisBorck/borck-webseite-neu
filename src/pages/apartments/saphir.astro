@@ -29,9 +29,9 @@ const testEntry = Astro.site?.origin === previewOrigin;
       <VisitorTaxCalculator maxPeople={apartment.guests} />
       <div class="flow-card">
         <SaphirPriceSummary {testEntry} />
-        <!--saphir-provider-start-->{testEntry ? <div id="buchung"><p>Geschützte Testbuchung · Gastlogin erforderlich. Der Abschluss ist simuliert.</p><a class="button" data-preview-handoff href={guestEntry}>Zur Buchung</a></div> : <><p data-preview-link><a href="#formularvorschau">Eigenes Buchungsformular mit Testdaten ausprobieren</a></p><h3>Bisheriger Buchungsweg über Smoobu</h3><BookingSection apartment={apartmentBooking.saphir} compact /></>}<!--saphir-provider-end-->
+        <!--saphir-provider-start-->{testEntry ? <div id="buchung"><p>Du brauchst einen Gastzugang. Beim Test entstehen keine Reservierung und keine Zahlung.</p><a class="button" data-preview-handoff href={guestEntry}>Zur geschützten Simulation</a></div> : <><h3>Verbindlich buchen über Smoobu</h3><BookingSection apartment={apartmentBooking.saphir} compact /></>}<!--saphir-provider-end-->
       </div>
-      <BookingPreview apartment={apartmentBooking.saphir.name} />
+      {testEntry && <BookingPreview apartment={apartmentBooking.saphir.name} />}
     </div>
   </section>
 </DetailPage>

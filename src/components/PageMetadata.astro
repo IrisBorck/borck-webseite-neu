@@ -19,7 +19,7 @@ const documents: Record<string,[string,string]> = {
  '/': ['Startseite','Entdecke sieben individuelle Ferienwohnungen nahe der Familienlagune Perlebucht: direkt bei Iris im Haus Aquamarin in Büsum.'],
  '/apartments/': ['Apartments','Vergleiche alle sieben Ferienwohnungen in Büsum und prüfe Reisezeit, Belegung und Unterkunftspreise.'],
  '/kontakt/': ['Kontakt','Fragen zur Ferienwohnung oder zur Anreise? Schreibe Iris im Haus Aquamarin in Büsum oder kontaktiere sie per Telefon, WhatsApp oder E-Mail.'],
- '/reisefuehrer/': ['Büsum-Reiseführer','Ein erster Blick auf Büsum und die Perlebucht mit persönlichen Anregungen für deinen Nordseeurlaub.'],
+ '/reisefuehrer/': ['Kurze Wege ab Haus Aquamarin','Entfernungen und Gehzeiten vom Haus zum Deich, zur Familienlagune Perlebucht und zum Hundestrand.'],
  '/datenschutz/': ['Datenschutz','Hinweise zur Verarbeitung deiner Daten bei Kontaktanfragen und bei der Nutzung der Website von Haus Aquamarin.'],
  '/langzeitaufenthalte/': ['Langzeitaufenthalte','Für mehrere Wochen oder Monate in Büsum wohnen: Frage Iris nach deiner Ferienwohnung und passenden Konditionen.'],
 };
@@ -43,7 +43,6 @@ const lodgings = {
  image:origin+'/images/haus-aquamarin-aussenansicht.jpeg',checkinTime:house.checkIn,checkoutTime:house.checkOut,
  containsPlace: apartments.map(a=>ref(aptId(a.id)))
 };
-const isSaphir = apartment?.id === 'saphir';
 const feature = (name:string) => ({'@type':'LocationFeatureSpecification',name,value:true});
 function amenities(scope:'house'|'apartment') {
  const groups = scope==='house' ? saphirEquipment : detail?.equipment ?? [];
@@ -63,9 +62,9 @@ function amenities(scope:'house'|'apartment') {
 const vacation = apartment && {
  '@type':'VacationRental','@id':aptId(apartment.id), identifier:apartment.id, url:canonical, name:'Ferienwohnung '+apartment.name+' · '+house.name,
  description, image:images, address, geo, latitude:house.latitude,longitude:house.longitude, containedInPlace:ref(id),
- checkinTime:house.checkIn, checkoutTime:house.checkOut, petsAllowed:true,
+ checkinTime:house.checkIn, checkoutTime:house.checkOut, petsAllowed:apartment.petsAllowed,
  containsPlace:{'@type':'Accommodation','@id':aptId(apartment.id)+'-raum',name:apartment.name,
- occupancy:{'@type':'QuantitativeValue',value:apartment.guests},floorSize:{'@type':'QuantitativeValue',value:Number(apartment.size.match(/\d+/)?.[0]),unitCode:'MTK'},
+ floorLevel:apartment.floor,occupancy:{'@type':'QuantitativeValue',value:apartment.guests},floorSize:{'@type':'QuantitativeValue',value:Number(apartment.size.match(/\d+/)?.[0]),unitCode:'MTK'},
  numberOfBedrooms:apartment.sleeping==='1-Raum-Apartment' ? 0 : Number.parseInt(apartment.sleeping,10),
  amenityFeature:amenities('apartment')}
 };

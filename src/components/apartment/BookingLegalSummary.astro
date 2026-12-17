@@ -1,4 +1,5 @@
 ---
+import {payments, cancellation} from '../../data/booking-notices.mjs';
 interface Props {
   kind: 'terms' | 'privacy';
 
@@ -14,9 +15,8 @@ const id='booking-summary-'+kind;
   <dialog id={id} aria-labelledby={id+'-title'}>
     <h2 id={id+'-title'}>{title}</h2><strong>{description}</strong><p>{kind==='terms'?'Wenig Seemannsgarn, dafür alles Wichtige auf einen Blick.':'Deine Urlaubspläne gehen nicht jeden etwas an.'}</p>
     {kind==='terms' ? <ul>
-      <li>50,00 € Anzahlung innerhalb von sieben Tagen nach Bestätigung. Restzahlung spätestens 30 Tage vor Anreise. Liegt dieser Termin früher, wird dann der gesamte Betrag fällig.</li>
-      <li>Bei Buchung bis zu 30 Tage vor Anreise ist der Gesamtbetrag sofort fällig.</li>
-      <li>Bis einschließlich 30 Tage vor Anreise kostenfrei stornierbar. Ab 29 Tagen und bei Nichtanreise sieht der Entwurf 90 % vor. Zur Berechnungsbasis, Ersatzvermietung, ersparten Aufwendungen und zum Nachweis geringeren Schadens siehe Abschnitt 5.</li>
+      {payments.map(text=><li>{text}</li>)}
+      <li>{cancellation} Der Entwurf nennt 90 %. Die genaue Berechnungsbasis ist noch offen. Hinweise zu Ersatzvermietung, ersparten Aufwendungen und geringerem Schaden findest du in Abschnitt 5.</li>
       <li>Für einen vereinbarten Reisezeitraum besteht kein gesetzliches Widerrufsrecht.</li>
       <li>Anreise in der Regel ab 15 Uhr, Abreise bis 10 Uhr, sofern nichts anderes vereinbart ist.</li>
     </ul> : <p>Wir verwenden Reise- und Kontaktangaben für Angebot und Buchung. Die digitale Zusendung der Gästekarte ist freiwillig. In der Formularsimulation verwende bitte ausschließlich erfundene Daten.</p>}

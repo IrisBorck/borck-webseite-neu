@@ -8,6 +8,8 @@ import { JSDOM } from 'jsdom';
 const legacy = process.argv[2] === 'production';
 const html = fs.readFileSync((legacy?'dist-production':'dist')+'/apartments/saphir/index.html','utf8')
   .replace(/(data-rate-calendar[^>]*?data-endpoint)="[^"]*"/, '$1=""'); // This fixture counts booking requests only.
+if(legacy) assert.match(html,/nur die Zahl der Gäste ab 3 Jahren als Erwachsene/);
+if(legacy) assert.doesNotMatch(html,/data-preview-handoff|data-preview-link|data-booking-preview|data-test-inbox|formularvorschau|\/pilot\/direct\//);
 const booking = legacy?'[data-booking]':'[data-preview-handoff]';
 const {outputFiles} = await build({stdin:{contents:"import './src/scripts/saphir-booking.ts'; import './src/scripts/visitor-tax.ts'; import './src/scripts/apartment-booking.ts'; import './src/scripts/saphir-gallery.ts'; import './src/scripts/rate-calendar.ts';",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',platform:'browser'});
 const dom = new JSDOM(html,{url:'https://irisborck.github.io/borck-webseite-neu/apartments/saphir/?arrival=2026-10-05&departure=2026-10-09&guests=2',runScripts:'outside-only',pretendToBeVisual:true});
@@ -18,7 +20,10 @@ const event = (target,type) => target.dispatchEvent(new w.Event(type,{bubbles:tr
 const fill = (selector,value) => {const el=$(selector); el.value=value; event(el,'input'); event(el,'change');};
 const text = selector => $(selector).textContent.replace(/\s/g,' ');
 const pending=[];
-const assertTotal = () => assert.equal(text('[data-stay-price]'),text('[data-price-sum]'),'Sticky and main total must agree');
+const assertTotal = () => {
+  for(const field of ['[data-stay-price]','[data-result-amount]'])
+    assert.equal(text(field),text('[data-price-sum]'),field+' and main total must agree');
+};
 const hiddenFlow = () => assert.equal($('[data-booking-flow]').hidden,true);
 
 w.Date = class extends Date {constructor(...args){super(...(args.length?args:['2026-09-28T12:00:00Z']));} static now(){return Date.parse('2026-09-28T12:00:00Z');}};
@@ -62,9 +67,9 @@ search();hiddenFlow();assert.equal(pending.length,1);
 assert.deepEqual([...pending[0].url.searchParams.keys()].sort(),['arrival','departure','guests']);
 assert.equal(pending[0].url.searchParams.get('guests'),'2');
 reply(pending[0],{status:'available',baseCents:42000,currency:'EUR'});await tick();
-assert.equal(text('[data-result-title]'),'Unterkunftspreis');
-assert.equal(text('[data-result-amount]'),'505,00 €');
-assert.match(text('[data-result-description]'),/Dein Wunschtermin ist verfügbar.*4 Nächte/);
+assert.equal(text('[data-result-title]'),'Saphir · 4 Nächte');
+assert.equal(text('[data-result-amount]'),'525,00 €');
+assert.match(text('[data-result-description]'),/Dein Wunschtermin ist verfügbar.*20,00 € Kurabgabe/);
 assert.match(text('[data-tax-result]'),/1 Kind bis 15 Jahre · befreit: 0,00 €/);
 for (const select of w.document.querySelectorAll('[data-extra]')) {
   const id = select.getAttribute('aria-describedby');
@@ -82,7 +87,7 @@ assert.equal($('[data-tax-calculator] button[type=submit]'),null);
 const flow=$('[data-booking-flow]');
 for(const selector of ['.optional','[data-tax-calculator]','.price-summary',booking])assert.ok(flow.contains($(selector)));
 for(const [a,b] of [['#saphir-price-entry','.optional'],['.optional','[data-tax-calculator]'],['[data-tax-calculator]','.price-summary'],['.price-summary',booking],[booking,'#equipment-title']])assert.ok($(a).compareDocumentPosition($(b)) & w.Node.DOCUMENT_POSITION_FOLLOWING);
-assert.match(text(legacy?'[data-booking] .closed-label':booking),/Zur Buchung/);
+assert.match(text(legacy?'[data-booking] .closed-label':booking),legacy ? /Zur Buchung/ : /Zur geschützten Simulation/);
 assert.ok(w.document.querySelector('header a[href="#saphir-price-entry"]'));
 assertTotal();
 for(const [key,value] of Object.entries({linen:'2',towels:'3',cot:'1',chair:'1',dogs:'2'}))fill(`[data-extra=${key}]`,value);
@@ -149,9 +154,13 @@ assert.match(text('[data-tax-amount]'),/40,00/);
 $('.menu-toggle').click(); assert.equal($('.menu-toggle').getAttribute('aria-expanded'),'true');
 w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
 assert.equal($('.menu-toggle').getAttribute('aria-expanded'),'false');
-const infoOpener=$('[data-open]'); infoOpener.click();
-const infoDialog=w.document.getElementById(infoOpener.dataset.open); infoDialog.close();
-assert.equal(w.document.activeElement,infoOpener);
+if(legacy) {
+  assert.equal($('[data-legal-summary]'),null,'The test form and its legal dialogs must be absent in production');
+} else {
+  const infoOpener=$('[data-open]'); infoOpener.click();
+  const infoDialog=w.document.getElementById(infoOpener.dataset.open); infoDialog.close();
+  assert.equal(w.document.activeElement,infoOpener);
+}
 assert.equal($('#saphir-travel-dialog'),null,'Only one journey form');
 $('[data-edit-travel]').click();assert.equal(w.document.activeElement,$('[name=arrival]'));
 $('[data-gallery-all]').click(); assert.equal($('#photo-viewer').open,true);
@@ -204,7 +213,7 @@ assert.match(f('[data-tax-result] h4:last-of-type').textContent,/3 Kinder bis 15
 reply(family.requests[0],{status:'available',baseCents:42000,currency:'EUR'});await tick();
 assert.equal(f('[data-booking-flow]').hidden,false);
 assert.match(f('[data-price-sum]').textContent,/545,00/);
-assert.equal(f('[data-book-saphir]').textContent,'Zur Buchung');
+assert.equal(f('[data-book-saphir]').textContent,legacy?'Zur Buchung':'Zur Simulation');
 assert.match(f('[data-travel-summary]').textContent,/2 Erwachsene · 2 Kinder · 1 Kleinkind/);
 assert.equal(Boolean(f('[data-booking-frame]')?.hasAttribute('src')),false,'Background price check never opens provider booking');
 f('#saphir-travel-form').dispatchEvent(new family.w.Event('submit',{bubbles:true,cancelable:true}));assert.equal(family.requests.length,1,'Enter on confirmed state cannot repeat the check');

@@ -19,7 +19,7 @@ export function showBreakdown(breakdown:HTMLElement,price:HTMLElement,status:HTM
   const names:Record<string,string>={linen:'Bettwäsche',towels:'Handtuchpaket',cot:'Babybett',chair:'Hochstuhl',dogs:'Hund'};
   write('[data-extras-description]',Object.entries(extras).filter(([,n])=>n>0).map(([key,n])=>`${n} × ${names[key]}`).join(' · ') || 'Keine ausgewählt');
   write('[data-tax-price]',validTax?euro(tax.cents):'Noch nicht berechenbar');
-  write('[data-sum-label]',validTax?'Voraussichtliche Aufenthaltsgesamtkosten':'Zwischensumme ohne Kurabgabe');
+  write('[data-sum-label]',validTax?'Vorläufiger Gesamtpreis':'Zwischensumme ohne Kurabgabe');
   const amount = quote.totalCents + extraCents + (validTax ? tax.cents : 0);
   if (!Number.isSafeInteger(amount)) throw Error('Invalid total');
   const total = euro(amount);

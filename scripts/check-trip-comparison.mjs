@@ -44,7 +44,7 @@ try{
   w.eval(bundle.outputFiles[0].text);await tick();
   assert(panel.hidden);
   input(one('#arrival'),'2026-12-20');input(one('#departure'),'2026-12-23');
-  await settle();assert.equal(requests.length,1);assert.equal(months,7);
+  await settle();assert.equal(requests.length,1);assert.equal(months,0,'No calendar requests for collapsed panels without IntersectionObserver');
   assert(panel.parentElement.hasAttribute('data-central-comparison'));
   assert(panel.open && !panel.hidden);
   const mixed=rows();
@@ -63,6 +63,8 @@ try{
   assert.equal(requests.length,3);assert(old.signal.aborted);
   await reply();await reply(mixed,old);
   assert.equal(all('[data-offer] a').length,7);
+  one('[data-calendar-panel=rubin]').open=true;await tick();await tick();
+  assert.equal(months,1);
   input(one('[data-calendar-id=rubin] [data-person=adults16]'),3);await settle();await reply();
   assert.equal(all('[data-offer] a').length,5);
   assert.equal(panel.previousElementSibling.dataset.apartment,'rubin');

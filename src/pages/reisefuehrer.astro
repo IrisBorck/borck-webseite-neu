@@ -1,4 +1,6 @@
 ---
+import { publicOrigin } from '../data/site.mjs';
+const showPreview = Astro.site?.origin !== publicOrigin;
 import Layout from '../layouts/ApartmentLayout.astro';
 import Header from '../components/ApartmentHeader.astro';
 import Footer from '../components/ApartmentFooter.astro';
@@ -6,25 +8,25 @@ import {distances,formatDistance} from '../data/distances.mjs';
 const nearby=distances.filter(point=>['deich','lagune','hundestrand'].includes(point.id));
 const base=import.meta.env.BASE_URL.replace(/\/$/,'');
 ---
-<Layout title="Büsum-Reiseführer · Ausflugstipps von Iris | Haus Aquamarin" description="Vorschau auf Iris’ persönlichen Büsum-Reiseführer: von der Familienlagune Perlebucht bis zu Ausflügen an der schleswig-holsteinischen Nordseeküste.">
+<Layout title="Kurze Wege ab Haus Aquamarin · Zu Fuß in Büsum" description="Entfernungen und Gehzeiten vom Haus Aquamarin in Büsum zum Deich, zur Familienlagune Perlebucht und zum Hundestrand.">
   <a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a>
-  <div class="preview-banner">Neue Website · Vorschau</div><Header />
+  {showPreview && <div class="preview-banner">Neue Website · Vorschau</div>}<Header />
   <main id="inhalt" class="section sand"><div class="container guide-page">
-    <p class="eyebrow">Büsum erleben · Vorschau</p><h1>Dein Büsum-Reiseführer</h1>
-    <p>Ein Spaziergang an der Familienlagune, eine Runde mit dem Rad oder ein Ausflug entlang der Küste. Hier entsteht mein persönlicher Reiseführer für deine Zeit am Meer.</p>
+    <p class="eyebrow">Büsum zu Fuß</p><h1>Kurze Wege ab Haus Aquamarin</h1>
+    <p>Einmal auf den Deich und schauen, ob das Wasser da ist. Oder gleich mit dem Hund zum Strand? Für deine erste Runde kannst du das Auto am Haus lassen.</p>
     <h2>Vom Haus zu Fuß ans Wasser</h2>
     <ul class="walks">
       {nearby.map(point=><li id={point.id}><strong>{point.label}</strong><span>ca. {formatDistance(point.walk.meters)} · {point.walk.minutes} Min. zu Fuß</span></li>)}
     </ul>
     <a class="text-link" data-guide-return href={base+'/apartments/'}>Zur Apartmentauswahl →</a>
-    <p>Für deine Planung findest du schon jetzt Wege und Entfernungen rund ums Haus sowie die Karte unserer Küstenregion. Du suchst einen Tipp für deinen Aufenthalt? Schreib mir gerne.</p>
+    <p>Du suchst einen Tipp für deinen Aufenthalt? Schreib mir gerne.</p>
     <div class="actions"><a class="button" href={base+'/#lage'}>Lage &amp; Küstenkarte ansehen</a><a class="button secondary" href={base+'/kontakt/'}>Iris nach einem Tipp fragen</a></div>
   </div></main><Footer />
   <script src="../scripts/apartment-shell.ts"></script>
   <script>
     import {apartmentBooking} from '../data/booking-policy.mjs';
     import {readSearchTravel} from '../lib/search-party.mjs';
-    import {syncTravelNavigation} from '../scripts/travel-navigation';
+    import {syncTravelNavigation,readPartyOnly} from '../scripts/travel-navigation';
     const back=document.querySelector<HTMLAnchorElement>('[data-guide-return]')!;
     const id=new URL(location.href).searchParams.get('von');
     if(id && Object.hasOwn(apartmentBooking,id)){
@@ -32,7 +34,8 @@ const base=import.meta.env.BASE_URL.replace(/\/$/,'');
       back.textContent='Zurück zum Apartment '+apartmentBooking[id].name+' →';
     }
     const [target,fields]=location.hash.slice(1).split('?');
-    syncTravelNavigation(readSearchTravel(new URLSearchParams(fields)));
+    const params=new URLSearchParams(fields);
+    syncTravelNavigation(readSearchTravel(params),readPartyOnly(params));
     if(fields && document.querySelectorAll('.walks li').length){
       for(const row of document.querySelectorAll('.walks li')){
         if(row.id===target){row.classList.add('selected');row.scrollIntoView({block:'center'});}

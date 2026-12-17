@@ -15,6 +15,9 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   const id=root.dataset.calendarId || root.dataset.apartment!;
   const verified=Boolean(root.dataset.currency);
   const home=Boolean(root.dataset.calendarId);
+  const holder=home?root.closest<HTMLDetailsElement>('[data-calendar-panel]'):null;
+  // Closed calendars stay dormant, also on focus and in older browsers.
+  const active=()=>!holder || holder.open && !holder.closest('article')?.hidden;
   const form=document.querySelector<HTMLFormElement>(home?'#availability-form':id==='saphir'?'#saphir-travel-form':'#detail-travel');
   const field=(key:string)=>form?.elements.namedItem(key) as HTMLInputElement|null;
   const selection=get('[data-selection]');
@@ -195,7 +198,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
       hideMinimum();maskExpired();
       if(home)update?.(id);
     }
-    if(!nearby || document.visibilityState==='hidden' || !retry.hidden)return;
+    if(!active() || !nearby || document.visibilityState==='hidden' || !retry.hidden)return;
     if(rendered!==month || needsRefresh())void load();
     else{
       schedule();
@@ -209,6 +212,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   };
 
   async function load() {
+    if(!active())return;
     const first = firstMonth();
     if(month<first)month=first;
     if(loadingMonth===month)return;
@@ -296,7 +300,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
   }
   get('[data-month-controls]').hidden=!root.dataset.endpoint;
   if(home)views.set(id,{
-    root,nearby:()=>nearby,
+    root,nearby:()=>nearby && active(),
     check({arrival,departure}){
       if(!retry.hidden)return 'Bitte lade die Kalenderdaten erneut.';
       // The selected calendar must still verify every night. Other calendars
@@ -314,6 +318,9 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
       }
       return '';
     }
+  });
+  holder?.addEventListener('toggle',()=>{
+    if(holder.open){resume();update?.(id);}
   });
   if(home && 'IntersectionObserver' in window){
     nearby=false;

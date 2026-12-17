@@ -2,11 +2,11 @@
 import {fetchOffers,stayPrice,type Travel} from './calendar-offer';
 import {renderCalendarPrice} from './calendar-price';
 import {departureOption,displayDate,linkDateFields,offerClock,setupAlternatives,setupTravelBar,showBreakdown} from './detail-travel';
-import {syncTravelNavigation} from './travel-navigation';
+import {navigationURL,readPartyOnly,syncTravelNavigation} from './travel-navigation';
 import {bookingApartment,euro} from '../data/booking-policy.mjs';
 import {minimumStayMessage,stayNights} from '../lib/apartment-quotes.mjs';
 import {addDays,arrivalStatus} from '../lib/booking-window.mjs';
-import {partyKeys,readParty,readSearchTravel,searchTravelURL} from '../lib/search-party.mjs';
+import {partyKeys,readParty,readSearchTravel} from '../lib/search-party.mjs';
 import {readTravel,todayISO,validDate} from '../lib/travel-search.mjs';
 import {emptyExtras,readApartmentJourney} from '../lib/saphir-travel.mjs';
 
@@ -92,9 +92,8 @@ function render(){
   review.hidden=summary.hidden=flow.hidden=false;
   // Do not suggest a definitive checkout when mandatory costs are unknown.
   existing.hidden=!validTax;
-  find('[data-next-note]').textContent=validTax
-    ? 'Die Anfrage öffnet einen Entwurf für Iris. Bei einer Buchung auf der bisherigen Website gib deine Reise und deine Extras bitte erneut ein und prüfe dort den Endpreis.'
-    : 'Die Kurabgabe ist noch offen. Frage deinen vollständigen Reisepreis bitte bei Iris an.';
+  find('[data-next-note]').hidden=!validTax;
+  find('[data-tax-note]').hidden=validTax;
   action.textContent=validTax?'Zum Reisepreis':'Zur Anfrage';
   sticky();inquiry();
 }
@@ -124,8 +123,9 @@ function refresh(force=false){
   field('children3to15').setCustomValidity(group?'':'Bitte gib insgesamt ein bis fünf Personen ab drei Jahren an.');
   travel=tooLong?null:next;
   journey=travel?readApartmentJourney(params,todayISO(),unit):null;
-  syncTravelNavigation(travel);
-  history.replaceState(history.state,'',searchTravelURL(location.href,travel,location.origin));
+  const party=force ? readPartyOnly(new URLSearchParams(location.search)) : group;
+  syncTravelNavigation(travel,party);
+  history.replaceState(history.state,'',navigationURL(location.href,travel,party));
   find('[data-group-note]').textContent=group
     ? group.totalPeople+' Reisende insgesamt · '+group.guests+' reguläre Schlafplätze · '+group.infants2+' bis 2 Jahre'
     : 'Bitte fülle alle drei Altersgruppen aus. Kleinkinder bis zwei Jahre zählen nicht zur regulären Belegung.';
@@ -226,10 +226,11 @@ document.addEventListener('saphir-tax-result',event=>{tax=(event as CustomEvent)
 function restore(){
   const params=new URLSearchParams(location.search);
   const restored=readSearchTravel(params);
+  const party=restored??readPartyOnly(params);
   const specified=partyKeys.some(k=>params.has(k));
-  const unknown=(!restored && (specified || params.has('guests')));
+  const unknown=(!party && (specified || params.has('guests')));
   for(const key of dateKeys)field(key).value=validDate(params.get(key))?params.get(key)!:'';
-  for(const key of partyKeys)field(key).value=restored?String(restored[key]):unknown?'':key==='adults16'?'2':'0';
+  for(const key of partyKeys)field(key).value=party?String(party[key]):unknown?'':key==='adults16'?'2':'0';
   editor.open=!restored;
   refresh(true);
   if(unknown){

@@ -182,7 +182,7 @@ const profiles: Record<string, Profile> = {
 };
 
 function equipment(a: (typeof comparison)[number], room: Room): typeof saphirEquipment {
-  const dishes = { Ja: 'Geschirrspüler', Mini: 'Mini-Geschirrspüler', Nein: 'Kein Geschirrspüler', 'Nicht bestätigt': null }[a.fields.dishwasher];
+  const dishes = a.dishwasherLabel;
   return [
     { title: 'Wohn- & Essbereich', features: [
       { text: [room.living] },

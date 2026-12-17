@@ -1,9 +1,9 @@
 import {suggestDeparture} from './stay-suggestion';
 import {setupComparison} from './apartment-comparison';
 import {fetchOffers,stayPrice,type Travel,type Result} from './calendar-offer';
-import {syncTravelNavigation} from './travel-navigation';
+import {navigationURL,readPartyOnly,syncTravelNavigation} from './travel-navigation';
 import {addDays,arrivalStatus,bookingWindow} from '../lib/booking-window.mjs';
-import { partyKeys, readParty, readSearchTravel, searchTravelURL, partySummary } from '../lib/search-party.mjs';
+import { partyKeys, readParty, readSearchTravel, partySummary } from '../lib/search-party.mjs';
 import { readTravel, todayISO } from '../lib/travel-search.mjs';
 import { minimumStayMessage } from '../lib/apartment-quotes.mjs';
 const form=document.querySelector<HTMLFormElement>('#directory-search')!;
@@ -37,11 +37,14 @@ function cardState(card:HTMLElement,message:string) {
   card.classList.remove('capacity-mismatch','is-unavailable');
 }
 const originalTargets=new Map(links.map(link=>[link,link.href]));
+let hasParty=false;
 function updateLinks(travel:Travel|null) {
-  syncTravelNavigation(travel);
+  const party=hasParty && !travel ? readParty(new URLSearchParams(new FormData(form) as any)) : null;
+  syncTravelNavigation(travel,party);
+  history.replaceState(null,'',navigationURL(location.href,travel,party));
   const restricted=['request','past'].includes(arrivalStatus(arrival.value));
   links.forEach(link=>{
-    const url=searchTravelURL(originalTargets.get(link)!,travel,location.origin);
+    const url=navigationURL(originalTargets.get(link)!,travel,party);
     if(restricted && link.hasAttribute('data-travel-link')){
       link.href='#directory-search';link.querySelector('[data-directory-label]')!.textContent='Persönlich anfragen';
     }else{
@@ -64,7 +67,6 @@ function invalidate() {
   partyField('children3to15').setCustomValidity(party ? '' : 'Bitte gib ganze, nicht negative Zahlen und insgesamt eine bis fünf Personen ab 3 Jahren an.');
   form.querySelector<HTMLElement>('[data-party-note]')!.textContent=party ? partySummary(party) : 'Bitte vervollständige deine Reisegruppe. Kleinkinder bis 2 Jahre zählen nicht zur regulären Maximalbelegung.';
   const travel=currentTravel(); updateLinks(travel);
-  history.replaceState(null,'',searchTravelURL(location.href,travel,location.origin));
   status.textContent=travel?'Preise und Verfügbarkeit werden aktualisiert …':'Wähle deinen Reisezeitraum und deine Reisegruppe.';
   cards.forEach(card=>cardState(card,travel?'Wird geprüft …':'Preis & Verfügbarkeit nach Reisedatum'));
   compare.clear(travel);
@@ -112,7 +114,7 @@ async function search() {
   }
   controller?.abort(); const request=new AbortController(); controller=request;
   const run=++generation;
-  updateLinks(travel); history.replaceState(null,'',searchTravelURL(location.href,travel,location.origin));
+  updateLinks(travel);
   cards.forEach(card=>cardState(card,'Wird geprüft …'));
   status.textContent='Preise und Verfügbarkeit werden aktualisiert …';
   results.setAttribute('aria-busy','true');
@@ -160,20 +162,24 @@ function refreshExpired(){
 }
 document.addEventListener('visibilitychange',refreshExpired);
 window.addEventListener('focus',refreshExpired);
-function changed() {
+function changed(event?:Event) {
   const key=fingerprint(); if(key===observed)return;
+  // The suggested arrival is set automatically, even after clearing the search.
+  hasParty ||= partyKeys.some(k=>partyField(k)===event?.target || partyField(k).value!==partyField(k).defaultValue);
   observed=key; invalidate();
   if(currentTravel() && form.checkValidity())timer=setTimeout(()=>void search(),300);
 }
 form.addEventListener('input',changed);
 form.addEventListener('change',changed);
 form.addEventListener('submit',event=>{event.preventDefault();changed();});
-document.querySelector('#clear-search')!.addEventListener('click',()=>{form.reset();invalidate();observed=fingerprint();arrival.focus();});
+document.querySelector('#clear-search')!.addEventListener('click',()=>{form.reset();hasParty=false;invalidate();observed=fingerprint();arrival.focus();});
 function restoreSearch() {
   const params=new URLSearchParams(location.search), restored=readSearchTravel(params);
+  const party=restored??readPartyOnly(params);
+  hasParty=!!party;
   const legacy=!partyKeys.some(key=>params.has(key)) ? readTravel(params) : null;
   arrival.value=restored?.arrival || legacy?.arrival || ''; departure.value=restored?.departure || legacy?.departure || '';
-  for(const key of partyKeys) partyField(key).value=restored ? String(restored[key]) : legacy ? '' : key==='adults16' ? '2' : '0';
+  for(const key of partyKeys) partyField(key).value=party ? String(party[key]) : legacy ? '' : key==='adults16' ? '2' : '0';
   invalidate(); observed=fingerprint();
   if(legacy) form.querySelector<HTMLElement>('[data-party-note]')!.textContent=`Übernommen: ${legacy.guests} Personen. Bitte ergänze die drei Altersgruppen; es wird keine Aufteilung angenommen.`;
   if(restored) void search();

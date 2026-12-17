@@ -96,7 +96,7 @@ export function directCheckout(root:HTMLElement){
   if(!payload||!estimate||pending)return;
   const price=quote?.price;
   const total=euro(price?.totalCents ?? estimate.totalCents);
-  const title=price?'Gesamtpreis':'Voraussichtlicher Gesamtpreis';
+  const title=price?'Gesamtpreis':'Vorläufiger Gesamtpreis';
   for(const el of form.querySelectorAll('[data-total]'))el.textContent=title+': '+total;
   const lines:{key:string;label:string;cents:number}[]=price?.lines ?? estimateLines();
   form.querySelector('[data-lines]')!.replaceChildren(...amountRows(lines));
@@ -113,9 +113,13 @@ export function directCheckout(root:HTMLElement){
   document.querySelector('[data-extras-price]')!.textContent=euro(extrasTotal);
   const coupon=amount('coupon');
   discountRow.hidden=!coupon;discountValue.textContent=coupon?euro(coupon):'';
-  document.querySelector('[data-result-amount]')!.textContent=euro(amount('accommodation')+coupon+amount('shortStay'));
-  document.querySelector('[data-result-title]')!.textContent=coupon?'Unterkunftspreis mit Aktionsrabatt':'Unterkunftspreis';
-  document.querySelector('[data-stay-status]')!.textContent=stayPriceLabel(Boolean(price),amount('visitorTax'),extrasTotal);
+  const summary=stayPriceLabel(Boolean(price),amount('visitorTax'),extrasTotal);
+  document.querySelector('[data-result-amount]')!.textContent=total;
+  document.querySelector('[data-result-description]')!.textContent=summary+(coupon?' · Aktionsrabatt berücksichtigt':'');
+  document.querySelector('[data-stay-status]')!.textContent=summary;
+  // The calendar still represents the public selection, before a private code.
+  const calendarLabel=document.querySelector('[data-rate-calendar] [data-offer] .sum dt');
+  if(calendarLabel)calendarLabel.textContent=coupon?'Preis vor Aktionsrabatt':'Vorläufiger Gesamtpreis';
  }
  function estimateLines(){
   return [

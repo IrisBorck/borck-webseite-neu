@@ -50,7 +50,7 @@ const fee = (bookingPolicy.shortStayCents / 100).toLocaleString('de-DE');
       </label>)}
     </fieldset>
   </div>}
-  <div data-offer role="status" data-next-url={home ? base+'/apartments/'+apartment+'/' : '#optional-title'} data-next-label={home ? (apartment==='saphir' ? 'Weiter zur Buchung' : 'Apartment '+name+' ansehen') : 'Weiter zu den Zusatzleistungen'}></div>
+  <div data-offer role="status" data-next-url={home ? base+'/apartments/'+apartment+'/' : '#optional-title'} data-next-label={home ? 'Apartment '+name+' ansehen' : 'Weiter zu den Zusatzleistungen'}></div>
   {home && <button type="button" data-offer-retry hidden>Preis erneut prüfen</button>}
   <p class="calendar-note">Angezeigt werden die Tagesgrundpreise. Deinen individuellen Reisepreis erhältst du nach Auswahl des Reisezeitraums und der Personenzahl.</p>
   <p class="calendar-note">Bei weniger als {minimum === 5 ? 'fünf' : minimum} Nächten einmalig {fee} € Kurzreisezuschlag.</p>

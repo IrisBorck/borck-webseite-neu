@@ -10,7 +10,7 @@ assert.ok(!html.includes('viewer-description'));
 assert.ok(!html.includes('Buchungen sind hier noch nicht möglich'));
 assert.match(html,/data-preview-handoff[^>]*href="https:\/\/api\.nordsee-buesum-fewo\.de\/pilot\/direct\/"/);
 assert.doesNotMatch(html,/data-booking-window|data-booking-frame|https:\/\/booking\.smoobu\.com/);
-for(const s of ['Wohn- &amp; Essbereich','Einbauküche','Induktionskochfeld','Backofen mit Mikrowellenfunktion','Geschirrspüler','Kühlschrank mit Gefrierfach','Kaffeemaschine','Wasserkocher','Toaster','Haartrockner','180 cm','90 cm','Etagenbett','Kopfkissen','Bettdecken','SAT-Anschluss','DAB+','Fahrradträger','Münzwaschmaschine','Münztrockner','Babybett','Hochstuhl','Zweiter Hund','Weitere Entfernungen anzeigen','Mehr zu Lage &amp; Anfahrt','Berechnung anzeigen','Saphir direkt buchen']) assert.ok(html.includes(s),s);
+for(const s of ['Wohn- &amp; Essbereich','Einbauküche','Induktionskochfeld','Backofen mit Mikrowellenfunktion','Geschirrspüler','Kühlschrank mit Gefrierfach','Kaffeemaschine','Wasserkocher','Toaster','Haartrockner','180 cm','90 cm','Etagenbett','Kopfkissen','Bettdecken','SAT-Anschluss','DAB+','Fahrradträger','Münzwaschmaschine','Münztrockner','Babybett','Hochstuhl','Zweiter Hund','Weitere Entfernungen anzeigen','Mehr zu Lage &amp; Anfahrt','Berechnung anzeigen','Zur geschützten Simulation','innerhalb von 7 Tagen nach der Buchungsbestätigung','30 Tage oder weniger','bis einschließlich 30 Tage vor Anreise kostenfrei','3 bis 15 Jahren','bis einschließlich 2 Jahre']) assert.ok(html.includes(s),s);
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(ids.length,new Set(ids).size,'eindeutige IDs');
 for(const [,id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(id),`Anker ${id}`);

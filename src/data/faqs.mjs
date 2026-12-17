@@ -1,3 +1,4 @@
+import {payments, cancellation, ageGroups} from './booking-notices.mjs';
 import {bookingPolicy as policy, euro} from './booking-policy.mjs';
 import {extraPrices} from './extras.mjs';
 import {house} from './house.mjs';
@@ -18,7 +19,7 @@ export default [
     name: "Ist Direktbuchung möglich?",
     acceptedAnswer: {
       "@type": "Answer",
-      text: `<p class="rteBlock"><strong>Ja – ganz unkompliziert</strong> und <strong>ohne Portalgebühren</strong>. Du kannst die Verfügbarkeit direkt auf der Website prüfen und online buchen. <strong>Wenn du Fragen hast, ruf gern kurz an – ich helfe sofort weiter: ${house.phoneDisplay}.</strong></p>`
+      text: `<p>Ja, du kannst direkt bei mir buchen. Prüfe zuerst deine Reisedaten bei der gewünschten Wohnung. Die Preisprüfung, eine Anfrage oder eine Simulation reservieren nichts.</p><p>Wenn du lieber persönlich buchen möchtest, <a href="tel:${house.telephone}">ruf mich gern an</a>.</p>`
     }
   },
   {
@@ -26,8 +27,16 @@ export default [
     name: "Wie und wann muss ich bezahlen?",
     acceptedAnswer: {
       "@type": "Answer",
-      text: `<p>Du kannst <strong>per Überweisung oder Kreditkarte</strong> bezahlen. Welche Zahlungsoptionen für deine Buchung angeboten werden, siehst du im Buchungsformular.</p><p>Regulär zahlst du zunächst <strong>${compactEuro(policy.depositCents)} Anzahlung innerhalb von ${policy.depositDays} Tagen nach der Buchungsbestätigung</strong>. Der <strong>Restbetrag ist ${policy.balanceDays} Tage vor Anreise</strong> fällig. Bei einer <strong>Buchung innerhalb von ${policy.balanceDays} Tagen vor Anreise</strong> ist der <strong>Gesamtbetrag sofort fällig</strong>.</p><p>Eine zusätzliche Auswahl <strong>„Gesamtbetrag jetzt bezahlen“</strong> ist für die künftige eigene Buchungsmaske vorgesehen und steht hier noch nicht als eigene Funktion bereit. Eine automatische Kartenabbuchung wird durch diese Angaben nicht ausgelöst.</p>`
+      text: `<p>Je nach Buchungsweg kannst du per Überweisung oder Kreditkarte bezahlen. Maßgeblich sind die Zahlungsarten im Buchungsformular.</p>${payments.map(text=>`<p>${text}</p>`).join('')}`
     }
+  },
+  {
+    '@type':'Question',name:'Wie kann ich meine Buchung stornieren?',
+    acceptedAnswer:{'@type':'Answer',text:`${cancellation} Bei einer Portalbuchung gelten die dort vereinbarten Bedingungen.`}
+  },
+  {
+    '@type':'Question',name:'Wie gebe ich mitreisende Kinder an?',
+    acceptedAnswer:{'@type':'Answer',text:ageGroups}
   },
   {
     "@type": "Question",

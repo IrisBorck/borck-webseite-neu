@@ -44,17 +44,35 @@ assert.equal([...$('.hero-google').children].map(el=>el.textContent.trim()).join
 assert.equal($('.hero-google').href,'https://www.google.com/maps?cid=18045129901455022857');
 assert.equal($('[data-apartment=saphir] a.button').href,base+'apartments/saphir/');
 assert.equal($('#apartment-saphir'),null);
+assert.equal($('[data-home-compare]').href,base+'apartments/');
+for(const {id} of searchApartments){
+  assert.equal($('[data-calendar-jump='+id+']').hash,'#'+id+'-calendar-title');
+  assert.equal($('#'+id+'-calendar-title').closest('details').dataset.calendarPanel,id);
+  assert(!$('[data-calendar-panel='+id+']').open);
+  assert($('[data-apartment='+id+'] .home-facts').textContent.trim().length);
+}
 for (const card of w.document.querySelectorAll('[data-apartment]')) assert.equal(card.querySelector('a.button').href,base+'apartments/'+card.dataset.apartment+'/');
 assert.match($('[type=submit]').textContent,/Preise & Verfügbarkeit prüfen/);
 for(const obsolete of ['keine Live-Verfügbarkeit','Buchungen sind hier noch nicht möglich','Zur Freigabe:','keine Buchungen oder Zahlungen möglich','Sie bietet keinen Buchungsabschluss','Deine Datumsauswahl bleibt im Browser','24/7 anreisen'])assert.ok(!w.document.body.textContent.includes(obsolete),obsolete);
 const payment=[...w.document.querySelectorAll('.faq-list details')].find(el=>el.querySelector('summary').textContent.includes('Wie und wann'));
-for(const text of ['Überweisung oder Kreditkarte','50 €','30 Tage','Gesamtbetrag sofort','Gesamtbetrag jetzt bezahlen','noch nicht als eigene Funktion'])assert.ok(payment.textContent.includes(text),text);
+for(const text of ['Überweisung oder Kreditkarte','50 €','nach der Buchungsbestätigung','30 Tage oder weniger','Gesamtbetrag sofort'])assert.ok(payment.textContent.includes(text),text);
+assert.ok(!payment.textContent.includes('Gesamtbetrag jetzt bezahlen'));
 assert.ok(!payment.textContent.includes('gesamte Reisepreis bei der Buchung'));
 const fill=(selector,value)=>{const input=$(selector);input.value=value;event(w,input,'input');event(w,input,'change');};
+const groupOnly={adults16:'1',children3to15:'2',infants2:'1'};
+for(const [name,value] of Object.entries(groupOnly))fill('[name='+name+']',value);
+const groupLink=new URL($('[data-home-compare]').href);
+assert.deepEqual(Object.fromEntries(groupLink.searchParams),groupOnly);
+const returned=await page('dist/index.html','src/scripts/home.ts',base+groupLink.search);
+for(const [name,value] of Object.entries(groupOnly))assert.equal(returned.$('[name='+name+']').value,value);
+assert.equal(returned.$('#departure').value,'');
+assert.equal(returned.requests.length,0);
+returned.w.close();
 fill('#arrival','2026-10-05');fill('#departure','2026-10-09');fill('[name=adults16]','2');fill('[name=children3to15]','1');fill('[name=infants2]','1');
 assert.equal(event(w,form,'submit'),true,'Valid submission must retain native GET navigation');
 const target=new URL(form.action);target.search=new w.URLSearchParams(new w.FormData(form)).toString();
 assert.deepEqual(Object.fromEntries(target.searchParams),{arrival:'2026-10-05',departure:'2026-10-09',adults16:'2',children3to15:'1',infants2:'1'});
+assert.deepEqual(Object.fromEntries(new URL($('[data-home-compare]').href).searchParams),{...Object.fromEntries(target.searchParams),guests:'3'});
 assert.equal(home.requests.length,0,'Homepage must never fetch availability');
 for(const [arrival,departure,guests] of [['2026-10-09','2026-10-09','2'],['2026-10-10','2026-10-09','2'],['2026-09-29','2026-10-09','2'],['','2026-10-09','2'],['2026-02-30','2026-10-09','2'],['2026-10-05','2026-10-09','6']]) {
   fill('#arrival',arrival);fill('#departure',departure);fill('[name=adults16]',guests);fill('[name=children3to15]','0');fill('[name=infants2]','0');
@@ -71,7 +89,7 @@ for(const opener of w.document.querySelectorAll('[data-open]')) {
   opener.click();const dialog=w.document.getElementById(opener.dataset.open);assert.equal(dialog.open,true);
   dialog.querySelector('.dialog-close').click();assert.equal(dialog.open,false);assert.equal(w.document.activeElement,opener);
 }
-for (const [filter,count] of [['zwei',7],['vier',5],['fuenf',1]]) {
+for (const [filter,count] of [['ground',3],['zwei',7],['vier',5],['fuenf',1]]) {
   $(`[data-filter=${filter}]`).click();
   assert.equal($('#filter-status').textContent, count+' '+(count===1?'Apartment':'Apartments')+' zur Auswahl');
 }

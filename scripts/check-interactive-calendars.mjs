@@ -68,10 +68,22 @@ try{
         continue;
       }
       assert.equal(loads.size,0,'No initial off-screen requests');
+      if(width<=390){
+        await page.locator('#iris').evaluate(el=>el.scrollIntoView({block:'start'}));
+        await page.locator('.mobile-booking').waitFor({state:'visible'});
+      }
+      await page.locator('[data-filter=balkon]').click();
+      assert(await page.locator('[data-apartment=saphir]').isHidden());
+      await page.locator('[data-apartment=smaragd]').scrollIntoViewIfNeeded();
+      await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+      assert.equal(loads.size,0,'Closed calendars stay dormant while scrolling');
+      await page.locator('[data-calendar-jump=saphir]').click();
+      await page.locator('[data-calendar-id=saphir] table:visible').waitFor();
+      assert.equal(loads.size,1,'Only the chosen month was loaded');
+      assert.equal(await page.locator('[data-calendar-panel][open]').count(),1);
+      assert.equal(await page.locator('[data-filter=alle]').getAttribute('aria-pressed'),'true');
       for(const id of calendarProperties.keys()){
-        const root=page.locator('[data-calendar-id='+id+']');
-        await root.scrollIntoViewIfNeeded();
-        await root.locator('table:visible').waitFor();
+        const root=await openCalendar(page,id);
         const text=await root.locator('[data-day="2026-12-30"]').innerText();
         assert(text.includes('€') && text.includes(String(100 + [...calendarProperties.keys()].indexOf(id))));
       }
@@ -109,7 +121,7 @@ try{
       assert.equal(await root.locator('td.in-range').count(),1);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await root.locator('table').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
-      const card=root.locator('..');
+      const card=page.locator('[data-apartment=saphir]');
       await card.locator('img').first().evaluate(img=>img.decode());
       if(width>=768)await card.screenshot({path:output+'/kalender-'+width+'.jpg',type:'jpeg',quality:80});
       else await root.screenshot({path:output+'/kalender-'+width+'.jpg',type:'jpeg',quality:84});
@@ -117,7 +129,10 @@ try{
       await panel.locator('summary').click();
       assert(await panel.locator('.choices').isHidden());
       await panel.locator('summary').click();
+      await page.locator('[data-calendar-panel=rubin] > summary').click();
+      assert(await page.locator('[data-calendar-id=rubin]').isHidden());
       await panel.locator('[data-jump=rubin]').click();
+      assert(await page.locator('[data-calendar-id=rubin]').isVisible());
       await page.waitForURL(/#rubin-calendar-title$/);
       assert.equal(await page.locator('#arrival').inputValue(),'2026-12-30');
       assert.equal(await page.locator('#departure').inputValue(),'2027-01-02');
@@ -172,13 +187,20 @@ try{
   }
 }finally{await browser.close();}
 
+async function openCalendar(page,id){
+  const panel=page.locator('[data-calendar-panel='+id+']');
+  if(!await panel.evaluate(el=>el.open))await panel.locator(':scope > summary').click();
+  const calendar=page.locator('[data-calendar-id='+id+']');
+  await calendar.scrollIntoViewIfNeeded();
+  await calendar.locator('table:visible').waitFor();
+  return calendar;
+}
+
 async function checkLayout(page){
   await page.evaluate(()=>document.fonts.ready);
   for(const id of calendarProperties.keys()){
-    const calendar=page.locator('[data-calendar-id='+id+']');
-    const card=calendar.locator('..');
-    await calendar.scrollIntoViewIfNeeded();
-    await calendar.locator('table:visible').waitFor();
+    await openCalendar(page,id);
+    const card=page.locator('[data-apartment='+id+']');
     await card.locator('img').first().evaluate(img=>img.decode());
     if(id==='saphir')await card.screenshot({path:output+'/tablet-ohne-preis.jpg',quality:90,timeout:90000});
   }
@@ -194,8 +216,8 @@ async function checkLayout(page){
       }
       const fits=[el,...el.querySelectorAll('.rate-calendar,label,fieldset,.legend,[data-offer]')]
         .every(e=>e.scrollWidth<=e.clientWidth+1);
-      return [el.dataset.apartment,{photo:box('.card-photo'),copy:box('.card-copy'),button:box('.card-copy a'),
-        cal:box('.rate-calendar'),gap:Math.round(parseFloat(getComputedStyle(el).rowGap)),fits}];
+      return [el.dataset.apartment,{photo:box('.card-photo'),copy:box('.card-copy'),button:box('.view-unit'),
+        cal:box('.own-calendar'),gap:Math.round(parseFloat(getComputedStyle(el).rowGap)),fits}];
     })));
   };
   const before=new Map();
