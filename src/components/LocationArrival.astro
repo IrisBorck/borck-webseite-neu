@@ -16,9 +16,11 @@ const map = base+'/images/kuestenkarte-kartenwerk-02401342050427.jpg';
       <div class="arrival-copy">
         <h3>So findest du zum Haus Aquamarin</h3>
         <address><strong>{house.name}</strong><br />{house.street}<br />{house.postalCode} {house.city}</address>
-        <p><strong>Mit dem Auto:</strong> Fahre über Heide in Richtung Büsum. Am Haus steht dir ein kostenloser Parkplatz zur Verfügung.</p>
-        <p><strong>Mit der Bahn:</strong> Reise über Heide bis zum Bahnhof Büsum. Von dort erreichst du das Haus zu Fuß oder mit einem Taxi.</p>
-        <p>Dein Fahrrad kannst du in der abschließbaren Fahrradgarage unterstellen.</p>
+        <p><strong>Mit dem Auto</strong><br />Aus Richtung Hamburg fährst du auf der <b>A23</b> bis zur <b>Ausfahrt 2 – Heide-West</b>. Von dort folgst du der <b>B203</b> Richtung Büsum. Direkt am Haus steht dir ein kostenloser Parkplatz zur Verfügung.</p>
+        <p><strong>Mit der Bahn</strong><br />Reise über Heide bis zum <b>Bahnhof Büsum</b>. Von dort erreichst du das Haus zu Fuß oder mit einem Taxi.<br />
+          <a class="text-link" href="https://www.taxirechner.de/ort/buesum-25761.html" target="_blank" rel="noopener noreferrer">Taxikosten in Büsum schätzen <NewTabHint /></a>
+        </p>
+        <p>Dein Fahrrad kannst du in der abschließbaren <b>Fahrradgarage</b> unterstellen.</p>
         <p><strong>Anreise</strong> ab {house.checkIn} Uhr · <strong>Abreise</strong> bis {house.checkOut} Uhr</p>
       </div>
       <div class="nearby">
@@ -29,7 +31,7 @@ const map = base+'/images/kuestenkarte-kartenwerk-02401342050427.jpg';
     </div>
     <section class="planner" aria-labelledby="planner-title" data-route-planner data-key={key} data-destination={destination}>
       <p class="eyebrow">Routenplaner</p><h3 id="planner-title">Von deiner Haustür bis an den Deich</h3>
-      {key ? <>
+      {key && <>
         <p>Wenn du die Route lädst, werden dein Startort und technische Daten wie deine IP-Adresse an Google Maps übermittelt. Wir speichern deinen Startort nicht. Mehr dazu in unserer <a href={base+'/datenschutz/'}>Datenschutzerklärung</a>.</p>
         <button class="button secondary" type="button" id="prepare-route" aria-expanded="false" aria-controls="route-input">Routenplanung aktivieren</button>
         <form id="route-input" hidden autocomplete="off">
@@ -43,13 +45,13 @@ const map = base+'/images/kuestenkarte-kartenwerk-02401342050427.jpg';
         </form>
         <div id="route-result"></div>
         <noscript><p>Für die eingebettete Route benötigst du JavaScript. Alternativ kannst du Google Maps direkt öffnen.</p></noscript>
-      </> : <p>Die Routenplanung hier auf der Seite ist noch nicht eingerichtet. Wenn du möchtest, kannst du deinen Startort direkt bei Google Maps eingeben.</p>}
-      <a class="text-link" href={external.href} target="_blank" rel="noopener noreferrer">Route extern bei Google Maps planen <NewTabHint /></a>
+      </>}
+      <a class="text-link" href={external.href} target="_blank" rel="noopener noreferrer">Route mit Google Maps planen <NewTabHint /></a>
     </section>
     <div class="arrival-grid region">
       <div><p class="eyebrow">Regionale Orientierung</p><h3>Büsum – dein Ankerplatz für die gesamte Küste.</h3>
-        <p>Das Haus Aquamarin ist nicht nur ideal für entspannte Tage am Meer, sondern auch ein wunderbarer Ausgangspunkt, um Dithmarschen und die schleswig-holsteinische Nordseeküste zu entdecken.</p>
-        <p>Ob St. Peter-Ording, Friedrichskoog, Tönning, Heide oder Husum – von hier aus stehen dir viele Wege offen.</p>
+        <p>Das Haus Aquamarin ist nicht nur ideal für entspannte Tage am Meer, sondern auch ein wunderbarer Ausgangspunkt, um <b>Dithmarschen</b> und die schleswig-holsteinische <b>Nordseeküste</b> zu entdecken.</p>
+        <p>Ob <b>St. Peter-Ording</b>, <b>Friedrichskoog</b>, <b>Tönning</b>, <b>Heide</b> oder <b>Husum</b> – von hier aus stehen dir viele Wege offen.</p>
         <p>Entdecke die Region ganz nach deinem eigenen Rhythmus.</p>
       </div>
       <figure><a href={map} target="_blank" rel="noopener noreferrer"><img src={map} srcset={base+'/images/kuestenkarte-kartenwerk-960.webp 960w, '+map+' 1969w'} sizes="(max-width:760px) 100vw, (max-width:1280px) 48vw, 570px" width="1969" height="1041" alt="Übersichtskarte der Nordseeküste rund um Büsum mit Dithmarschen, Heide, St. Peter-Ording und Friedrichskoog." loading="lazy" decoding="async" /><span class="text-link">Karte in Originalgröße öffnen <NewTabHint /></span></a>
@@ -84,6 +86,7 @@ const map = base+'/images/kuestenkarte-kartenwerk-02401342050427.jpg';
 </script>
 <style>
   .arrival > .container > header {max-width:none}
+  .arrival b{font-weight:650}
   #route-input fieldset {border:0;margin:0;padding:0;min-width:0}
   #route-input fieldset label {display:inline-flex;align-items:center;gap:.25rem;margin-right:.5rem}
   #route-input fieldset input {width:auto;accent-color:var(--navy)}

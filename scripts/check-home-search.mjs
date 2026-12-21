@@ -80,7 +80,7 @@ for(const [arrival,departure,guests] of [['2026-10-09','2026-10-09','2'],['2026-
 }
 fill('#arrival','2026-10-05');fill('#departure','2026-10-09');fill('[name=adults16]','2');fill('[name=children3to15]','1');fill('[name=infants2]','1');
 payment.open=true;w.dispatchEvent(new w.PageTransitionEvent('pageshow',{persisted:true}));
-assert.equal(payment.open,false);assert.equal($('#arrival').value,'2026-10-05');assert.equal($('[name=adults16]').value,'2');assert.equal($('[name=children3to15]').value,'1');assert.equal($('[name=infants2]').value,'1');
+assert.equal(payment.open,true,'An open FAQ survives browser Back');assert.equal($('#arrival').value,'2026-10-05');assert.equal($('[name=adults16]').value,'2');assert.equal($('[name=children3to15]').value,'1');assert.equal($('[name=infants2]').value,'1');
 assert.equal(event(w,form,'submit'),true,'Back-restored form can be submitted again');
 $('.menu-toggle').click();assert.equal($('.menu-toggle').getAttribute('aria-expanded'),'true');
 w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));

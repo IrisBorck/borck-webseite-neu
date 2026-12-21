@@ -41,7 +41,7 @@ let hasParty=false;
 function updateLinks(travel:Travel|null) {
   const party=hasParty && !travel ? readParty(new URLSearchParams(new FormData(form) as any)) : null;
   syncTravelNavigation(travel,party);
-  history.replaceState(null,'',navigationURL(location.href,travel,party));
+  history.replaceState(history.state,'',navigationURL(location.href,travel,party));
   const restricted=['request','past'].includes(arrivalStatus(arrival.value));
   links.forEach(link=>{
     const url=navigationURL(originalTargets.get(link)!,travel,party);

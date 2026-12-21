@@ -65,10 +65,8 @@ function syncDates(event?:Event) {
 form.addEventListener('input', syncDates);
 form.addEventListener('change', syncDates);
 syncDates();
-// Reset native restored accordion state on initial load and back/forward navigation.
-function closeFaqs() { document.querySelectorAll<HTMLDetailsElement>('.faq-list details').forEach(d => d.open = false); }
-closeFaqs();
-window.addEventListener('pageshow', () => { closeFaqs(); syncDates(); });
+// The current history entry owns the FAQ state, including back/forward navigation.
+window.addEventListener('pageshow', () => syncDates());
 form.addEventListener('submit', e => {
   syncDates();
   if (!form.reportValidity() || !readSearchTravel(new URLSearchParams(new FormData(form) as any))) e.preventDefault();

@@ -160,7 +160,7 @@ function updateURL(next:ReturnType<typeof readSearchTravel>) {
   const url=navigationURL(location.href,next,party);
   if(!simulation)syncTravelNavigation(next,party);
   if(new URL(back.href).origin===location.origin)back.href=navigationURL(back.href,next,party).href;
-  history.replaceState(null,'',url);
+  history.replaceState(history.state,'',url);
 }
 const minimumButton=document.querySelector<HTMLButtonElement>('[data-minimum-option]')!;
 const alternatives=setupAlternatives('saphir',back.href);
@@ -312,7 +312,7 @@ function restore(){
   if(entry){
     extras=entry.extras;
     entryStep=entry.step;
-    history.replaceState(null,'',location.pathname+location.search);
+    history.replaceState(history.state,'',location.pathname+location.search);
   }
   automatic=Boolean(next);editor.open=!next;
   acceptJourney(next);
@@ -326,7 +326,7 @@ function restore(){
     groupNote.textContent='Für deine Suche mit '+compared.guests+' Personen ab 3 Jahren brauchst du mehr Platz. Deine Reisegruppe bleibt beim Vergleich erhalten.';
     back.textContent='Größere Wohnungen für diese Reise vergleichen';
   } else if(!next && legacy){
-    const url=travelURL(location.href,legacy,location.origin);history.replaceState(null,'',url);
+    const url=travelURL(location.href,legacy,location.origin);history.replaceState(history.state,'',url);
     groupNote.textContent=`Übernommen: ${legacy.guests} Personen. Bitte gib einmal an, wie viele davon ab 16, 3–15 bzw. bis 2 Jahre alt sind. Es wird keine Aufteilung angenommen.`;
   }
   validate();

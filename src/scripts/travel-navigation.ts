@@ -30,6 +30,7 @@ export function syncTravelNavigation(travel:Trip,party?:Party) {
   const trip=navigationURL(home.pathname,travel,party).search;
 
   for(const link of document.querySelectorAll<HTMLAnchorElement>('a[href]')){
+    if(link.hasAttribute('data-origin-return'))continue;
     const url=new URL(link.href,location.href);
     if(url.origin!==location.origin || link.getAttribute('href')?.startsWith('#'))continue;
     if(url.pathname===home.pathname+'reisefuehrer/'){
