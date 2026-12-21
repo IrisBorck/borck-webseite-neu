@@ -11,3 +11,28 @@
 **Geplanter URL-Wechsel (noch keine Redirects):** Die am 27.11.2026 gelesene [aktuelle Sitemap](https://www.nordsee-buesum-fewo.de/sitemap.xml) enthält Startseite, /apartments, /ueber-mich und sieben Wohnungen. / bleibt /; /apartments → /apartments/; /saphir, /rubin, /opal, /tuerkis, /topas, /bernstein und /smaragd jeweils → /apartments/{id}/. Die sechs Kurzdetailseiten verweisen vorläufig zur bestehenden Buchung; *vor* einer Weiterleitung dieser Alt-URLs müssen vollständige Ersatzseiten mit freigegebenem Buchungsweg vorliegen. /ueber-mich bündelt heute Vorstellung, Kontakt und AGB: erst passende rechtliche Zielseiten bereitstellen und bestehende Links mit #AGBundBuchungsbedingungen migrieren; danach eine beständige Zielseite mit erreichbaren Alt-Ankern vorsehen. Aktuelle Alt-URLs inklusive externer Backlinks und Search-Console-Landingpages beim Wechsel erfassen, 301-Mapping auf Schleifen/404 testen, erst dann auf gesonderte Freigabe aktivieren. Alte Suchmaschinen-Sitemap nicht vorab ersetzen.
 
 **Roadmap Agentenanfragen:** Eine künftige MCP- oder HTTP-Leseoperation liefert Stammdaten mit stabiler Wohnungskennung. Reisezeitraum (lokale Kalendertage), Altersgruppen und optionale Leistungen bleiben explizite Parameter. Verfügbarkeit und Übernachtungspreis kommen frisch aus der bestehenden lesenden API/Smoobu; keine dauerhaften Preise im Markup. Die serverseitige Angebotsfunktion verwendet weiterhin bestehende Tarifversionen und Regeln für Zuschläge, Extras, Kurabgabe und Zahlung. Antwort: eindeutige Angebots-ID, Wohnung, Gästegruppe, Zeitraum, Währung/Beträge in Cent, nachvollziehbare Trennung Pflicht-/Wahlleistungen und Ablaufzeit. Keine personenbezogenen Daten im öffentlichen Leseaufruf. Später eine kurzlebige und zweckgebundene Übergabe ins geschützte Formular für Gastdaten und ausdrückliche Bestätigung vorsehen. Bei geänderten Preisen neues Angebot; bestehende Transaktionslogik mit Wiederholungsschutz, Rücklesen und Prüfstatus wiederverwenden. Keine autonomen Schreibrechte für Assistenten, kein öffentlicher Buchungsendpunkt, keine zusätzliche KI-Infrastruktur in Paket 2.
+
+## Startseite und Kalenderleiste · 21. Dezember 2026
+
+Ausgangspunkt ist `f779db9`. Der Quelltext enthält Hausname und Ort im Titel, die Lage im Panorama und die wichtigsten Antworten ohne JavaScript.
+
+- **Weg und Parkplatz.** Unter [Lage und Anfahrt](https://www.nordsee-buesum-fewo.de/#lage) stehen der Weg zum Zugang der Familienlagune Perlebucht (ca. 400 m, fünf Minuten) und der kostenlose Parkplatz direkt am Haus.
+- **Zu zweit mit Hund.** „Urlaub mit Hund“ gilt für alle sieben Wohnungen. Die Karte Bernstein unter „Alle Apartments auf einen Blick“ nennt Erdgeschoss, zwei Personen, eigenen Eingang und eine Stufe. Weitere Schwellen bei Bedarf mit Iris klären.
+- **Wohnungsabgleich.** Karten, Vergleich und strukturierte Daten nennen bei Topas ca. 76 m². Eine ältere Kurzangabe von ca. 60 m² weicht ab. Die aktuelle Angabe bleibt bis zur Einzelprüfung stehen. Für Saphir und Türkis gelten die neueren Bestätigungen zu Terrasse bzw. Balkon aus [C.4](../PROJEKTSTAND-7.13-C.4.md). Offene Ausstattungsangaben stehen in [D.2](714D-Wohnungen.md).
+
+Die Prüfung `npm run build:production:check` liest lokale Dateien ohne JavaScript. Sie vergleicht unter anderem Wohnungskennungen, Personenzahlen, Etagen, Flächen, Hundehinweis und Gehzeiten. `npm run test:home-return` prüft die Leiste im Vorschau-Build mit simulierten Monatsdaten. Für die spätere Online-Abnahme bleiben diese Punkte offen.
+
+### Geräteprüfung nach Freigabe
+
+- [ ] In Safari auf dem iMac und dem iPhone die Startseite laden. Beim Scrollen dürfen keine sieben Monatsabrufe starten.
+- [ ] Auf **beiden Geräten** nacheinander Saphir, Rubin, Opal, Türkis, Topas, Bernstein und Smaragd öffnen. Pro Name die Markierung, das richtige Apartment, den gefüllten Monat und den Folgemonat kontrollieren. Danach wieder schließen. Keine Buchung auslösen.
+- [ ] Am iMac die Hinweise mit Maus und Tab und die Auswahl mit Enter prüfen. Am iPhone muss ein Tipp auf Symbol oder Namen reichen.
+
+### Kurze Prüfliste zum Domainwechsel
+
+- [ ] Alte Einstiegsadressen und Anker mit der aktuellen Liste abgleichen. Gleich gebliebene URLs direkt ausliefern, geänderte dauerhaft in einem Schritt zum passenden Ziel leiten. Keine Schleifen oder 404 bei den bisherigen Einstiegen.
+- [ ] Die tatsächliche Startseite `https://www.nordsee-buesum-fewo.de/` und alle sieben Wohnungsseiten per HTTP prüfen. Status 200, richtiger Inhalt ohne JavaScript, Canonical zum endgültigen Ziel, keine widersprechenden HTML- oder HTTP-Indexierungsvorgaben. Vorschauen weiter auf `noindex` halten.
+- [ ] Öffentliche Seiten, Bilder, robots.txt und sitemap.xml auch hinter dem Server- oder CDN-Schutz für Googlebot und OAI-SearchBot prüfen. Private Bereiche müssen ohne Anmeldung gesperrt bleiben. Bestehende Regeln für GPTBot und Google-Extended unverändert lassen.
+- [ ] In der Google Search Console die passende Property und die Sitemap prüfen, Live-URL-Test und spätere Indexkontrolle durchführen. Unter „Einstellungen → Generative KI-Funktionen der Google Suche“ den wirksamen Status einschließlich Vererbung dokumentieren. Sichtbarkeit in Ergebnissen lässt sich lokal nicht nachweisen.
+
+Hilfen für den Wechsel · [Google zur URL-Migration](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes?hl=de) · [Google zur Freigabe für generative KI](https://support.google.com/webmasters/answer/16908024?hl=de) · [OpenAI zu Such- und Trainingscrawlern](https://developers.openai.com/api/docs/bots)

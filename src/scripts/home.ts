@@ -1,3 +1,4 @@
+import './calendar-links';
 import {readPartyOnly,syncTravelNavigation} from './travel-navigation';
 import { readParty, readSearchTravel, partySummary } from '../lib/search-party.mjs';
 import { todayISO, validDate } from '../lib/travel-search.mjs';

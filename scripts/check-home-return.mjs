@@ -5,6 +5,7 @@ import {resolve,sep} from 'node:path';
 import {chromium} from 'playwright';
 import executable from '@sparticuz/chromium';
 import {searchApartments} from '../src/data/apartment-search.mjs';
+import {apartmentBooking} from '../src/data/booking-policy.mjs';
 import {distances} from '../src/data/distances.mjs';
 import {house} from '../src/data/house.mjs';
 import {previewBase} from '../src/data/site.mjs';
@@ -49,6 +50,71 @@ async function localRoute(route,loads,errors){
   return route.abort();
 }
 
+async function checkCalendarBar(page,loads){
+  const {width,height}=page.viewportSize();
+  const touch=width===390;
+  const bar=page.locator('.calendar-links');
+  const jumps=bar.locator('a[data-calendar-jump]');
+  assert.deepEqual(await jumps.evaluateAll(list=>list.map(a=>a.dataset.calendarJump)),ids);
+  assert.equal(await bar.locator('svg').count(),ids.length);
+  await page.evaluate(()=>document.fonts.ready);
+  for(const w of touch?[320,360,768,width]:[width]){
+    if(page.viewportSize().width!==w)await page.setViewportSize({width:w,height});
+    const boxes=await jumps.evaluateAll(list=>list.map(a=>{
+      const {top,left,right,width,height}=a.getBoundingClientRect();
+      return {top,left,right,width,height,icon:a.querySelector('svg[aria-hidden=true]')?.getBoundingClientRect().width};
+    }));
+    for(const box of boxes){
+      assert(box.icon>0&&box.width>=44&&box.height>=44,'Calendar link or icon too small at '+w);
+      assert(box.left>=0&&box.right<=w,'Calendar link outside the viewport at '+w);
+    }
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Overflow at '+w);
+    if(w===1440)assert(boxes.every(b=>Math.abs(b.top-boxes[0].top)<1),'Desktop calendar links must share a row');
+  }
+  for(const id of ids)await page.locator('[data-calendar-panel='+id+']').scrollIntoViewIfNeeded();
+  await page.locator('#fragen').scrollIntoViewIfNeeded();
+  assert.deepEqual(loads,[],'Scrolling must not fetch calendars');
+  for(const [i,id] of ids.entries()){
+    const label='Direkt zum Kalender von '+apartmentBooking[id].name;
+    const jump=bar.getByRole('link',{name:label,exact:true});
+    assert.equal(await jump.getAttribute('href'),'#'+id+'-calendar-title');
+    const tooltip=jump.locator('[role=tooltip]');
+    assert.equal((await tooltip.textContent()).trim(),label);
+    await bar.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    if(touch){
+      await jump.tap();
+    }else{
+      if(i===1){
+        await page.mouse.move(1,1);
+        await jumps.first().focus();
+        await page.keyboard.press('Tab');
+        assert(await jump.evaluate(a=>a.matches(':focus-visible')));
+      }else await jump.hover();
+      await page.waitForFunction(id=>{
+        const tip=document.querySelector('[data-calendar-jump='+id+'] [role=tooltip]');
+        const style=getComputedStyle(tip),box=tip.getBoundingClientRect();
+        return style.visibility==='visible'&&Number(style.opacity)>0&&box.width>0&&
+          box.left>=0&&box.right<=innerWidth&&box.top>=0&&box.bottom<=innerHeight;
+      },id);
+      assert.deepEqual(loads,ids.slice(0,i),'Focus and hover must not fetch calendars');
+      if(i===1){
+        await page.keyboard.press('Escape');
+        await tooltip.waitFor({state:'hidden'});
+        await page.keyboard.press('Enter');
+      }
+      else await jump.click();
+    }
+    const panel=page.locator('[data-calendar-panel='+id+']');
+    await panel.locator('table:visible [data-day]').first().waitFor();
+    await bar.locator('[data-calendar-jump='+id+'][aria-current=true]').waitFor();
+    assert.equal(await bar.locator('[aria-current=true]').count(),1);
+    assert.equal(await page.locator('[data-calendar-panel][open]').count(),1);
+    assert.deepEqual(loads,ids.slice(0,i+1),'Each direct link must load only its own month');
+    await panel.locator('summary').first().click();
+    await bar.locator('[aria-current=true]').waitFor({state:'detached'});
+  }
+}
+
 async function checkHome(page,loads){
   const order=['.hero','#verfuegbarkeit','.calendar-links','#welcome-title','#recommend-title',
     '#apartments-title','.home-options','#bewertungen','#lage','#guide-title','#fragen','#iris',
@@ -83,16 +149,7 @@ async function checkHome(page,loads){
   assert.equal(await page.locator('#video-player iframe').count(),0);
   assert.doesNotMatch(await page.locator('.guide-teaser').innerText(),/\d+\s*Min\.|drei Fußwege/);
   assert.doesNotMatch(await page.locator('#video-player img').getAttribute('src'),/hero-panorama|perlebucht-2048/);
-  assert.equal(await page.locator('[data-calendar-jump]').count(),7);
-  for(const id of ids)await page.locator('[data-calendar-panel='+id+']').scrollIntoViewIfNeeded();
-  await page.locator('#fragen').scrollIntoViewIfNeeded();
-  assert.deepEqual(loads,[],'Scrolling must not fetch calendars');
-  for(const [i,id] of ids.entries()){
-    await page.locator('[data-calendar-jump='+id+']').click();
-    await page.locator('[data-calendar-panel='+id+'][open] table:visible').waitFor();
-    assert.deepEqual(loads,ids.slice(0,i+1),'Each direct link must load only its own month');
-    await page.locator('[data-calendar-panel='+id+'] > summary').click();
-  }
+  await checkCalendarBar(page,loads);
 }
 
 async function checkMatrix(page){
@@ -147,7 +204,7 @@ async function checkReturn(page,source,target,back=false){
 const browser=await chromium.launch({executablePath:await executable.executablePath(),args:executable.args.filter(x=>x!=='--single-process')});
 try{
   for(const width of [390,1440]){
-    const context=await browser.newContext({locale:'de-DE',reducedMotion:'reduce',viewport:{width,height:886},serviceWorkers:'block'});
+    const context=await browser.newContext({locale:'de-DE',reducedMotion:'reduce',hasTouch:width===390,viewport:{width,height:886},serviceWorkers:'block'});
     const errors=[],loads=[];
     await context.route('**/*',route=>localRoute(route,loads,errors));
     const page=await context.newPage();

@@ -7,6 +7,7 @@ import { publicOrigin,previewOrigin,previewBase } from '../src/data/site.mjs';
 import { searchApartments } from '../src/data/apartment-search.mjs';
 import { smoobuApartmentURL } from '../src/lib/travel-search.mjs';
 import { guestEntry } from '../src/lib/saphir-handoff.mjs';
+import { distances,formatDistance } from '../src/data/distances.mjs';
 import { house } from '../src/data/house.mjs';
 const [dir='dist',mode='preview']=process.argv.slice(2);
 assert.ok(['production','preview'].includes(mode));
@@ -16,13 +17,16 @@ const read=p=>readFileSync(join(dir,p),'utf8');
 const apartmentIds=searchApartments.map(row=>row.id);
 const docFor=route=>new JSDOM(read(route+'index.html')).window.document;
 const directory=docFor('apartments/');
+const home=docFor('');
+const homeGraph=JSON.parse(home.querySelector('script[type="application/ld+json"]').textContent)['@graph'];
+const lodging=homeGraph.find(node=>node['@type']==='LodgingBusiness');
 const visibleText=el=>el.textContent.replace(/\s+/g,' ').trim();
 const ids = new Set(), titles = new Set(), descriptions = new Set(), urls=new Set();
 const findPages=p=>readdirSync(join(dir,p),{withFileTypes:true}).flatMap(e=>e.isDirectory()?findPages(join(p,e.name)):e.name==='index.html'?[join(p,e.name)]:[]);
 for(const file of findPages('')){
   const route='/'+file.replace(/index\.html$/,'');
   const canonical=origin+route;
-  const doc=new JSDOM(read(file)).window.document;
+  const doc=file==='index.html'?home:new JSDOM(read(file)).window.document;
   for (const js of doc.querySelectorAll('script:not([src]):not([type="application/ld+json"])')) {
     assert.ok(!js.textContent.trim(),file+': Inline-Skript mit CSP unvereinbar');
   }
@@ -48,25 +52,59 @@ for(const file of findPages('')){
   const desc=doc.querySelector('[name=description]').content;
   assert.ok(desc.trim() && !titles.has(doc.title) && !descriptions.has(desc),file);
   titles.add(doc.title); descriptions.add(desc); urls.add(canonical);
-  const graph=JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)['@graph'];
+  const graph=doc===home?homeGraph:JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)['@graph'];
   const find=type=>graph.find(x=>x['@type']===type);
   if(route==='/'){
+    // Static HTML only. Neither DOM scripts nor user actions provide these answers.
+    const printed=selector=>{
+      const el=doc.querySelector(selector);
+      assert.ok(el&&!el.closest('details,dialog,[hidden],[aria-hidden=true],template'),selector);
+      return visibleText(el);
+    };
+    for(const text of [doc.title,desc]){
+      for(const keyword of [house.name,house.city,'Perlebucht'])assert.ok(text.includes(keyword),text);
+    }
+    assert.ok(printed('h1').includes(house.city));
+    assert.equal(printed('#faq-title'),'Noch eine Frage im Gepäck?');
+    assert.ok(printed('.hero-lead').includes('Familienlagune Perlebucht'));
+    assert.match(printed('#lage .arrival-copy'),/kostenloser Parkplatz/);
+    assert.match(printed('#lage .nearby'),/ungefähre Angaben/);
+    const walks=[...doc.querySelectorAll('#lage .nearby dt')];
+    assert.deepEqual(walks.map(dt=>[visibleText(dt),visibleText(dt.nextElementSibling)]),
+      distances.filter(d=>d.home).map(d=>[d.label,formatDistance(d.walk.meters)+' · '+d.walk.minutes+' Min.']));
+    assert.match(printed('.benefits'),/Hund ist in allen sieben Apartments willkommen/);
+    assert.match(printed('[data-apartment=bernstein] .home-facts'),/Eigener Eingang, eine Stufe/);
+    for(const img of doc.images)assert.ok(img.alt.trim(),img.getAttribute('src'));
+    const page=find('WebPage');
+    assert.equal(page.mainEntity['@id'],lodging['@id']);
+    assert.equal(page.name,doc.title);
+    assert.equal(page.description,desc);
+    assert.equal(lodging.url,canonical);
+    assert.equal(lodging.name,house.name);
+    assert.equal(lodging.address.addressLocality,house.city);
+    assert.ok(!lodging.offers);
+    assert.equal(find('Person').url,canonical+'#iris');
     const link=doc.querySelector('a[data-home-compare]');
+    assert.ok(printed('a[data-home-compare]'));
     assert.equal(link.getAttribute('href'),(production?'':previewBase)+'/apartments/');
     assert.match(visibleText(link),/Alle 7 Apartments vergleichen/);
     for(const id of apartmentIds){
       const card=doc.querySelector('[data-apartment="'+id+'"]');
       assert.ok(card.querySelector('a[href="'+(production?'':previewBase)+'/apartments/'+id+'/"]'),id);
-      assert.ok(visibleText(card.querySelector('.home-facts')).length>10);
+      assert.ok(printed('[data-apartment="'+id+'"] .home-facts').length>10);
+      assert.ok(printed('[data-apartment="'+id+'"] a.view-unit'));
+      assert.equal(card.querySelector('h3').id,id+'-home-title');
+      assert.equal(visibleText(card.querySelector('h4')), 'Belegungskalender für '+visibleText(card.querySelector('h3')));
       assert.ok(card.querySelector('details[data-calendar-panel]:not([open]) > summary'));
     }
-    const h=find('LodgingBusiness'); assert.equal(h.address.streetAddress,house.street); assert.equal(h.containsPlace.length,7);
+    assert.equal(lodging.address.streetAddress,house.street);
+    assert.equal(lodging.containsPlace.length,apartmentIds.length);
     const person=find('Person');
-    assert.equal(person.worksFor['@id'],h['@id']);
+    assert.equal(person.worksFor['@id'],lodging['@id']);
     assert.equal(person.name,'Iris Borck');
     assert.equal(person.image,origin+'/images/iris-mia-1024.webp');
-    assert.equal(h.geo.longitude,house.longitude);
-    assert.equal(h.geo.latitude,house.latitude);
+    assert.equal(lodging.geo.longitude,house.longitude);
+    assert.equal(lodging.geo.latitude,house.latitude);
   } else {assert.equal(find('BreadcrumbList').itemListElement.at(-1).item,canonical);}
   if(route==='/apartments/'){
     const list=find('ItemList');
@@ -89,6 +127,17 @@ for(const file of findPages('')){
     assert.equal(factValues[2],room.floorLevel);
     assert.equal(factValues[3],room.numberOfBedrooms ? room.numberOfBedrooms+' Schlafzimmer':'1-Raum-Apartment');
     assert.equal(a.petsAllowed,factValues.includes('Hunde willkommen'));
+    // Resolve each house reference against the actual VacationRental document.
+    assert.equal(lodging.containsPlace.filter(ref=>ref['@id']===a['@id']).length,1,unit.id);
+    assert.equal(a.containedInPlace['@id'],lodging['@id']);
+    assert.equal(a.url,canonical);
+    assert.equal(a.petsAllowed,true,unit.id+' widerspricht dem Hundehinweis auf der Startseite');
+    const card=home.querySelector('[data-apartment="'+unit.id+'"]');
+    assert.equal(visibleText(card.querySelector('h3')),room.name);
+    assert.ok(card.querySelector('img').alt.includes(room.name));
+    assert.equal(visibleText(card.querySelector('.photo-tag')),room.floorLevel);
+    assert.deepEqual([...card.querySelectorAll('.feature-capsules li')].map(visibleText),
+      [factValues[0],'bis '+room.occupancy.value+' Pers.',factValues[4].split(' · ')[0],factValues[3]],unit.id);
     const overview=directory.getElementById(a.identifier);
     const summary=visibleText(overview.querySelector('.directory-details'));
     assert.ok(visibleText(overview).includes(factValues[0]) && summary.includes(factValues[3]) && summary.includes(factValues[4]));

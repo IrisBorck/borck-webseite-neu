@@ -12,7 +12,9 @@ const fee = (bookingPolicy.shortStayCents / 100).toLocaleString('de-DE');
 ---
 <aside class="rate-calendar" data-rate-calendar data-apartment={home ? undefined : apartment} data-calendar-id={home ? apartment : undefined} data-currency={currency}
   data-endpoint={endpoint ? new URL('calendar', endpoint).href : ''} aria-labelledby={apartment+"-calendar-title"}>
-  <h2 id={apartment+"-calendar-title"}>Belegungskalender</h2>
+  {home
+    ? <h4 id={apartment+"-calendar-title"}>Belegungskalender<span class="sr"> für {name}</span></h4>
+    : <h2 id={apartment+"-calendar-title"}>Belegungskalender</h2>}
   {currency ? <p>Hier findest du die freien Reisezeiträume und aktuellen Nachtpreise für {name}.</p> : <p>Freie Reisezeiträume für {name}. Die Tagespreisbasis wird noch geprüft.</p>}
   <div data-month-controls hidden>
     <button type="button" data-prev aria-label="Vorheriger Monat">‹</button>
@@ -65,6 +67,7 @@ const fee = (bookingPolicy.shortStayCents / 100).toLocaleString('de-DE');
 <script src="../../scripts/rate-calendar.ts"></script>
 <style>
 .rate-calendar{min-width:0;padding:clamp(10px,2vw,20px);background:#eef8f7;color:#1e375a;border:1px solid var(--line);border-radius:14px}
+h4{margin:0 0 8px;font:700 25px/1.2 Manrope,sans-serif;letter-spacing:-.035em;color:inherit}
 h2{font-size:25px;color:inherit;margin-bottom:8px}p,summary,a{font-size:1rem;line-height:1.45}p+p,details{margin-top:8px}
 [data-month-controls]:not([hidden]){display:flex;align-items:center;justify-content:space-between;margin-top:12px;background:#1e375a;color:#43b5ae;border-radius:8px}
 [data-month]{font:700 1.15rem Manrope,sans-serif;text-align:center}button{min-width:44px;min-height:44px;color:white;font-size:1.5rem}button[aria-disabled=true]{opacity:.5}

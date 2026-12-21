@@ -185,7 +185,7 @@ export function compareTrips(form:HTMLFormElement,views:Map<string,CalendarView>
     if(view.root.closest('article')?.hidden)document.querySelector<HTMLButtonElement>('[data-filter=alle]')?.click();
     const holder=view.root.closest<HTMLDetailsElement>('[data-calendar-panel]');
     if(holder)holder.open=true;
-    const heading=view.root.querySelector('h2')!;
+    const heading=view.root.querySelector<HTMLElement>('[id$="-calendar-title"]')!;
     heading.tabIndex=-1;
     heading.focus({preventScroll:true});
   }
