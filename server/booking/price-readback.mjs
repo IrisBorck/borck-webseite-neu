@@ -20,6 +20,10 @@ function normalize(rows){
  }
  return result;
 }
+export function openPayment(raw){
+ return raw?.['price-paid']==='No'&&raw['prepayment-paid']==='No'&&
+  [raw.priceStatus,raw.prepaymentStatus].every(x=>x===undefined||x===0);
+}
 export function comparePrices(raw,payload){
  if(!raw||[raw.currency,raw.currencyCode].some(v=>v!==undefined&&!['EUR','€'].includes(v))||
     cents(raw.price)===null||cents(raw.price)!==cents(payload.price)||

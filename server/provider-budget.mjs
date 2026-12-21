@@ -14,7 +14,18 @@ function busy(ms = 1000) {
     code:'provider_busy', status:429, retryAfter:Math.max(1,Math.ceil(ms/1000))
   });
 }
+// Operational hints only. Never log upstream text, URLs, credentials or identifiers.
+// Local throttling is independent of the shared permit and pause decisions.
+const warnings=new Map([[401,'provider_auth_check'],[403,'provider_access_check'],[429,'provider_rate_limited']]);
+const nextWarning=new Map();
+function warnOnce(status){
+  const code=warnings.get(status),now=clock();
+  if(!code||now<(nextWarning.get(status)??0))return;
+  nextWarning.set(status,now+windowMs);
+  try{console.warn(code);}catch{}
+}
 function pauseSeconds(response) {
+  warnOnce(response?.status);
   const value = name => response?.headers?.get?.(name);
   if (response?.status !== 429 && value('x-ratelimit-remaining') !== '0') return;
   // Smoobu returns a Unix time in seconds. HTTP Retry-After can instead

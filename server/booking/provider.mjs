@@ -1,9 +1,22 @@
 import {createHash,createHmac,randomUUID} from 'node:crypto';
 import {providerBudget} from '../provider-budget.mjs';
 import {normalizeAvailability} from '../availability.mjs';
-import {assignedUnit,SCOPE,BookingError,requireThat,reservationPayload} from './domain.mjs';
+import {assignedUnit,SCOPE,BookingError,requireThat,reservationPayload,reservationMarker,positiveId} from './domain.mjs';
+import {validDate} from '../../src/lib/travel-search.mjs';
 import {websiteChannelId} from './config.mjs';
 const base='https://login.smoobu.com';
+
+function lookupPage(data,page,previous){
+ const {bookings,page_count:pages,page_size:size,total_items:total}=data??{};
+ requireThat(Array.isArray(bookings)&&data.page===page&&
+  Number.isSafeInteger(size)&&size>0&&size<=100&&Number.isSafeInteger(total)&&total>=0&&
+  Number.isSafeInteger(pages)&&pages>=0&&pages<=100,'invalid_lookup_response',502);
+ requireThat((pages===Math.ceil(total/size)||(total===0&&pages===1))&&
+  (!previous||(previous.size===size&&previous.total===total&&previous.pages===pages))&&
+  bookings.length===Math.min(size,total-(page-1)*size),'lookup_incomplete',502);
+ return {pages,size,total};
+}
+
 export class SmoobuProvider {
  constructor(env,fetchImpl=fetch){this.env=env;this.fetch=fetchImpl;this.mode='live';}
  get reservationChannelId(){return websiteChannelId(this.env);}
@@ -22,13 +35,17 @@ export class SmoobuProvider {
   const body=payload===undefined?'':JSON.stringify(payload);
   const budget=providerBudget(this.env);
   return budget.run(method==='GET'?'booking':lane,async signal=>{
-   const response=await this.fetch(url,{method,headers:this.headers(method,url,body),...(body?{body}:{}),redirect:'error',signal});
+   const headers=this.headers(method,url,body);
+   let response;
+   try{response=await this.fetch(url,{method,headers,...(body?{body}:{}),redirect:'error',signal});}
+   catch{throw new BookingError('provider_unavailable',502);}
    budget.observe(response);
    if(!response.ok){
-    await response.body?.cancel();
+    try{await response.body?.cancel();}catch{}
     const e=new BookingError('provider_error',502);e.upstreamStatus=response.status;throw e;
    }
-   return response.json();
+   try{return await response.json();}
+   catch{throw new BookingError('invalid_provider_response',502);}
   });
  }
  async availability(selection=SCOPE,lane='search'){
@@ -66,14 +83,48 @@ export class SmoobuProvider {
   throw new BookingError('historical_pilot_closed',403);
  }
  async read(id){requireThat(Number.isSafeInteger(id)&&id>0,'invalid_reservation',502);return this.call('GET',`/api/reservations/${id}?includePriceElements=true`);}
- async find(booking){
-  const found=[];
+ async find(booking,hint=undefined){
+  requireThat(hint===undefined||Number.isSafeInteger(hint)&&hint>0,'invalid_reservation');
+  const {arrival:from,departure:to}=booking.quote.selection;
+  const apartmentId=assignedUnit(booking.quote.selection).providerId;
+  requireThat(validDate(from)&&validDate(to)&&from<to,'invalid_date');
+  const marker=reservationMarker(booking);
+  const references=[booking.id,booking.pilot_marker].filter(Boolean).map(id=>id.toLowerCase());
+  const found=[],seen=new Set();
+  let metadata,unresolved=false;
   for(let page=1;page<=100;page++){
-   const query=new URLSearchParams({apartmentId:String(assignedUnit(booking.quote.selection).providerId),arrivalFrom:booking.quote.selection.arrival,arrivalTo:booking.quote.selection.arrival,showCancellation:'true',pageSize:'100',page:String(page)});
+   const query=new URLSearchParams({apartmentId:String(apartmentId),from,to,showCancellation:'true',pageSize:'100',page:String(page)});
    const data=await this.call('GET','/api/reservations?'+query);
-   requireThat(Array.isArray(data.bookings)&&Number.isInteger(data.page_count)&&data.page_count>=0&&data.page_count<=100,'invalid_lookup_response',502);
-   found.push(...data.bookings.filter(x=>x.notice?.includes(`Aquamarin booking ${booking.id}`)));
-   if(page>=data.page_count)return found;
+   metadata=lookupPage(data,page,metadata);
+   for(const row of data.bookings){
+    requireThat(positiveId(row?.id),'invalid_lookup_response',502);
+    const id=Number(row.id);
+    requireThat(!seen.has(id),'lookup_incomplete',502);
+    seen.add(id);
+    const note=row.notice??'';
+    requireThat(typeof note==='string'&&(!note||note.trim().length>0),'invalid_lookup_response',502);
+    if(note){
+     const lower=note.toLowerCase();
+     if(id!==hint&&!references.some(ref=>lower.includes(ref)))continue;
+     // Never hide a conflicting reference by filtering it out of the list.
+     requireThat(note.split('\n',1)[0]===marker&&
+      !/Aquamarin booking |AQUAMARIN-TEST-/i.test(note.slice(marker.length)),'invalid_lookup_response',502);
+    }
+    requireThat(positiveId(row.apartment?.id)&&validDate(row.arrival)&&validDate(row.departure),'invalid_lookup_response',502);
+    const sameStay=row.arrival===from&&row.departure===to&&Number(row.apartment.id)===apartmentId;
+    if(!note&&id!==hint){
+     unresolved ||= sameStay;
+     continue;
+    }
+    // A hint only picks a candidate for the mandatory, fully marked detail read.
+    requireThat(sameStay,'invalid_lookup_response',502);
+    found.push(row);
+   }
+   if(page>=metadata.pages){
+    requireThat(!unresolved||(!found.length&&hint===undefined),'lookup_incomplete',502);
+    if(hint!==undefined&&found.length===1)requireThat(Number(found[0].id)===hint,'lookup_incomplete',502);
+    return found;
+   }
   }
   throw new BookingError('lookup_incomplete',502);
  }
@@ -99,5 +150,8 @@ export class SimulationProvider {
   if(this.fault==='after_create')throw Error('simulated response loss');return id;
  }
  async read(id){if(this.fault==='read')throw Error('simulated read failure');return this.records.get(id);}
- async find(b){return [...this.records.values()].filter(r=>r.notice?.includes('Aquamarin booking '+b.id));}
+ async find(b,hint){
+  const marker=reservationMarker(b);
+  return [...this.records.values()].filter(r=>r.notice?.split('\n',1)[0]===marker||(!r.notice&&r.id===hint));
+ }
 }

@@ -5,7 +5,7 @@ import {isDeepStrictEqual as same} from 'node:util';
 import {checkInApproval} from './pilot-policy.mjs';
 import {validatePlan} from './pilot-plan.mjs';
 import {matchesIdentity,reservationPayload,priceSnapshot} from './domain.mjs';
-import {comparePrices} from './price-readback.mjs';
+import {comparePrices,openPayment} from './price-readback.mjs';
 import {addDays} from '../../src/lib/booking-window.mjs';
 
 function check(ok,reason){if(!ok)throw Error(reason);}
@@ -86,8 +86,7 @@ export function reviewReadback(raw,booking,channelId){
  check(positive(booking.reservation_id)&&booking.pilot_marker&&booking.create_attempts===1&&
   raw?.type==='reservation'&&matchesIdentity(raw,booking,channelId),'reservation_identity');
  check(!raw.cancelled&&!raw.canceled&&[undefined,'confirmed','booked'].includes(raw.status),'unexpected_status');
- check(raw['price-paid']==='No'&&raw['prepayment-paid']==='No'&&
-  [raw.priceStatus,raw.prepaymentStatus].every(x=>x===undefined||x===0),'payment_not_verified');
+ check(openPayment(raw),'payment_not_verified');
  check(comparePrices(raw,reservationPayload(booking))==='complete','price_not_verified');
  return 'identity_prices_and_open_status_match';
 }

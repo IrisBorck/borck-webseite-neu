@@ -67,24 +67,33 @@ export function assignedUnit(s) {
  requireThat(!Object.hasOwn(s,'apartmentId'),'invalid_apartment');
  return apt;
 }
+export function reservationMarker(booking){
+ return `Aquamarin booking ${booking.id}${booking.pilot_marker?' AQUAMARIN-TEST-'+booking.pilot_marker:''}`;
+}
 export function reservationPayload(booking){
  const {selection:s,price:p}=booking.quote;const g=booking.guest;
  const local=p.lines.filter(l=>!['accommodation','coupon'].includes(l.key)&&l.cents!==0);
  const priceElements=p.priceElements&&[...p.priceElements,...local.map(l=>({type:'addon',name:l.label,quantity:1,amount:l.cents/100,currencyCode:'EUR'}))];
- return {...(s.discountCode?{couponCode:s.discountCode}:{}),...(priceElements?{priceElements}:{}),arrivalDate:s.arrival,departureDate:s.departure,apartmentId:assignedUnit(s).providerId,channelId:70,firstName:g.firstName,lastName:g.lastName,email:g.email,phone:g.phone,address:{street:[g.street,g.houseNumber].filter(Boolean).join(' '),postalCode:g.postalCode,location:g.city},country:g.country,adults:s.adults16??2,children:s.children15??0,language:'de',arrivalTime:'15:00',departureTime:'10:00',price:p.totalCents/100,priceStatus:0,prepayment:(p.payments[0]?.cents??0)/100,prepaymentStatus:0,notice:`Aquamarin booking ${booking.id}${booking.pilot_marker?' AQUAMARIN-TEST-'+booking.pilot_marker:''}\nGesamtbetrag inkl. Extras und Kurabgabe; eigene Preisaufstellung maßgeblich. ${p.payments.map(x=>`${x.cents/100} EUR bis ${x.due}`).join('; ')}`};
+ return {...(s.discountCode?{couponCode:s.discountCode}:{}),...(priceElements?{priceElements}:{}),arrivalDate:s.arrival,departureDate:s.departure,apartmentId:assignedUnit(s).providerId,channelId:70,firstName:g.firstName,lastName:g.lastName,email:g.email,phone:g.phone,address:{street:[g.street,g.houseNumber].filter(Boolean).join(' '),postalCode:g.postalCode,location:g.city},country:g.country,adults:s.adults16??2,children:s.children15??0,language:'de',arrivalTime:'15:00',departureTime:'10:00',price:p.totalCents/100,priceStatus:0,prepayment:(p.payments[0]?.cents??0)/100,prepaymentStatus:0,notice:`${reservationMarker(booking)}\nGesamtbetrag inkl. Extras und Kurabgabe; eigene Preisaufstellung maßgeblich. ${p.payments.map(x=>`${x.cents/100} EUR bis ${x.due}`).join('; ')}`};
 }
 function presentNumber(value,expected){
  return (Number.isSafeInteger(value)||(typeof value==='string'&&/^(0|[1-9]\d*)$/.test(value)))&&Number(value)===expected;
 }
-function positiveId(value){
+export function positiveId(value){
  return (Number.isSafeInteger(value)&&value>0) ||
   (typeof value==='string'&&/^[1-9]\d*$/.test(value)&&Number.isSafeInteger(Number(value)));
 }
 import {comparePrices} from './price-readback.mjs';
-export function matchesReservation(raw,booking,expectedChannelId){
- if(raw?.type!=='reservation'||!matchesIdentity(raw,booking,expectedChannelId))return false;
+export function activeReservation(raw){
+ return raw?.type==='reservation'&&[raw.cancelled,raw.canceled].every(v=>v===undefined||v===false)&&
+  [undefined,'confirmed','booked'].includes(raw.status)&&
+  (raw['is-blocked-booking']===undefined||raw['is-blocked-booking']===false);
+}
+export function matchesReservation(raw,booking,expectedChannelId,{requireElements=false}={}){
+ if(!activeReservation(raw)||!matchesIdentity(raw,booking,expectedChannelId))return false;
+ if(/Aquamarin booking |AQUAMARIN-TEST-/i.test(raw.notice.slice(reservationMarker(booking).length)))return false;
  const result=comparePrices(raw,reservationPayload(booking));
- return result==='complete'||(result==='totals_only'&&!booking.pilot_marker);
+ return result==='complete'||(result==='totals_only'&&!booking.pilot_marker&&!requireElements);
 }
 export function matchesIdentity(raw,booking,expectedChannelId){
  const p=reservationPayload(booking);

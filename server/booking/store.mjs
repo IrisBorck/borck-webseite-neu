@@ -1,7 +1,20 @@
+import {addDays} from '../../src/lib/booking-window.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {consentVersion} from './direct.mjs';
 import {randomUUID} from 'node:crypto';
 import {BookingError,SCOPE,assignedUnit} from './domain.mjs';
+// Verify the exact set of held nights inside the same transaction as the decision.
+export async function verifiedNightCount(db,id,selection){
+ const rows=(await db.query('SELECT apartment,night::text FROM aq_stay_nights WHERE booking_id=$1 ORDER BY night FOR UPDATE',[id])).rows;
+ const unit=assignedUnit(selection).id;
+ return rows.length>0&&rows.every((r,i)=>r.apartment===unit&&r.night===addDays(selection.arrival,i))&&
+  addDays(selection.arrival,rows.length)===selection.departure?rows.length:0;
+}
+async function loadBooking(db,id,lock=false){
+ const r=(await db.query(`SELECT b.*, q.document AS quote FROM aq_bookings b
+  JOIN aq_quotes q ON q.id=b.quote_id WHERE b.id=$1 ${lock?'FOR UPDATE OF b,q':''}`,[id])).rows[0];
+ return r&&{...r,reservation_id:r.reservation_id===null?null:Number(r.reservation_id)};
+}
 export class PostgresStore {
  constructor(db){this.db=db;}
  async transaction(fn){
@@ -15,7 +28,7 @@ export class PostgresStore {
  async existing(quoteId,key){return (await this.db.query('SELECT id,request_hash FROM aq_bookings WHERE quote_id=$1 OR idempotency_key=$2',[quoteId,key])).rows;}
  async byKey(key){const r=await this.db.query('SELECT id FROM aq_bookings WHERE idempotency_key=$1',[key]);return r.rows[0]?this.get(r.rows[0].id):null;}
  async quote(id){return (await this.db.query('SELECT document FROM aq_quotes WHERE id=$1',[id])).rows[0]?.document;}
- async get(id){const r=(await this.db.query('SELECT b.*, q.document AS quote FROM aq_bookings b JOIN aq_quotes q ON q.id=b.quote_id WHERE b.id=$1',[id])).rows[0];return r&&{...r,reservation_id:r.reservation_id===null?null:Number(r.reservation_id)};}
+ async get(id){return loadBooking(this.db,id);}
  async claim({quoteId,key,hash,guest,now,expectedQuote}){
   return this.transaction(async db=>{
    // Serialize on the quote before checking keys; unique indexes handle cross-quote races.
@@ -45,9 +58,18 @@ export class PostgresStore {
    await db.query("INSERT INTO aq_booking_events(booking_id,state) VALUES ($1,'checking')",[id]);return {id,fresh:true};
   });
  }
- async transition(id,from,state,reason=null,reservationId=null,{release=false,attempt=false,cancelDispatch=false}={}){
+ async transition(id,from,state,reason=null,reservationId=null,{release=false,attempt=false,cancelDispatch=false,expected}={}){
   return this.transaction(async db=>{
-   const r=await db.query('UPDATE aq_bookings SET state=$3,reason=$4,reservation_id=COALESCE($5,reservation_id),create_attempts=create_attempts+$6,updated_at=now() WHERE id=$1 AND state=ANY($2::text[]) RETURNING id',[id,from,state,reason,reservationId,cancelDispatch?-1:Number(attempt)]);
+   // Do not write a stale readback over a concurrent review, linked ID or cancellation.
+   if(expected){
+    const current=await loadBooking(db,id,true);
+    if(!isDeepStrictEqual(current,expected))return false;
+    if(state==='confirmed'&&!await verifiedNightCount(db,id,current.quote.selection))throw new BookingError('night_lock_mismatch',409);
+   }
+   const r=await db.query(`UPDATE aq_bookings SET state=$3,reason=$4,
+    reservation_id=COALESCE(reservation_id,$5::bigint),create_attempts=create_attempts+$6,updated_at=now()
+    WHERE id=$1 AND state=ANY($2::text[]) AND ($5::bigint IS NULL OR reservation_id IS NULL OR reservation_id=$5)
+    RETURNING id`,[id,from,state,reason,reservationId,cancelDispatch?-1:Number(attempt)]);
    if(!r.rows.length)return false;
    await db.query('INSERT INTO aq_booking_events(booking_id,state,reason) VALUES ($1,$2,$3)',[id,state,reason]);
    if(release){await db.query('DELETE FROM aq_pilot_slots WHERE booking_id=$1',[id]);await db.query('DELETE FROM aq_stay_nights WHERE booking_id=$1',[id]);}return true;

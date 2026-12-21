@@ -113,7 +113,8 @@ assert.throws(()=>providerBudget({SMOOBU_BUDGET_SOCKET:'not-absolute'}));
   // Separate read and booking endpoints, no shared customer, credential or HTTP context.
   const dir=await mkdtemp(join(tmpdir(),'aq-budget-'));
   const paths=[join(dir,'read'),join(dir,'private')];
-  const budget=createProviderBudget();
+  let elapsed=0;
+  const budget=createProviderBudget({now:()=>performance.now()+elapsed});
   const servers=[createPermitServer(budget),createPermitServer(budget,true)];
   const original=net.connect;
   let ports=[];
@@ -176,8 +177,35 @@ assert.throws(()=>providerBudget({SMOOBU_BUDGET_SOCKET:'not-absolute'}));
     await until(()=>budget.snapshot().paused===1);
     await assert.rejects(provider.read(42),busy);
     assert.equal(budget.snapshot().started,8);
+
+    // Conversely, a lookup without a number must pause both socket clients.
+    elapsed+=12000;
+    const selection={apartment:'saphir',arrival:'2027-05-04',departure:'2027-05-11'};
+    const missing={id:'00000000-0000-4000-8000-000000000001',reservation_id:null,quote:{selection}};
+    let lookups=0;
+    const lookup=new SmoobuProvider(env,async(url,init)=>{
+      lookups++;
+      assert.equal(init.method,'GET');
+      assert.equal(url.pathname,'/api/reservations');
+      assert.equal(url.searchParams.get('from'),selection.arrival);
+      assert.equal(url.searchParams.get('to'),selection.departure);
+      return new Response(null,{status:429,headers:{'Retry-After':'30'}});
+    });
+    await assert.rejects(lookup.find(missing),e=>e.upstreamStatus===429);
+    await until(()=>budget.snapshot().paused===2 && budget.snapshot().active===0);
+    assert.equal(budget.snapshot().lanes.booking,3);
+    await assert.rejects(reader.run('calendar',fail),busy);
+    await assert.rejects(provider.read(42),busy);
+    assert.equal(budget.snapshot().started,9);
+    elapsed+=30000;
+    await reader.run('calendar',()=>true);
+    assert.equal(lookups,1);
+    assert.equal(budget.snapshot().started,10);
     await new Promise(resolve=>servers[0].close(resolve));
     await assert.rejects(reader.run('search',fail),busy);
+    await new Promise(resolve=>servers[1].close(resolve));
+    await assert.rejects(lookup.find(missing),busy);
+    assert.equal(lookups,1);
   } finally {
     mock.restoreAll();
     for(const s of servers)if(s.listening)await new Promise(resolve=>s.close(resolve));

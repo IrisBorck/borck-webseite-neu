@@ -1,10 +1,11 @@
+import {openPayment} from './price-readback.mjs';
 import {SimulationProvider} from './provider.mjs';
 import {protectedApartment} from '../../src/data/booking-policy.mjs';
 import {directSelection,directGuest} from './direct.mjs';
 import {arrivalStatus} from '../../src/lib/booking-window.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {createHash} from 'node:crypto';
-import {assignedUnit,BookingError,SCOPE,DIRECT_RULE_VERSION,RULE_VERSION,requireThat,validateSelection,validateGuest,newQuote,priceSnapshot,matchesReservation} from './domain.mjs';
+import {assignedUnit,BookingError,SCOPE,DIRECT_RULE_VERSION,RULE_VERSION,requireThat,validateSelection,validateGuest,newQuote,priceSnapshot,matchesReservation,activeReservation,positiveId} from './domain.mjs';
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);
 // Only an internal pre-admission result. Never infer non-delivery from an HTTP status or error.
 export const NO_DISPATCH_CAPACITY=Symbol('no_dispatch_capacity');
@@ -96,6 +97,12 @@ export class BookingService {
    await this.store.transition(b.id,['submitting'],'rejected','budget_not_dispatched',null,{release:true,cancelDispatch:true});
    return this.public(await this.store.get(b.id));
   }
+  // A successful HTTP response can still lack the number. Preserve the dispatch
+  // and its local holds, exactly as with a lost response. Invalid IDs stay locked.
+  if(id==null){
+   await this.store.transition(b.id,['submitting'],'uncertain','create_result_unknown');
+   return this.public(await this.store.get(b.id));
+  }
   try{
    requireThat(Number.isSafeInteger(id)&&id>0,'invalid_create_response',502);
    await this.store.transition(b.id,['submitting','uncertain'],'uncertain','verification_pending',id);
@@ -108,39 +115,85 @@ export class BookingService {
  }
  public(b){requireThat(b,'booking_not_found',404);return {id:b.id,reference:'B-'+b.booking_no,state:b.state,reason:b.reason,reservationId:b.reservation_id,quote:b.quote,mode:this.provider.mode,attempts:b.create_attempts};}
  async status(id){requireThat(uuid(id),'invalid_id');return this.public(await this.store.get(id));}
- async recheckReview(id){
+ // Only the operator command can propose a number. It is never an assignment.
+ async recheckReview(id,hint){
   requireThat(!this.env.BOOKING_ENABLE_LIVE_WRITE,'disable_writes_before_review',403);
   requireThat(uuid(id),'invalid_id');
   const b=await this.store.get(id);requireThat(b,'booking_not_found',404);
-  requireThat(b.state==='review'&&b.reason==='reservation_mismatch'&&Number.isSafeInteger(b.reservation_id)&&b.reservation_id>0&&b.create_attempts===1,'review_not_eligible',409);
-  return this.reconcile(id,{review:true});
+  const mismatch=b.state==='review'&&b.reason==='reservation_mismatch';
+  const unknown=b.state==='uncertain'&&b.reservation_id===null&&
+   ['create_result_unknown','no_match_yet','verification_unavailable','calendar_not_verified'].includes(b.reason);
+  requireThat((mismatch||unknown)&&b.create_attempts===1,'review_not_eligible',409);
+  if(hint!==undefined){
+   requireThat(positiveId(hint),'invalid_reservation');
+   requireThat(b.reservation_id===null,'reservation_already_linked',409);
+  }
+  return this.#verify(b,true,hint===undefined?undefined:Number(hint));
  }
- async reconcile(id,{review=false}={}){
-  requireThat(uuid(id),'invalid_id');let b=await this.store.get(id);requireThat(b,'booking_not_found',404);
-  if(review){
-   requireThat(!this.env.BOOKING_ENABLE_LIVE_WRITE&&b.state==='review'&&b.reason==='reservation_mismatch'&&b.reservation_id>0&&b.create_attempts===1,'review_not_eligible',409);
-  }else if(['confirmed','rejected','price_changed','review','cancelled','cancel_review'].includes(b.state))return this.public(b);
-  const from=review?['review']:['uncertain','submitting'];
+ async reconcile(id){
+  requireThat(uuid(id),'invalid_id');
+  const b=await this.store.get(id);requireThat(b,'booking_not_found',404);
   if(b.state==='checking'){
    if(this.clock()-new Date(b.updated_at)>30000)await this.store.transition(id,['checking'],'rejected','interrupted_before_dispatch',null,{release:true});
    return this.public(await this.store.get(id));
   }
+  if(!['uncertain','submitting'].includes(b.state)||b.create_attempts!==1)return this.public(b);
+  // Let the pending dispatch record its response first. A stale attempt may only be read.
+  if(b.state==='submitting'&&this.clock()-new Date(b.updated_at)<=30000)return this.public(b);
+  return this.#verify(b,false);
+ }
+ async #verify(b,operator,hint){
+  const missing=b.reservation_id===null;
+  requireThat(missing||positiveId(b.reservation_id),'invalid_reservation');
+  const save=async(state,reason,number=null)=>{
+   if(operator)requireThat(!this.env.BOOKING_ENABLE_LIVE_WRITE,'disable_writes_before_review',403);
+   // No provider call under a database lock. Apply only to the same unchanged attempt.
+   const changed=await this.store.transition(b.id,[b.state],state,reason,number,{expected:b});
+   if(operator)requireThat(changed,'booking_changed',409);
+   return this.public(await this.store.get(b.id));
+  };
+  // Keep the original review lock. Report the latest inconclusive check to the
+  // operator separately, without making the booking eligible for public recovery.
+  const pending=reason=>b.state==='review'?{...this.public(b),checkReason:reason}:save('uncertain',reason);
+  let result;
   try{
-   const matches=b.reservation_id?[await this.provider.read(b.reservation_id)]:await this.provider.find(b);
-   if(matches.length>1){await this.store.transition(id,from,'review','multiple_reservations');}
-   else if(matches.length===1){
-    // A known ID has already been read; list results require a detail read.
-    const raw=b.reservation_id?matches[0]:await this.provider.read(Number(matches[0].id));
-    if(Number(matches[0]?.id)!==Number(raw?.id)||!matchesReservation(raw,b,this.provider.reservationChannelId))await this.store.transition(id,from,'review','reservation_mismatch',b.reservation_id);
-    else{
-     const a=await this.checkedAvailability(b.quote.selection);
-     if(a.status==='unavailable')await this.store.transition(id,from,'confirmed',null,Number(raw.id));
-     else await this.store.transition(id,from,review?'review':'uncertain',review?'reservation_mismatch':'calendar_not_verified',Number(raw.id));
-    }
-   }else if(b.state==='uncertain'||this.clock()-new Date(b.updated_at)>30000){
-    await this.store.transition(id,['uncertain','submitting'],'uncertain','no_match_yet');
-   }
-  }catch{await this.store.transition(id,['uncertain'],'uncertain','verification_unavailable');}
-  return this.public(await this.store.get(id));
+   result=await this.#inspect(b,hint);
+  }catch{
+   // A transport failure, an invalid page or an exhausted budget proves nothing.
+   return pending('verification_unavailable');
+  }
+  if(result.problem==='no_match_yet'||result.problem==='calendar_not_verified')return pending(result.problem);
+  if(result.problem)return save('review',result.problem);
+  try{
+   return await save('confirmed',null,result.number);
+  }catch(error){
+   // The number may already belong to a different attempt. No retries or release.
+   if(error.code==='23505')return save('review','reservation_id_conflict');
+   if(error.code==='night_lock_mismatch')return save('review','night_lock_mismatch');
+   throw error;
+  }
+ }
+ async #inspect(b,hint){
+  let number=b.reservation_id;
+  if(number===null){
+   const rows=await this.provider.find(b,hint);
+   requireThat(Array.isArray(rows),'invalid_lookup_response',502);
+   if(rows.length>1)return {problem:'multiple_reservations'};
+   if(!rows.length)return {problem:'no_match_yet'};
+   requireThat(positiveId(rows[0]?.id),'invalid_lookup_response',502);
+   if(!activeReservation(rows[0]))return {problem:'reservation_mismatch'};
+   number=Number(rows[0].id);
+   if(hint!==undefined&&hint!==number)return {problem:'reservation_mismatch'};
+  }
+  const raw=await this.provider.read(number);
+  // Bind the reply to the requested number as well as the original identity.
+  const requireElements=b.reservation_id===null&&this.provider.mode!=='simulation';
+  if((requireElements&&!openPayment(raw))||
+     !matchesReservation(raw,{...b,reservation_id:number},this.provider.reservationChannelId,{requireElements})){
+   return {problem:'reservation_mismatch'};
+  }
+  const calendar=await this.checkedAvailability(b.quote.selection);
+  if(calendar.status!=='unavailable')return {problem:'calendar_not_verified'};
+  return {number};
  }
 }

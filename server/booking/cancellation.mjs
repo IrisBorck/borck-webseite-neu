@@ -1,6 +1,6 @@
 // Operator only. Never send a cancellation to the provider.
 import {assignedUnit,requireThat,matchesIdentity} from './domain.mjs';
-import {addDays} from '../../src/lib/booking-window.mjs';
+import {verifiedNightCount} from './store.mjs';
 import {isDeepStrictEqual} from 'node:util';
 
 export async function verifyCancellation({store,provider,env={}},id,reservationId){
@@ -26,13 +26,12 @@ export async function verifyCancellation({store,provider,env={}},id,reservationI
   requireThat(Number(locked?.reservation_id)===reservationId&&locked.pilot_marker===b.pilot_marker&&isDeepStrictEqual(locked.document,b.quote),'booking_changed',409);
   if(locked.state==='cancelled')return 'cancelled';
   requireThat(eligible.includes(locked.state),'booking_changed',409);
-  const nights=(await db.query('SELECT apartment,night::text FROM aq_stay_nights WHERE booking_id=$1 ORDER BY night FOR UPDATE',[id])).rows;
-  if(!nights.length||nights.some((r,i)=>r.apartment!==apt.id||r.night!==addDays(s.arrival,i))||
-    addDays(s.arrival,nights.length)!==s.departure)reason='night_lock_mismatch';
+  const count=await verifiedNightCount(db,id,s);
+  if(!count)reason='night_lock_mismatch';
   const state=reason?'cancel_review':'cancelled';
   if(!reason){
    const released=await db.query('DELETE FROM aq_stay_nights WHERE booking_id=$1 AND apartment=$2 AND night>=$3 AND night<$4',[id,apt.id,s.arrival,s.departure]);
-   requireThat(released.rowCount===nights.length,'night_lock_mismatch',409);
+   requireThat(released.rowCount===count,'night_lock_mismatch',409);
   }
   await db.query('UPDATE aq_bookings SET state=$2,reason=$3,updated_at=now() WHERE id=$1',[id,state,reason]);
   await db.query('INSERT INTO aq_booking_events(booking_id,state,reason) VALUES ($1,$2,$3)',[id,state,reason||'provider_cancellation_verified']);
