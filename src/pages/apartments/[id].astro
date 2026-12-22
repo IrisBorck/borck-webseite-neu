@@ -5,19 +5,20 @@ import DetailEquipment from '../../components/apartment/DetailEquipment.astro';
 import DetailMedia from '../../components/apartment/DetailMedia.astro';
 import ApartmentOffer from '../../components/apartment/ApartmentOffer.astro';
 
-// Nur Saphir verfügt über eine separate, geschützte Übergabe. Diese Route lädt
-// weder deren Skripte noch deren Formular, auch nicht im Produktions-Probelauf.
+import {guestApartments} from '../../lib/guest-apartments.mjs';
+
 export function getStaticPaths() {
   return comparison.filter(a => a.id !== 'saphir').map(apartment => ({
     params: { id: apartment.id }, props: { apartment }
   }));
 }
 const { apartment } = Astro.props;
+const guest = guestApartments(process.env.AQUAMARIN_GUEST_APARTMENTS).includes(apartment.id);
 const endpoint = import.meta.env.PUBLIC_AVAILABILITY_URL || '';
 const priceLink = '#verfuegbarkeit';
 ---
-<DetailPage {apartment} {endpoint} {priceLink}>
-  <ApartmentOffer {apartment} {endpoint}>
+<DetailPage {guest} {apartment} {endpoint} {priceLink}>
+  <ApartmentOffer {guest} {apartment} {endpoint}>
     <DetailMedia {apartment} {endpoint} {priceLink} />
     <DetailEquipment {apartment} />
   </ApartmentOffer>

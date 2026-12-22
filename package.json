@@ -14,6 +14,8 @@
     "test:calendar:views": "node scripts/check-calendar-views.mjs",
     "test:apartments": "node scripts/check-apartment-quotes.mjs && node scripts/check-availability-server.mjs && node scripts/check-travel-search.mjs && node scripts/check-saphir-travel.mjs && node scripts/check-search-party.mjs && node scripts/check-calendar.mjs && node scripts/check-calendar-properties.mjs && node scripts/check-provider-budget.mjs && node scripts/check-load-714d.mjs",
     "start:availability": "node server/start.mjs",
+    "start:guest": "node server/booking/start-guest.mjs",
+    "test:guest": "node --test --test-concurrency=2 scripts/booking/g*.test.mjs && node scripts/booking/check-guest.mjs",
     "start:booking": "node server/booking/start.mjs",
     "test:booking": "node --test scripts/booking/*.test.mjs",
     "booking:migrate": "node scripts/booking/admin.mjs migrate",

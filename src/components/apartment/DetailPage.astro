@@ -17,8 +17,9 @@ interface Props {
   priceLink: string;
   endpoint: string;
   bookingEnabled?: boolean;
+  guest?: boolean;
 }
-const { apartment: a, priceLink, endpoint, bookingEnabled = false } = Astro.props;
+const { apartment: a, priceLink, endpoint, guest = false, bookingEnabled = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const preview = Astro.site?.origin === previewOrigin;
 const details = apartmentDetails[a.id];
@@ -28,9 +29,9 @@ const altPhoto = apartmentDetails[alternative.id].images[0];
 const title = `Ferienwohnung ${a.name} · ${a.outdoorLabel} · Haus Aquamarin Büsum`;
 const description = `${a.name} im Haus Aquamarin in Büsum an der Perlebucht. ${a.size}, ${a.floor}, bis zu ${a.guests} Personen. ${a.note}`;
 ---
-<Layout {title} {description} {bookingEnabled} searchEndpoint={endpoint}>
+<Layout {guest} {title} {description} {bookingEnabled} searchEndpoint={endpoint}>
   <a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a>
-  {preview && <div class="preview-banner">Neue Website · Vorschau <span>{a.id === 'saphir' ? '· Saphir · geschützte Simulation' : '· Preise prüfen und unverbindlich anfragen.'}</span></div>}
+  {preview && <div class="preview-banner">Neue Website · Vorschau <span>{guest ? '· Direktbuchung mit Beispieldaten' : a.id === 'saphir' ? '· Saphir · geschützte Simulation' : '· Preise prüfen und unverbindlich anfragen.'}</span></div>}
   <Header availabilityHref={priceLink} />
   <main id="inhalt" class:list={['apartment-detail', {'saphir-detail': a.id === 'saphir'}]}>
     <div class="container apartment-intro">
@@ -84,8 +85,8 @@ const description = `${a.name} im Haus Aquamarin in Büsum an der Perlebucht. ${
       </div>
     </section>
     <section class="section container information-grid" aria-label="Buchungsinformationen und Kurabgabe">
-      <BookingInformation {preview} apartment={a.id} />
-      <VisitorTaxInformation />
+      <BookingInformation {guest} {preview} apartment={a.id} />
+      <VisitorTaxInformation {guest} />
     </section>
     <DetailLocation apartment={a.id} />
     <PersonalBooking variant="apartment" />

@@ -6,6 +6,8 @@ import DetailMedia from '../../components/apartment/DetailMedia.astro';
 import VisitorTaxCalculator from '../../components/apartment/VisitorTaxCalculator.astro';
 import BookingPreview from '../../components/apartment/BookingPreview.astro';
 import BookingSection from '../../components/apartment/BookingSection.astro';
+import {guestApartments} from '../../lib/guest-apartments.mjs';
+import ApartmentOffer from '../../components/apartment/ApartmentOffer.astro';
 import SaphirBookingBar from '../../components/apartment/SaphirBookingBar.astro';
 import SaphirExtras from '../../components/apartment/SaphirExtras.astro';
 import SaphirPriceSummary from '../../components/apartment/SaphirPriceSummary.astro';
@@ -15,10 +17,15 @@ import { previewOrigin } from '../../data/site.mjs';
 
 const apartment = comparison.find(a => a.id === 'saphir')!;
 const endpoint = import.meta.env.PUBLIC_AVAILABILITY_URL || '';
-const priceLink = '#saphir-price-entry';
+const guest = guestApartments(process.env.AQUAMARIN_GUEST_APARTMENTS).includes(apartment.id);
+const priceLink = guest ? '#verfuegbarkeit' : '#saphir-price-entry';
 const testEntry = Astro.site?.origin === previewOrigin;
 ---
-<DetailPage {apartment} {endpoint} {priceLink} bookingEnabled={!testEntry}>
+<DetailPage {apartment} {endpoint} {priceLink} {guest} bookingEnabled={!guest && !testEntry}>
+  {guest ? <ApartmentOffer {apartment} {endpoint} {guest}>
+    <DetailMedia {apartment} {endpoint} {priceLink} />
+    <DetailEquipment {apartment} />
+  </ApartmentOffer> : <>
   <SaphirBookingBar {endpoint}>
     <DetailMedia {apartment} {endpoint} {priceLink} />
     <DetailEquipment {apartment} />
@@ -34,6 +41,7 @@ const testEntry = Astro.site?.origin === previewOrigin;
       {testEntry && <BookingPreview apartment={apartmentBooking.saphir.name} />}
     </div>
   </section>
+  </>}
 </DetailPage>
 <style>
   .booking-flow{background:var(--aqua);padding-block:28px 36px}

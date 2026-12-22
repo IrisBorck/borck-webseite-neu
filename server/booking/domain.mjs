@@ -7,6 +7,10 @@ import {accommodationQuote} from '../../src/lib/apartment-quotes.mjs';
 import {calculateVisitorTax} from '../../src/lib/visitor-tax.mjs';
 export const SCOPE=Object.freeze({id:'saphir-2026-11-09',apartmentId:unit.providerId,arrival:'2026-11-09',departure:'2026-11-14',adults:2,children:0});
 import {taxCategories} from '../../src/data/visitor-tax.mjs';
+export const GUEST_RULE_VERSION='aquamarin-direct-7.14-g-v1';
+export function priceRule(selection){
+ return selection.guestMode?GUEST_RULE_VERSION:selection.apartment?DIRECT_RULE_VERSION:RULE_VERSION;
+}
 export const DIRECT_RULE_VERSION='saphir-7.2-v1';
 export const RULE_VERSION='aquamarin-pilot-2026-10-02-v1';
 export class BookingError extends Error {constructor(code,status=400){super(code);this.code=code;this.status=status;}}
@@ -49,7 +53,7 @@ export function priceSnapshot(selection,baseCents,now=new Date(),provider={}){
  }
  const totalCents=lines.reduce((sum,x)=>sum+x.cents,0);
  requireThat(Number.isSafeInteger(totalCents),'invalid_total');
- return {...(provider.priceElements?{priceElements:provider.priceElements}:{}),ruleVersion:selection.apartment?DIRECT_RULE_VERSION:RULE_VERSION,currency:'EUR',baseCents,totalCents,lines,payments:paymentPlan(totalCents,selection.arrival,now),taxDays:tax.days,taxCollection:'included_in_transfer',calculatedAt:now.toISOString()};
+ return {...(provider.priceElements?{priceElements:provider.priceElements}:{}),ruleVersion:priceRule(selection),currency:'EUR',baseCents,totalCents,lines,payments:paymentPlan(totalCents,selection.arrival,now),taxDays:tax.days,taxCollection:'included_in_transfer',calculatedAt:now.toISOString()};
 }
 export function newQuote(selection,baseCents,now=new Date(),provider={}){
  return {id:randomUUID(),selection,price:priceSnapshot(selection,baseCents,now,provider),createdAt:now.toISOString(),expiresAt:new Date(now.getTime()+10*60000).toISOString()};
@@ -91,6 +95,12 @@ export function activeReservation(raw){
 }
 export function matchesReservation(raw,booking,expectedChannelId,{requireElements=false}={}){
  if(!activeReservation(raw)||!matchesIdentity(raw,booking,expectedChannelId))return false;
+ if(booking.quote.selection.guestMode){
+  const g=booking.guest;
+  if(raw.firstname!==g.firstName||raw.lastname!==g.lastName||
+     typeof raw.phone!=='string'||!/^\+?[0-9 ()/.-]+$/.test(raw.phone)||
+     raw.phone.replace(/\D/g,'')!==g.phone.replace(/\D/g,''))return false;
+ }
  if(/Aquamarin booking |AQUAMARIN-TEST-/i.test(raw.notice.slice(reservationMarker(booking).length)))return false;
  const result=comparePrices(raw,reservationPayload(booking));
  return result==='complete'||(result==='totals_only'&&!booking.pilot_marker&&!requireElements);

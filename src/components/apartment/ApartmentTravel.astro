@@ -9,15 +9,15 @@ import ShortInquiry from "../ShortInquiry.astro";
 import Icon from '../Icon.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 import {apartmentBooking} from '../../data/booking-policy.mjs';
-const {endpoint = '', id='saphir'} = Astro.props;
+const {endpoint = '', id='saphir', guest=false} = Astro.props;
 const unit=apartmentBooking[id];
-const pilot=id==='saphir';
-const formId=pilot?'saphir-travel-form':'detail-travel';
+const pilot=id==='saphir' && !guest;
+const formId=id==='saphir'?'saphir-travel-form':'detail-travel';
 const titleId=id+'-travel-title';
 // Keep an incoming group intact even when a smaller unit needs an alternative.
 const choices=Array.from({length:1+(pilot?unit.guests:Math.max(...Object.values(apartmentBooking).map(a=>a.guests)))},(_,n)=>n);
 ---
-<ApartmentBar unit={unit} endpoint={endpoint}>
+<ApartmentBar {guest} unit={unit} endpoint={endpoint}>
 <div class="container bar-inner">
 <div class="bar-heading"><strong>Preis &amp; Verfügbarkeit</strong><span>{unit.name} · bis {unit.guests} Personen</span></div>
 <button class="travel-edit" type="button" data-edit-travel><Icon name="calendar" /><span data-travel-summary>Reisedaten wählen</span><span class="edit-word">Ändern</span></button>

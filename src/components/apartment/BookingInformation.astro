@@ -2,9 +2,11 @@
 import { bookingPolicy as p, euro } from '../../data/booking-policy.mjs';
 import { house } from '../../data/house.mjs';
 import {paymentParts, cancellationParts, ageGroups} from '../../data/booking-notices.mjs';
-const { preview, apartment } = Astro.props;
+const { preview, apartment, guest=false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const nextStep = preview
+const nextStep = guest
+  ? 'Wähle deine Extras und prüfe deinen Gesamtpreis. Deine Reise und die gewählten Leistungen übernehmen wir für dich ins Formular. Bei Fragen erreichst du mich persönlich.'
+  : preview
   ? apartment==='saphir'
     ? 'Bei Saphir kannst du den Ablauf mit erfundenen Daten in einer geschützten Simulation testen. Dabei entsteht keine Buchung.'
     : 'In der Vorschau kannst du eine unverbindliche Anfrage vorbereiten. Für eine verbindliche Buchung geht es zur bisherigen Website.'

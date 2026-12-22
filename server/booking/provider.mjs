@@ -50,10 +50,10 @@ export class SmoobuProvider {
   return budget.run(method==='GET'?'booking':lane,async signal=>{
    const headers=this.headers(method,url,body);
    let response;
-   try{response=await this.fetch(url,{method,headers,...(body?{body}:{}),redirect:'error',signal});}
+   try{response=await this.fetch(url,{method,headers,...(body?{body}:{}),redirect:'error',cache:'no-store',signal});}
    catch{throw new BookingError('provider_unavailable',502);}
    budget.observe(response);
-   if(!response.ok){
+   if(!response.ok||Number(response.headers?.get?.('Age')??0)!==0){
     try{await response.body?.cancel();}catch{}
     const e=new BookingError('provider_error',502);e.upstreamStatus=response.status;throw e;
    }
@@ -164,7 +164,9 @@ export class SimulationProvider {
  async create(b){
   this.calls++;const p=reservationPayload(b),id=900000+this.calls;
   if(this.fault==='before_create')throw Error('simulated response loss');
-  this.records.set(id,{id,type:'reservation','is-blocked-booking':false,apartment:{id:p.apartmentId},channel:{id:700070,name:'Website'},arrival:p.arrivalDate,departure:p.departureDate,adults:p.adults,children:p.children,email:p.email,notice:p.notice,priceElements:structuredClone(p.priceElements),price:p.price,prepayment:p.prepayment});
+  this.records.set(id,{id,type:'reservation',
+   ...(b.quote.selection.guestMode?{firstname:p.firstName,lastname:p.lastName,phone:p.phone,'price-paid':'No','prepayment-paid':'No'}:{}),
+   'is-blocked-booking':false,apartment:{id:p.apartmentId},channel:{id:700070,name:'Website'},arrival:p.arrivalDate,departure:p.departureDate,adults:p.adults,children:p.children,email:p.email,notice:p.notice,priceElements:structuredClone(p.priceElements),price:p.price,prepayment:p.prepayment});
   if(this.fault==='after_create')throw Error('simulated response loss');return id;
  }
  async read(id){if(this.fault==='read')throw Error('simulated read failure');return this.records.get(id);}

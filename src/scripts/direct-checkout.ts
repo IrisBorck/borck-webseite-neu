@@ -1,4 +1,6 @@
-import {protectedApartment} from '../data/booking-policy.mjs';
+import {renderCalendarPrice} from './calendar-price';
+import {taxCategories} from '../data/visitor-tax.mjs';
+import {protectedApartment,bookingApartment} from '../data/booking-policy.mjs';
 import {bookingLineLabel} from '../lib/booking-line-label.mjs';
 import {termsVersion} from '../data/legal-version.mjs';
 import {euro} from '../data/booking-policy.mjs';
@@ -27,11 +29,11 @@ const messages:Record<string,string>={
  invalid_guest:'Bitte prüfe die persönlichen Angaben.',
  discount_unverified:'Der Aktionscode konnte nicht verbindlich geprüft werden.'
 };
-async function request(path:string,body:unknown){
+async function post(prefix:string,path:string,body:unknown){
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),15000);
  try{
-  const response=await fetch('/pilot/direct/'+path,{method:'POST',credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'same-origin',
+  const response=await fetch(prefix+path,{method:'POST',credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
    headers:{'Content-Type':'application/json','X-Aquamarin-Request':'booking'},body:JSON.stringify(body),signal:controller.signal});
   const data=await response.json();
   if(!response.ok)throw Error(data.error||'temporarily_unavailable');
@@ -42,8 +44,24 @@ async function request(path:string,body:unknown){
  }finally{clearTimeout(timeout);}
 }
 export function directCheckout(root:HTMLElement){
- document.querySelector('[data-provider-price-note]')!.textContent='Deine Auswahl einschließlich Kurabgabe wird in das Serverangebot übernommen. Diese Simulation ist keine Zahlungsaufforderung.';
- document.querySelector('[data-provider-extra-note]')!.textContent='Die gewählten Zusatzleistungen werden in dein Angebot übernommen.';
+ const guest=root.dataset.guestApartment;
+ const unit=guest?bookingApartment(guest):protectedApartment;
+ const prefix=guest?'/buchung/':'/pilot/direct/';
+ const request=(path:string,body:unknown)=>post(prefix,path,body);
+ const offline=document.documentElement.hasAttribute('data-aq-offline');
+ const errors:Record<string,string>=guest?{
+   previous_booking_pending:'Eine frühere Buchung wird noch geprüft. Bitte wende dich an Iris, bevor du erneut buchst.',
+   ...messages,transport:'Wir erreichen den Buchungsdienst gerade nicht. Bitte versuche es später erneut.',
+   session_required:'Bitte lade diese Seite neu, um dein Angebot zu prüfen.',
+   authentication_required:'Der Buchungsdienst steht gerade nicht zur Verfügung.',
+   personal_request_required:'Bitte frage diesen Aufenthalt bei Iris persönlich an.',
+   request_origin:'Die Anfrage konnte nicht geprüft werden.',
+   request_marker:'Die Anfrage konnte nicht geprüft werden.',
+   direct_live_write_disabled:'Diese Wohnung kannst du zurzeit bei Iris persönlich anfragen.',
+   price_elements_required:'Für dieses Angebot fehlen Preisdetails. Bitte frage bei Iris nach.'
+ }:messages;
+ if(!guest)document.querySelector('[data-provider-price-note]')!.textContent='Deine Auswahl einschließlich Kurabgabe wird in das Serverangebot übernommen. Diese Simulation ist keine Zahlungsaufforderung.';
+ if(!guest)document.querySelector('[data-provider-extra-note]')!.textContent='Die gewählten Zusatzleistungen werden in dein Angebot übernommen.';
  const discountRow=document.createElement('div'),discountValue=document.createElement('dd'),discountLabel=document.createElement('dt');
  discountLabel.textContent='Aktionsrabatt';discountRow.append(discountLabel,discountValue);
  document.querySelector('[data-base-price]')!.parentElement!.after(discountRow);discountRow.hidden=true;
@@ -60,38 +78,68 @@ export function directCheckout(root:HTMLElement){
  const sums=document.createElement('dl'),retry=document.createElement('button');
  retry.type='button';retry.textContent='Angebot erneut prüfen';
  review.className='notice';review.append(message,sums,label,retry);finish.insertBefore(review,button);
- form.querySelector('a[href$="/datenschutz/"]')?.setAttribute('href','/pilot/direct/datenschutz');
- const demo=form.querySelector<HTMLElement>('[data-code-demo]')!;
+ if(!guest)form.querySelector('a[href$="/datenschutz/"]')?.setAttribute('href','/pilot/direct/datenschutz');
+ const demo=form.querySelector<HTMLElement>('[data-code-demo],[data-guest-code]')!;
  const input=document.createElement('input'),codeLabel=document.createElement('label');
- input.maxLength=80;input.autocomplete='off';codeLabel.append(root.hasAttribute('data-real-offers')?'Aktionscode (optional)':'Aktionscode (optional, Simulation: TEST-10)',input);
+ input.maxLength=80;input.autocomplete='off';codeLabel.append(guest || root.hasAttribute('data-real-offers')?'Aktionscode (optional)':'Aktionscode (optional, Simulation: TEST-10)',input);
  const codeStatus=document.createElement('p');
  codeStatus.id='direct-code-status';codeStatus.setAttribute('role','status');
  input.setAttribute('aria-describedby',codeStatus.id);
  demo.replaceWith(codeLabel,codeStatus);
  input.addEventListener('input',()=>{
-  if(payload){
+  if(payload && !pending){
    payload={...payload,discountCode:input.value.trim()};
    identity=JSON.stringify(payload);
    void offer(true);
   }
  });
  const card=form.querySelector<HTMLInputElement>('[value=card]')!;card.disabled=true;card.closest<HTMLElement>('.choice')!.hidden=true;
- form.querySelector<HTMLElement>('p.notice')!.textContent='Geschützte Serversimulation mit erfundenen Angaben. Deine Testdaten werden für die Prüfung auf dem Testserver gespeichert. Es entsteht keine echte Reservierung.';
+ if(!guest)form.querySelector<HTMLElement>('p.notice')!.textContent='Geschützte Serversimulation mit erfundenen Angaben. Deine Testdaten werden für die Prüfung auf dem Testserver gespeichert. Es entsteht keine echte Reservierung.';
  const result=document.createElement('section');result.hidden=true;result.tabIndex=-1;result.setAttribute('aria-live','polite');result.className='container flow-card';
- document.querySelector('[data-booking-flow]')!.before(result);
+ const flow=document.querySelector<HTMLElement>('[data-booking-flow]')!;
+ flow.before(result);
+ if(guest)result.classList.add('guest-result');
  let estimate:any=null;
  let generation=0,quote:any=null,payload:any=null,identity='',previous:number|null=null,busy=false;
- const storage='aq-direct-pending';
- if(new URLSearchParams(location.search).get('neu')==='1' && sessionStorage.getItem('aq-direct-confirmed')===sessionStorage.getItem(storage)){
+ let simulation=false,sessionReady=false;
+ const notice=form.querySelector<HTMLElement>('p.notice')!;
+ if(guest)notice.tabIndex=-1;
+ if(guest){
+  form.querySelector<HTMLInputElement>('[value=transfer]')!.checked=true;
+  const title=form.querySelector<HTMLElement>('.finish h3')!;
+  title.textContent='Prüfe deine Buchung';
+  form.addEventListener('input',event=>{if(event.target!==accept)accept.checked=false;});
+ }
+ async function ensureSession(){
+  if(!guest || sessionReady)return;
+  const response=await request('session',{});
+  if(typeof response?.simulation!=='boolean'||(offline && !response.simulation))throw Error('transport');
+  simulation=response.simulation;
+  notice.textContent=simulation?'Simulation mit Beispieldaten. Bitte gib ausschließlich erfundene Daten ein. Es werden weder eine Reservierung noch ein Versand ausgelöst.':'Bitte gib alle Reisenden an. Prüfe unten deinen Reisepreis und deine Zahlungstermine.';
+  label.lastChild!.textContent=simulation?' Ich bestätige das angezeigte Angebot, die Buchungs- und Stornierungsbedingungen und die Zahlungstermine für diese Simulation.':' Ich bestätige das angezeigte Angebot, die Buchungs- und Stornierungsbedingungen und die Zahlungstermine.';
+  form.querySelector('.trust')!.textContent=simulation?'Simulation · keine Reservierung und keine Zahlung':'Du zahlst per Überweisung zu den vereinbarten Terminen.';
+  button.lastChild!.textContent=simulation?' Buchung simulieren':' Zahlungspflichtig buchen';
+  sessionReady=true;
+ }
+ const storage=guest?'aq-guest-pending-v1':'aq-direct-pending';
+ if(!guest&&new URLSearchParams(location.search).get('neu')==='1' && sessionStorage.getItem('aq-direct-confirmed')===sessionStorage.getItem(storage)){
   sessionStorage.removeItem(storage);
   sessionStorage.removeItem('aq-direct-confirmed');
   history.replaceState(null,'','/pilot/direct/');
  }
- let pending=JSON.parse(sessionStorage.getItem(storage)||'null');
- function controls(){button.disabled=busy||!!pending||!quote;label.hidden=!quote||!!pending;retry.hidden=busy||!!pending||!payload||!!quote;}
+ let pending:any=null,storageBlocked=false;
+ try{pending=JSON.parse(sessionStorage.getItem(storage)||'null');}
+ catch{storageBlocked=true;}
+ function controls(){
+  button.disabled=busy||!!pending||!quote||storageBlocked;label.hidden=!quote||!!pending;
+  retry.hidden=busy||!!pending||!payload||!!quote; check.disabled=busy;
+  if(guest)flow.toggleAttribute('data-pending',!!pending && !result.hidden);
+  if(storageBlocked)notice.textContent='Bitte erlaube den Sitzungsspeicher in deinem Browser oder frage direkt bei Iris an. Ohne ihn können wir den Buchungsstatus bei einer Unterbrechung nicht sicher zuordnen.';
+ }
  function amountRows(rows:{key?:string;quantity?:number;label:string;cents:number}[]){
   return rows.filter(row=>row.cents!==0 || row.key==='total').map(row=>{const dt=document.createElement('dt'),dd=document.createElement('dd'),group=document.createElement('div');if(row.key==='total')group.className='offer-total';dt.textContent=bookingLineLabel(row);dd.textContent=euro(row.cents);group.append(dt,dd);return group;});
  }
+ let calendarPrice:unknown=null;
  function sync(){
   if(!payload||!estimate||pending)return;
   const price=quote?.price;
@@ -117,7 +165,14 @@ export function directCheckout(root:HTMLElement){
   document.querySelector('[data-result-amount]')!.textContent=total;
   document.querySelector('[data-result-description]')!.textContent=summary+(coupon?' · Aktionsrabatt berücksichtigt':'');
   document.querySelector('[data-stay-status]')!.textContent=summary;
-  // The calendar still represents the public selection, before a private code.
+  // Keep the public calendar before a private code, with the confirmed
+  // accommodation rate. Avoid rebuilding its DOM on each keystroke.
+  const calendar=document.querySelector<HTMLElement>('[data-rate-calendar] [data-offer]');
+  if(guest && calendar && calendarPrice!==(price??estimate)){
+   const baseCents=amount('accommodation'),shortStayCents=amount('shortStay');
+   renderCalendarPrice(calendar,estimate.travel,{nights:estimate.quote.nights,baseCents,shortStayCents,totalCents:baseCents+shortStayCents},amount('visitorTax'),'#optional-title','Kurabgabe',extrasTotal);
+   calendarPrice=price??estimate;
+  }
   const calendarLabel=document.querySelector('[data-rate-calendar] [data-offer] .sum dt');
   if(calendarLabel)calendarLabel.textContent=coupon?'Preis vor Aktionsrabatt':'Vorläufiger Gesamtpreis';
  }
@@ -130,33 +185,64 @@ export function directCheckout(root:HTMLElement){
   ];
  }
  function dates(plan:any[]){return plan.map(p=>({label:({full:'Gesamtzahlung',deposit:'Anzahlung',balance:'Restzahlung'} as Record<string,string>)[p.kind]+' bis '+p.due.split('-').reverse().join('.'),cents:p.cents}));}
- async function offer(debounce=false){
+ // The session keeps one current quote. Serialize requests so that a late response
+ // cannot silently make a superseded selection current again on the server.
+ let queue=Promise.resolve();
+ let previousId:string|undefined;
+ function offer(debounce=false){
+  if(pending)return;
+  if(quote)previousId=quote.id;
   const run=++generation;
   if(quote)previous=quote.price.totalCents;
   accept.checked=false;quote=null;sums.replaceChildren();controls();sync();
-  codeStatus.textContent=payload?.discountCode && !pending?'Dein Aktionscode wird geprüft …':'';
-  if(!payload||pending)return;
-  message.textContent='Das Serverangebot wird geprüft …';
+  codeStatus.textContent=payload?.discountCode?'Dein Aktionscode wird geprüft …':'';
+  if(payload)message.textContent='Wir prüfen dein Angebot …';
+  if(!guest)return loadOffer(run,debounce);
+  queue=queue.then(()=>loadOffer(run,debounce));
+  return queue;
+ }
+ async function loadOffer(run:number,debounce=false){
   try{
+   if(run!==generation||pending)return;
+   if(!payload){
+    if(guest && previousId){
+     const old=previousId;previousId=undefined;
+     await request('invalidate',{quoteId:old});
+    }
+    return;
+   }
+   await ensureSession();
+   if(run!==generation||pending)return;
    if(debounce){
     await new Promise(resolve=>setTimeout(resolve,300));
     if(run!==generation||pending)return;
    }
    const next=await request('quotes',payload);
+   if(guest)previousId=next.id;
    if(run!==generation||pending)return;
+   if(guest && (!next.id||!(Date.parse(next.expiresAt)>Date.now())||
+      next.selection?.apartment!==unit.id||next.selection.arrival!==payload.arrival||
+      next.selection.departure!==payload.departure||next.selection.totalPeople!==estimate.travel.totalPeople||
+      !Number.isSafeInteger(next.price?.totalCents)||next.price.totalCents<=0||
+      ![next.price.lines,next.price.payments].every(rows=>Array.isArray(rows) &&
+       rows.every(row=>Number.isSafeInteger(row?.cents)) &&
+       rows.reduce((sum,row)=>sum+row.cents,0)===next.price.totalCents)))throw Error('transport');
    quote=next;
+   if(guest)previous ??= estimate.totalCents;
    if(payload.discountCode){
     const coupon=next.price.lines.find((line:{key:string})=>line.key==='coupon');
     if(!coupon || !(coupon.cents<0)){quote=null;throw Error('discount_unverified');}
     codeStatus.textContent='Ahoi, Sparfuchs! Dein Rabatt von '+euro(-coupon.cents)+' wurde verrechnet.';
    }
-   message.textContent=(previous!=null&&previous!==next.price.totalCents?'Bisheriger Gesamtpreis '+euro(previous)+'. ':'')+'Aktuelles Serverangebot für Saphir · '+next.selection.arrival.split('-').reverse().join('.')+' bis '+next.selection.departure.split('-').reverse().join('.')+' · '+next.selection.totalPeople+(next.selection.totalPeople===1?' Person.':' Reisende.');
+   message.textContent=(previous!=null&&previous!==next.price.totalCents?'Bisheriger Gesamtpreis '+euro(previous)+'. ':'')+(guest?'Aktuelles Angebot für '+unit.name+' · ':'Aktuelles Serverangebot für Saphir · ')+next.selection.arrival.split('-').reverse().join('.')+' bis '+next.selection.departure.split('-').reverse().join('.')+' · '+next.selection.totalPeople+(next.selection.totalPeople===1?' Person.':' Reisende.');
    sums.replaceChildren(...amountRows([...next.price.lines,{key:'total',label:'Gesamtpreis',cents:next.price.totalCents},...dates(next.price.payments)]));sync();
   }catch(e){
    if(run!==generation)return;
+   quote=null;
    const reason=(e as Error).message;
-   message.textContent=messages[reason]||'Dein Angebot konnte nicht erstellt werden. Bitte versuche es erneut.';
-   if(payload.discountCode)codeStatus.textContent=reason==='discount_not_applicable'
+   if(guest && !sessionReady)notice.textContent='Die Verbindung konnte nicht hergestellt werden. Bitte fordere unten ein neues Angebot an.';
+   message.textContent=errors[reason]||'Dein Angebot konnte nicht erstellt werden. Bitte versuche es erneut.';
+   if(payload?.discountCode)codeStatus.textContent=reason==='discount_not_applicable'
     ? 'Für diese Auswahl ist kein Rabatt verfügbar.'
     : 'Die Codeprüfung konnte nicht abgeschlossen werden.';
   }
@@ -168,22 +254,33 @@ export function directCheckout(root:HTMLElement){
  function uncertain(){
   message.textContent='Der Reservierungsstatus ist ungeklärt. Bitte buche nicht erneut. Du kannst den vorhandenen Vorgang prüfen oder Iris anrufen.';
   result.hidden=false;result.replaceChildren(message,phone,check);check.hidden=false;controls();
+  if(guest){
+   result.setAttribute('role','alert');
+   result.focus({preventScroll:true});result.scrollIntoView({block:'center'});
+  }
  }
  function display(b:any){
   if(b.state==='confirmed'){
    if(!/^B-[1-9]\d*$/.test(b.reference)){uncertain();return;}
-   sessionStorage.setItem('aq-direct-confirmed',JSON.stringify(pending));
-   location.replace('/pilot/direct/confirmed/'+b.reference);
+   if(guest){
+    sessionStorage.removeItem(storage);
+    if(offline){
+     if(!document.dispatchEvent(new CustomEvent('aquamarin-guest-confirmed',{cancelable:true,detail:{reference:b.reference}})))return;
+     result.hidden=false;result.textContent='Simulation abgeschlossen. Es wurde nichts gebucht oder versendet.';result.focus();return;
+    }
+   }else sessionStorage.setItem('aq-direct-confirmed',JSON.stringify(pending));
+   location.replace(prefix+'confirmed/'+b.reference);
   }else if(['cancelled','cancel_review'].includes(b.state)){
    message.textContent=b.state==='cancelled'?'Diese Buchung wurde storniert.':'Die Stornierung wird geprüft. Bitte nimm Kontakt mit uns auf.';
+   if(guest){result.hidden=false;result.replaceChildren(message,phone,check);result.focus();}
    check.hidden=b.state==='cancelled';
   }else if(['rejected','price_changed'].includes(b.state)){
-   result.hidden=true;review.prepend(message);review.append(check);sessionStorage.removeItem(storage);pending=null;previous=b.quote.price.totalCents;quote=null;accept.checked=false;check.hidden=true;
+   result.hidden=true;review.prepend(message);review.append(check);sessionStorage.removeItem(storage);pending=null;previous=b.quote?.price?.totalCents??quote?.price.totalCents??previous;quote=null;accept.checked=false;check.hidden=true;sums.replaceChildren();
    sync();
-   message.textContent=messages[b.reason]||messages[b.state]||'Die Buchung wurde nicht ausgeführt. Bitte prüfe das Angebot erneut.';controls();
+   message.textContent=errors[b.reason]||errors[b.state]||'Die Buchung wurde nicht ausgeführt. Bitte prüfe das Angebot erneut.';controls();
   }else uncertain();
  }
- async function recover(){if(!pending||busy)return;busy=true;try{display(await request('status',pending));}catch{uncertain();}finally{busy=false;controls();}}
+ async function recover(){if(!pending||busy)return;busy=true;try{display(await request('status',{key:pending.key,quoteId:pending.quoteId}));}catch{uncertain();}finally{busy=false;controls();}}
  check.addEventListener('click',recover);check.hidden=!pending;if(pending)void recover();controls();
  return {
   update(selection:any){
@@ -192,24 +289,34 @@ export function directCheckout(root:HTMLElement){
    const t=selection?.travel;
    const tax=document.querySelector<HTMLInputElement>('#tax-special');
    const categories=t?(tax?.checked?Array.from(document.querySelectorAll<HTMLSelectElement>('[data-person-fields] select'),el=>el.value):Array(t.adults16).fill('regular')):[];
-   const next=t?{apartment:protectedApartment.id,discountCode:input.value.trim(),arrival:t.arrival,departure:t.departure,adults16:t.adults16,children3to15:t.children3to15,infants2:t.infants2,extras:selection.extras,categories}:null;
+   if(guest)for(let i=0;i<categories.length;i++){
+    categories[i]=taxCategories.find(c=>c.id===categories[i])?.tariff;
+   }
+   const next=t?{apartment:unit.id,discountCode:input.value.trim(),arrival:t.arrival,departure:t.departure,adults16:t.adults16,children3to15:t.children3to15,infants2:t.infants2,extras:selection.extras,categories}:null;
    const key=JSON.stringify(next);if(key===identity){sync();return;}
    identity=key;payload=next;if(!pending)void offer();
   },
   refresh:sync,
   async submit(draft:any){
-   if(busy||pending||!quote||!accept.checked)return;
+   if(busy||pending||storageBlocked||!quote||!accept.checked)return;
    if(Date.now()>=Date.parse(quote.expiresAt)){void offer();return;}
    const {lead,travellers,dogNames,wishes,payment,guestCard,digitalConsent}=draft;
    pending={quoteId:quote.id,key:crypto.randomUUID()};
-   sessionStorage.setItem(storage,JSON.stringify(pending));busy=true;controls();
+   try{sessionStorage.setItem(storage,JSON.stringify(guest?{...pending,apartment:unit.id}:pending));}
+   catch{storageBlocked=true;pending=null;controls();notice.focus();return;}
+   busy=true;controls();
+   if(guest)message.textContent='Wir prüfen deine Buchung. Bitte warte auf die Rückmeldung.';
    try{display(await request('bookings',{...pending,accepted:true,guest:{lead,travellers,dogNames,wishes,payment,guestCard,digitalConsent,termsVersion}}));}
    catch(e){
     const reason=(e as Error).message;
-    if(['quote_expired','invalid_guest','invalid_email','invalid_birth_date','invalid_dogs','party_changed','confirmation_required','consent_required','pilot_already_used','personal_request_required'].includes(reason)){
-     pending=null;sessionStorage.removeItem(storage);previous=quote.price.totalCents;quote=null;accept.checked=false;
+    if(reason==='previous_booking_pending'){
+     // No new submission was made. Keep the unresolved operation protected.
+     sessionStorage.removeItem(storage);uncertain();check.hidden=true;
+     message.textContent=errors[reason];
+    }else if(['quote_expired','invalid_guest','invalid_email','invalid_birth_date','invalid_dogs','party_changed','confirmation_required','consent_required','pilot_already_used','personal_request_required'].includes(reason)){
+     pending=null;sessionStorage.removeItem(storage);previous=quote.price.totalCents;quote=null;accept.checked=false;sums.replaceChildren();
      sync();
-     message.textContent=messages[reason]||'Bitte prüfe deine Angaben und fordere ein neues Angebot an.';
+     message.textContent=errors[reason]||'Bitte prüfe deine Angaben und fordere ein neues Angebot an.';
     }else uncertain();
    }finally{busy=false;controls();}
   }

@@ -1,3 +1,4 @@
+import {publicOrigin,previewOrigin} from '../src/data/site.mjs';
 import {createServer} from 'node:http';
 import {timingSafeEqual} from 'node:crypto';
 import {createCalendarReader} from './calendar.mjs';
@@ -45,7 +46,8 @@ export function createAvailabilityServer(env, handler=handleAvailability, metric
     try{url=new URL(req.url,'http://localhost');}catch{return finish(400,{error:'invalid_request'});}
     if(url.origin!=='http://localhost'||!['/calendar','/availability'].includes(url.pathname)) return finish(404,{error:'not_found'});
     const origin=req.headers.origin;
-    if(origin && origin!=='https://irisborck.github.io' && origin!==metrics?.origin) return finish(403,{error:'forbidden'});
+    // Forward exactly one of the configured origins to the single-origin handler.
+    if(origin && origin!==previewOrigin && origin!==publicOrigin && origin!==metrics?.origin) return finish(403,{error:'forbidden'});
     const cors=origin?{'Access-Control-Allow-Origin':origin,Vary:'Origin'}:{};
     const background=req.headers['x-aquamarin-background']!==undefined;
     if(background && (url.pathname!=='/availability'||!isBackground(req,env)))return finish(403,{error:'forbidden'});
@@ -66,7 +68,7 @@ export function createAvailabilityServer(env, handler=handleAvailability, metric
         return finish(200,{...data,servedAt},cors);
       }
       const response=await handler(new Request(url,{headers:origin?{Origin:origin}:{}}),
-        env,fetchImpl,origin===metrics?.origin?metrics?.origin:undefined,{lane,pending,counters});
+        env,fetchImpl,origin||undefined,{lane,pending,counters});
       if(metrics && origin===metrics.origin && response.ok){
         void response.clone().json().then(({travel,apartments})=>
           metrics.stats.search(travel.arrival,apartments)).catch(()=>{});

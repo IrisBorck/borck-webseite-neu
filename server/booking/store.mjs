@@ -46,6 +46,8 @@ export class PostgresStore {
    if(expectedQuote&&!isDeepStrictEqual(q,expectedQuote))throw new BookingError('quote_changed',409);
    const old=(await db.query('SELECT id,request_hash FROM aq_bookings WHERE quote_id=$1 OR idempotency_key=$2',[quoteId,key])).rows;
    if(old.length){if(old.length!==1||old[0].request_hash!==hash)throw new BookingError('idempotency_conflict',409);return {id:old[0].id,fresh:false};}
+   // Guest checkout additionally locks the current session offer in this transaction.
+   if(this.checkCurrentQuote)await this.checkCurrentQuote(db,quoteId,q);
    if(Date.parse(q.expiresAt)<=now.getTime())throw new BookingError('quote_expired',409);
    const id=randomUUID();
    let guestId=null;
@@ -89,6 +91,21 @@ export class PostgresStore {
    await db.query('INSERT INTO aq_booking_events(booking_id,state,reason) VALUES ($1,$2,$3)',[id,state,reason]);
    if(release){await db.query('DELETE FROM aq_pilot_slots WHERE booking_id=$1',[id]);await db.query('DELETE FROM aq_stay_nights WHERE booking_id=$1',[id]);}return true;
   });
+ }
+ // A short claim across guest, worker and operator processes. Never retain a
+ // database connection or transaction while waiting for the provider.
+ async guestCheck(booking,operation){
+  const token=randomUUID();
+  const claim=await this.db.query(`INSERT INTO aq_guest_checks(booking_id,token)
+    VALUES ($1,$2) ON CONFLICT DO NOTHING RETURNING 1`,[booking.id,token]);
+  if(!claim.rows.length)throw new BookingError('busy',409);
+  try{
+   const current=await this.get(booking.id);
+   if(!isDeepStrictEqual(booking,current))throw new BookingError('booking_changed',409);
+   return await operation();
+  }finally{
+   await this.db.query('DELETE FROM aq_guest_checks WHERE booking_id=$1 AND token=$2',[booking.id,token]);
+  }
  }
  async preflight(){return (await this.db.query('SELECT * FROM aq_preflight WHERE scope=$1',[SCOPE.id])).rows[0];}
  async savePreflight(baseCents,now){await this.db.query('INSERT INTO aq_preflight(scope,base_cents,checked_at) VALUES ($1,$2,$3) ON CONFLICT(scope) DO UPDATE SET base_cents=$2,checked_at=$3',[SCOPE.id,baseCents,now]);}

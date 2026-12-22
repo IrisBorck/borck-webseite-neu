@@ -69,7 +69,13 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-tax-calculator]
   form.addEventListener('change',calculate);
   form.addEventListener('submit',event=>{event.preventDefault();calculate();});
   form.addEventListener('reset',()=>queueMicrotask(()=>{special.checked=false;fields.replaceChildren();calculate();}));
-  window.addEventListener('pageshow',event=>{if(event.persisted){special.checked=false;fields.replaceChildren();calculate();}});
+  window.addEventListener('pageshow',event=>{
+    if(!event.persisted)return;
+    // The guest form and these controls share the same live document on a
+    // back/forward-cache restore. No special category goes into history.
+    if(!document.querySelector('[data-guest-apartment]')){special.checked=false;fields.replaceChildren();}
+    calculate();
+  });
   calculate();
   document.dispatchEvent(new CustomEvent('saphir-journey-request'));
 }

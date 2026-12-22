@@ -5,11 +5,15 @@ import {directSelection,directGuest} from './direct.mjs';
 import {arrivalStatus} from '../../src/lib/booking-window.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {createHash} from 'node:crypto';
-import {assignedUnit,BookingError,SCOPE,DIRECT_RULE_VERSION,RULE_VERSION,requireThat,validateSelection,validateGuest,newQuote,priceSnapshot,matchesReservation,activeReservation,positiveId} from './domain.mjs';
+import {assignedUnit,BookingError,SCOPE,GUEST_RULE_VERSION,priceRule,requireThat,validateSelection,validateGuest,newQuote,priceSnapshot,matchesReservation,activeReservation,positiveId} from './domain.mjs';
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);
 // Only an internal pre-admission result. Never infer non-delivery from an HTTP status or error.
 export const NO_DISPATCH_CAPACITY=Symbol('no_dispatch_capacity');
 export class BookingService {
+ #dispatchClaims=new WeakSet();
+ takeDispatchClaim(booking){
+  requireThat(this.#dispatchClaims.delete(booking),'dispatch_not_claimed',403);
+ }
  constructor({store,provider,env={},clock=()=>new Date()}){this.store=store;this.provider=provider;this.env=env;this.clock=clock;}
  requireRegular(day){
   requireThat(arrivalStatus(day,this.clock())==='regular','personal_request_required',409);
@@ -24,8 +28,15 @@ export class BookingService {
    (a.providerId===undefined || a.providerId===apt.providerId),'wrong_offer_apartment',502);
   return a;
  }
+ selectionForOffer(input){
+  return input?.apartment ? directSelection(input,this.clock(),this.simulateRubin) : validateSelection(input);
+ }
+ checkQuote(quote){
+  const apt=assignedUnit(quote.selection);
+  requireThat(!quote.selection.guestMode&&(apt===protectedApartment || (this.simulateRubin && apt.id==='rubin')),'invalid_apartment');
+ }
  async offer(input,owner=null){
-  const selection=input?.apartment ? directSelection(input,this.clock(),this.simulateRubin) : validateSelection(input);
+  const selection=this.selectionForOffer(input);
   if(!selection.apartment)requireThat(this.clock()<new Date(SCOPE.arrival+'T00:00:00+01:00'),'test_period_passed',409);
   this.requireRegular(selection.arrival);
   const a=await this.checkedAvailability(selection,'search');requireThat(a?.status==='available'&&a.currency==='EUR','not_available',409);
@@ -49,8 +60,7 @@ export class BookingService {
   requireThat(input&&Object.keys(input).every(k=>['quoteId','key','guest','accepted'].includes(k))&&input.accepted===true&&uuid(input.quoteId)&&uuid(input.key),'invalid_submission');
   const quote=await this.store.quote(input.quoteId);
   requireThat(quote,'quote_not_found',404);
-  const apt=assignedUnit(quote.selection);
-  requireThat(apt===protectedApartment || (this.simulateRubin && apt.id==='rubin'),'invalid_apartment');
+  this.checkQuote(quote);
   const guest=quote.selection.apartment ? directGuest(input.guest,quote.selection,this.clock()) : validateGuest(input.guest);
   const hash=createHash('sha256').update(JSON.stringify({quoteId:input.quoteId,guest,accepted:true})).digest('hex');
   // Retrieval of an existing attempt remains possible after the write gate closes.
@@ -63,10 +73,11 @@ export class BookingService {
   catch(e){if(e.code==='23505')throw new BookingError('idempotency_conflict',409);throw e;}
   if(!claim.fresh)return this.public(await this.store.get(claim.id));
   const b=await this.store.get(claim.id);
+  const checkStarted=this.clock().getTime();
   try{
    if(!b.quote.selection.apartment)requireThat(this.clock()<new Date(SCOPE.arrival+'T00:00:00+01:00'),'test_period_passed',409);
    this.requireRegular(b.quote.selection.arrival);
-   requireThat(b.quote.price.ruleVersion===(b.quote.selection.apartment?DIRECT_RULE_VERSION:RULE_VERSION),'price_changed',409);
+   requireThat(b.quote.price.ruleVersion===priceRule(b.quote.selection),'price_changed',409);
    const a=await this.checkedAvailability(b.quote.selection);requireThat(a?.status==='available','not_available',409);
    const recomputed=priceSnapshot(b.quote.selection,a.baseCents,this.clock(),a);
    if(a.currency!=='EUR'||!isDeepStrictEqual({...recomputed,calculatedAt:null},{...b.quote.price,calculatedAt:null})){
@@ -74,7 +85,7 @@ export class BookingService {
     return this.public(await this.store.get(b.id));
    }
    requireThat(Date.parse(b.quote.expiresAt)>this.clock().getTime(),'quote_expired',409);
-   await this.writable();
+   await this.writable(b.quote);
   }catch(e){
    await this.store.transition(b.id,['checking'],'rejected',e.code||'precheck_failed',null,{release:true});
    return this.public(await this.store.get(b.id));
@@ -87,12 +98,13 @@ export class BookingService {
    return this.public(await this.store.get(b.id));
   }
   let id;
-  try{id=await this.dispatch(b);}
+  this.#dispatchClaims.add(b);
+  try{id=await this.dispatch(b,checkStarted);}
   catch{
    await this.store.transition(b.id,['submitting'],'uncertain','create_result_unknown');
    // All errors are conservative, including provider 4xx: the slot remains held.
    return this.public(await this.store.get(b.id));
-  }
+  }finally{this.#dispatchClaims.delete(b);}
   if(id===NO_DISPATCH_CAPACITY){
    await this.store.transition(b.id,['submitting'],'rejected','budget_not_dispatched',null,{release:true,cancelDispatch:true});
    return this.public(await this.store.get(b.id));
@@ -143,6 +155,10 @@ export class BookingService {
   return this.#verify(b,false);
  }
  async #verify(b,operator,hint){
+  if(!b.quote.selection.guestMode)return this.#verifyOnce(b,operator,hint);
+  return this.store.guestCheck(b,()=>this.#verifyOnce(b,operator,hint));
+ }
+ async #verifyOnce(b,operator,hint){
   const missing=b.reservation_id===null;
   requireThat(missing||positiveId(b.reservation_id),'invalid_reservation');
   const save=async(state,reason,number=null)=>{
@@ -174,6 +190,10 @@ export class BookingService {
   }
  }
  async #inspect(b,hint){
+  // The persisted marker also governs an operator recheck in another process.
+  const guest=Object.hasOwn(b.quote.selection,'guestMode')||b.quote.price.ruleVersion===GUEST_RULE_VERSION;
+  if(guest && (b.quote.selection.guestMode!==this.provider.mode||b.quote.price.ruleVersion!==GUEST_RULE_VERSION||b.pilot_marker))
+   return {problem:'reservation_mismatch'};
   let number=b.reservation_id;
   if(number===null){
    const rows=await this.provider.find(b,hint);
@@ -193,7 +213,7 @@ export class BookingService {
   }
   const raw=await this.provider.read(number);
   // Bind the reply to the requested number as well as the original identity.
-  const requireElements=b.reservation_id===null&&this.provider.mode!=='simulation';
+  const requireElements=guest||(b.reservation_id===null&&this.provider.mode!=='simulation');
   if((requireElements&&!openPayment(raw))||
      !matchesReservation(raw,{...b,reservation_id:number},this.provider.reservationChannelId,{requireElements})){
    return {problem:'reservation_mismatch'};

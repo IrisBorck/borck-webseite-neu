@@ -1,4 +1,6 @@
-// Public, read-only detail screens. No booking session or write channel.
+// Shared search and price preview. Only opted-in units render the separate
+// checkout. Nothing is submitted when a guest merely opens an apartment.
+import {initBookingPreview} from './booking-preview';
 import {fetchOffers,stayPrice,type Travel} from './calendar-offer';
 import {renderCalendarPrice} from './calendar-price';
 import {departureOption,displayDate,linkDateFields,offerClock,setupAlternatives,setupTravelBar,showBreakdown} from './detail-travel';
@@ -13,11 +15,11 @@ import {emptyExtras,readApartmentJourney} from '../lib/saphir-travel.mjs';
 const find=<T extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
 const bar=find('[data-detail-offer]');
 const unit=bookingApartment(bar.dataset.detailOffer);
-const form=find<HTMLFormElement>('#detail-travel');
+const form=find<HTMLFormElement>('#detail-travel,#saphir-travel-form');
 const field=(key:string)=>form.elements.namedItem(key) as HTMLInputElement|HTMLSelectElement;
 const arrival=field('arrival') as HTMLInputElement,departure=field('departure') as HTMLInputElement;
 const editor=find<HTMLDetailsElement>('[data-journey-editor]');
-const submit=find<HTMLButtonElement>('[form=detail-travel]');
+const submit=find<HTMLButtonElement>('button[form='+form.id+']');
 const action=find<HTMLButtonElement>('[data-offer-action]');
 const minimum=find<HTMLButtonElement>('[data-minimum-option]');
 const primary=find('[data-primary-status]');
@@ -27,6 +29,15 @@ const flow=find('[data-booking-flow]');
 const calendar=find('[data-rate-calendar] [data-offer]');
 const price=find('[data-stay-price]'), status=find('[data-stay-status]');
 const existing=find<HTMLAnchorElement>('[data-existing-booking]');
+const guest=find<HTMLElement>('[data-guest-apartment]');
+const start=find<HTMLButtonElement>('[data-guest-start]');
+let requested=false;
+const updateGuest=guest ? initBookingPreview(guest,counts=>{
+  if(counts.adults16+counts.children3to15>unit.guests || counts.adults16+counts.children3to15<1)return false;
+  for(const name of partyKeys)field(name).value=String(counts[name as keyof typeof counts]);
+  refresh();
+  return true;
+},()=>form.requestSubmit()) : null;
 const extraFields=[...flow.querySelectorAll<HTMLSelectElement>('[data-extra]')];
 const links=[...document.querySelectorAll<HTMLAnchorElement>('[data-inquire]')];
 const inquiryURL=links[0].href;
@@ -38,6 +49,18 @@ type Tax=Parameters<typeof showBreakdown>[5];
 let travel:Travel|null=null,journey:Journey|null=null,tax:Tax=null;
 let quote:ReturnType<typeof stayPrice>['quote']|null=null;
 let extras:Record<string,number>=emptyExtras();
+// Only public quantities are kept with this history entry. Recalculate prices
+// on every return. Guest data and medical information never enter history.
+if(guest && history.state?.aqExtras?.id===unit.id){
+  for(const name of Object.keys(extras)){
+    const value=history.state.aqExtras[name];
+    if(Number.isSafeInteger(value)&&value>=0)extras[name]=value;
+  }
+  requested=history.state.aqExtras.open===true;
+}
+function remember(){
+  if(guest)history.replaceState({...history.state,aqExtras:{id:unit.id,...extras,open:requested}},'');
+}
 let changePeriod=false;
 let request:AbortController|null=null, generation=0, key='',visible=false;
 let debounce:ReturnType<typeof setTimeout>;
@@ -60,7 +83,9 @@ function state(title:string,detail:string){
 function clear(){
   generation++;request?.abort();request=null;clearTimeout(debounce);prices.clear();
   quote=null;changePeriod=false;
-  flow.hidden=summary.hidden=review.hidden=existing.hidden=true;
+  flow.hidden=summary.hidden=review.hidden=true;
+  if(existing)existing.hidden=true;
+  updateGuest?.(null);
   submit.hidden=submit.disabled=action.disabled=false;
   primary.removeAttribute('aria-busy');
   alternatives();
@@ -91,10 +116,20 @@ function render(){
   find('[data-price-empty]').hidden=true;
   review.hidden=summary.hidden=flow.hidden=false;
   // Do not suggest a definitive checkout when mandatory costs are unknown.
-  existing.hidden=!validTax;
-  find('[data-next-note]').hidden=!validTax;
+  const needsReply=Boolean(guest && (extras.cot || extras.chair));
+  const eligible=validTax && !needsReply;
+  if(existing)existing.hidden=!validTax;
+  if(guest){
+    start.hidden=!eligible;
+    find('[data-request-note]').hidden=!needsReply;
+    guest.hidden=!requested || !eligible;
+    updateGuest?.(guest.hidden?null:{travel:journey,quote,extras:{...extras},taxCents:tax!.cents,totalCents:amount});
+    start.textContent=requested?'Zu deinen Buchungsangaben':'Weiter zur Buchung';
+    remember();
+  }
+  find('[data-next-note]').hidden=!eligible;
   find('[data-tax-note]').hidden=validTax;
-  action.textContent=validTax?'Zum Reisepreis':'Zur Anfrage';
+  action.textContent=eligible?'Zum Reisepreis':'Zur Anfrage';
   sticky();inquiry();
 }
 function updateExtras(){
@@ -105,7 +140,7 @@ function updateExtras(){
     if(journey)extras[type]=Math.min(extras[type],type==='linen'?journey.guests:input.options.length-1);
     input.value=String(extras[type]);
   }
-  find('[data-extras-note]').textContent='Die Auswahl dient der Preisvorschau. Die Verfügbarkeit deiner Extras klären wir bei der Anfrage.';
+  find('[data-extras-note]').textContent=guest?'Wähle die Mengen für deinen gesamten Aufenthalt. Wir aktualisieren den Preis direkt.':'Die Auswahl dient der Preisvorschau. Die Verfügbarkeit deiner Extras klären wir bei der Anfrage.';
 }
 function emit(){
   document.dispatchEvent(new CustomEvent('saphir-travel-change',{detail:journey}));
@@ -210,7 +245,17 @@ action.addEventListener('click',()=>{
   if(!travel || changePeriod){edit();return;}
   form.requestSubmit();
 });
-existing.onclick=event=>{if(prices.check() || existing.hidden || !quote)event.preventDefault();};
+if(existing)existing.onclick=event=>{if(prices.check() || existing.hidden || !quote)event.preventDefault();};
+start?.addEventListener('click',()=>{
+  if(prices.check() || start.hidden || !quote || !journey)return;
+  requested=true;
+  render();
+  if(!guest.hidden){
+    const target=guest.querySelector<HTMLElement>('h2')!;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'start'});
+  }
+});
 bar.addEventListener('focusout',()=>queueMicrotask(sticky));
 form.addEventListener('input',()=>refresh());
 form.addEventListener('change',()=>refresh());

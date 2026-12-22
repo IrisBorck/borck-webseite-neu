@@ -1,9 +1,9 @@
 ---
-const {unit,endpoint}=Astro.props;
+const {unit,endpoint,guest=false}=Astro.props;
 const label='Preis und Verfügbarkeit für '+unit.name;
 // The protected Saphir handoff matches the literal marker followed by data-endpoint.
 ---
-{unit.id==='saphir'
+{unit.id==='saphir' && !guest
   ? <div class="saphir-booking-bar" data-saphir-booking data-endpoint={endpoint} aria-label={label}><slot /></div>
   : <div class="saphir-booking-bar" data-detail-offer={unit.id} data-endpoint={endpoint} aria-label={label}><slot /></div>}
 <style>

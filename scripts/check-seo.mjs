@@ -6,6 +6,8 @@ import { JSDOM } from 'jsdom';
 import { publicOrigin,previewOrigin,previewBase } from '../src/data/site.mjs';
 import { searchApartments } from '../src/data/apartment-search.mjs';
 import { smoobuApartmentURL } from '../src/lib/travel-search.mjs';
+import {guestApartments} from '../src/lib/guest-apartments.mjs';
+const directUnits=guestApartments(process.env.AQUAMARIN_GUEST_APARTMENTS);
 import { guestEntry } from '../src/lib/saphir-handoff.mjs';
 import { distances,formatDistance } from '../src/data/distances.mjs';
 import { house } from '../src/data/house.mjs';
@@ -42,7 +44,8 @@ for(const file of findPages('')){
     }
   }
   if(production){
-    assert.equal(doc.querySelectorAll('.preview-banner,[data-preview-link],[data-preview-handoff],[data-booking-preview]').length,0,file);
+    assert.equal(doc.querySelectorAll('.preview-banner,[data-preview-link],[data-preview-handoff],[data-booking-preview]:not([data-guest-apartment])').length,0,file);
+    assert.equal(doc.querySelectorAll("[data-guest-apartment]").length, directUnits.some(id=>file==="apartments/"+id+"/index.html")?1:0,file);
     assert.ok(!read(file).includes('/pilot/direct/')&&!read(file).includes(previewOrigin),file);
   }
   assert.equal(doc.documentElement.lang,'de'); assert.equal(doc.querySelectorAll('h1').length,1,file);
@@ -182,7 +185,12 @@ for(const file of findPages('')){
       assert.doesNotMatch(equipment,/Backofen|Pizza/i);
       assert.match(equipment,/Mikrowelle mit Grillfunktion/);
     }
-    if(production){
+    if(directUnits.includes(unit.id)){
+      assert.equal(doc.querySelector('[data-guest-apartment]')?.dataset.guestApartment,unit.id);
+      assert.ok(doc.querySelector('[data-guest-start]'));
+      assert.ok(!doc.querySelector('[data-booking-window],[data-existing-booking],[data-booking-frame],[data-preview-handoff],a[href*="booking.smoobu.com"]'));
+      for(const path of ['agb','datenschutz'])assert.ok(doc.querySelector('[data-guest-apartment] a[href="'+(production?'':previewBase)+'/'+path+'/"]'));
+    }else if(production){
       const expected=smoobuApartmentURL(unit.providerId,null);
       const handoff=doc.querySelector(unit.id==='saphir'?'[data-booking-window]':'[data-existing-booking]');
       assert.equal(handoff.getAttribute('href'),expected.href);
@@ -241,6 +249,7 @@ if(production){
  const landing=docFor(redirects.get('/ueber-mich'));
  for(const anchor of ['iris','kontakt','AGBundBuchungsbedingungen'])assert.ok(landing.getElementById(anchor),anchor);
  assert.equal(landing.getElementById('AGBundBuchungsbedingungen').getAttribute('href'),'/agb/');
+ assert.equal(landing.getElementById('Datenschutzerklaerung').getAttribute('href'),'/datenschutz/');
  assert.ok(landing.querySelector('a[href="/kontakt/"]'));
  console.log('10 Bestandsadressen und Alt-Anker lokal zugeordnet. Keine Serverumleitung ausgeführt.');
  const xml=new JSDOM(read('sitemap.xml'),{contentType:'application/xml'}).window.document;

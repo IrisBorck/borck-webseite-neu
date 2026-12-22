@@ -143,3 +143,21 @@ export async function confirmationPdf(b,print=false){
  }
  return Buffer.from(await pdf.save());
 }
+
+// The private pilot remains available with its original layout. Guest mail, downloads
+// and web views render the same confirmed facts without pilot resources or sessions.
+export function guestSummary(b){
+ const rows=summary(b);
+ const dog=rows.find(([key])=>key==='2 × Hundepauschale');
+ if(dog)dog[0]='Hundepauschale für zwei Hunde';
+ return rows;
+}
+export const guestContact=Object.freeze({provider,contact,arrivalInfo,arrivalDetails});
+export async function guestConfirmationPdf(b,options){
+ const {renderGuestPdf}=await import('./guest-mail-pdf.mjs');
+ return renderGuestPdf(b,options);
+}
+export async function guestConfirmationHtml(b,options){
+ const {renderGuestPage}=await import('./guest-mail-template.mjs');
+ return renderGuestPage(b,options);
+}

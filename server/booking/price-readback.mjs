@@ -36,3 +36,28 @@ export function comparePrices(raw,payload){
  if(sum(actual)!==cents(raw.price)||sum(expected)!==cents(payload.price)||key(actual)!==key(expected))return 'elements_mismatch';
  return 'complete';
 }
+
+// A stay quote must be explainable as accommodation only. Local extras, tax
+// and short-stay charges are added afterwards. An existing addon, nested line,
+// repeated price type or unknown component would make that split ambiguous.
+export function accommodationElements(rows,baseCents,discountCents,unit='major'){
+ if(!Array.isArray(rows)||!Number.isSafeInteger(baseCents)||baseCents<0||
+    !['major','minor'].includes(unit)||rows.some(r=>!r||typeof r.amount!=='number'))return null;
+ const prices=unit==='major'?rows:rows.map(r=>({...r,amount:r.amount/100}));
+ const values=normalize(prices);
+ if(!values)return null;
+ const seen=new Set(),result=[];
+ let total=0;
+ for(const [type,,quantity,amount] of values){
+  if(type==='addon'||seen.has(type))return null;
+  if(type==='coupon'&&(!Number.isSafeInteger(discountCents)||discountCents<=0||amount!==-discountCents))return null;
+  if(type==='longStayDiscount'?amount>0:(type!=='coupon'&&amount<0))return null;
+  total+=amount;
+  if(!Number.isSafeInteger(total))return null;
+  seen.add(type);
+  result.push({type,quantity,amount:amount/100,currencyCode:'EUR'});
+ }
+ if(!seen.has('basePrice')||total!==baseCents||seen.has('coupon')!==(discountCents!==undefined))return null;
+ // Eliminate irrelevant ordering differences, provider IDs and metadata.
+ return result.sort((a,b)=>a.type.localeCompare(b.type));
+}

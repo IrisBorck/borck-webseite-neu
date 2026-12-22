@@ -1,6 +1,8 @@
 # Projektstand – Haus Aquamarin
 
-Aktuelle Ergänzungen vom 14.12.2026 · [Abnahme 7.14-B.1](PROJEKTSTAND-7.14-B.1.md) · [Vorbereitung 7.14-C](docs/SAPHIR-714-C.md)
+23.12.2026 · [7.14-G · Direktbuchung für sieben Apartments](docs/714G-Direktbuchung.md) · [Gastbestätigung](docs/714G-Gastpost.md) · [Betriebsabnahme ausstehend](docs/714G-Betriebspruefung.md). Entwicklung auf Basis von `1a3406e`. Sämtliche öffentlichen Gastabschlüsse und der eigene Bestätigungsversand bleiben gesperrt.
+
+Ergänzungen vom 14.12.2026 · [Abnahme 7.14-B.1](PROJEKTSTAND-7.14-B.1.md) · [Vorbereitung 7.14-C](docs/SAPHIR-714-C.md)
 
 Stand: 02.12.2026. Siehe [Projekthandbuch](PROJEKTHANDBUCH.md), [Entscheidungen](ENTSCHEIDUNGEN.md), [AGENTS.md](AGENTS.md).
 

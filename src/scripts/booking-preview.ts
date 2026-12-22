@@ -44,9 +44,10 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
     if (el.textContent !== value) el.textContent = value;
   }
 
-  const server=root.hasAttribute('data-server-simulation')?directCheckout(root):null;
+  const guest=Boolean(root.dataset.guestApartment);
+  const server=(guest||root.hasAttribute('data-server-simulation'))?directCheckout(root):null;
 
-  // Ephemeral handoff model for the local simulation. Guest data never leaves this form.
+  // Construct contact details only for the explicit submit. Never persist them in browser storage.
   function readDraft() {
     const fields = (el:HTMLElement) => Object.fromEntries(Array.from(el.querySelectorAll<HTMLInputElement>('[data-field]'),
       field => [field.dataset.field!, field.value.trim()]));
@@ -115,7 +116,8 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
       const value=el.value.trim();
       const emailInvalid=el.type==='email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
       const postalHint=el.dataset.field==='postalCode' ? postalCodeError(input(form,'[data-field=country]').value,value) : '';
-      el.setCustomValidity(postalHint || (!value?'Bitte fülle dieses Feld aus.':emailInvalid?'Bitte gib eine gültige E-Mail-Adresse ein.':''));
+      const missingPhone=guest && el.type==='tel' && ((!/^\+?[0-9 ()/.\-]+$/.test(value) || value.length>40) || value.replace(/\D/g,'').length<5);
+      el.setCustomValidity(postalHint || (missingPhone?'Bitte gib eine Telefonnummer mit mindestens fünf Ziffern ein.':'') || (!value?'Bitte fülle dieses Feld aus.':emailInvalid?'Bitte gib eine gültige E-Mail-Adresse ein.':''));
     }
     for (const [i,person] of persons.entries()) {
       const date = readBirth(person);
@@ -264,7 +266,7 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
       get('[data-outcome]').textContent='Simulation abgeschlossen für Apartment '+draft.apartment+
         ' · Anzahl Reisende: '+draft.travellers.length+'. Deine Angaben wurden lokal geprüft. Es wurde weder gebucht noch bezahlt.';
     } else {
-      get('[data-outcome]').textContent='Simulation noch nicht möglich. Bitte prüfe die Reisegruppe und den Gesamtpreis.';
+      get('[data-outcome]').textContent=guest?'Bitte prüfe deine Reisegruppe und den aktualisierten Gesamtpreis.':'Simulation noch nicht möglich. Bitte prüfe die Reisegruppe und den Gesamtpreis.';
       if(inferred)get('[data-edit-birth]').focus();
     }
   });
@@ -295,7 +297,7 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
     while (dogs.children.length<extras.dogs) {
       const label=document.createElement('label');
       label.textContent=dogs.children.length?'Name des zweiten Hundes (freiwillig)':'Name des ersten Hundes (freiwillig)';
-      const field=document.createElement('input');field.autocomplete='off';label.append(field);dogs.append(label);
+      const field=document.createElement('input');field.autocomplete='off';if(guest)field.maxLength=80;label.append(field);dogs.append(label);
     }
     get('[data-dogs]').hidden=!extras.dogs;
     const one=extras.dogs===1;

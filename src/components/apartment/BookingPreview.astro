@@ -4,21 +4,21 @@ import BookingLegalSummary from './BookingLegalSummary.astro';
 import PreviewCode from './PreviewCode.astro';
 import Traveller from './PreviewTraveller.astro';
 import Icon from '../Icon.astro';
-const {apartment} = Astro.props;
+const {apartment,guestId} = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/,'');
 ---
-<section hidden id="formularvorschau" class="preview" data-booking-preview data-apartment={apartment} aria-labelledby="preview-title">
-  <header><h2 id="preview-title">Deine Nordsee-Auszeit zur Probe</h2><p>Teste den Buchungsablauf mit erfundenen Daten.</p></header>
+<section hidden id={guestId ? "gastangaben" : "formularvorschau"} data-guest-apartment={guestId} class="preview" data-booking-preview data-apartment={apartment} aria-labelledby="preview-title">
+  <header><h2 id="preview-title" tabindex="-1">{guestId ? 'Deine Nordsee-Auszeit' : 'Deine Nordsee-Auszeit zur Probe'}</h2><p>{guestId ? 'Wir haben deine Auswahl für dich übernommen.' : 'Teste den Buchungsablauf mit erfundenen Daten.'}</p></header>
   <form method="dialog" novalidate>
-    <p class="notice"><strong>Formularvorschau · Bitte nur erfundene Daten verwenden.</strong><br/>Du probierst das Formular auf deinem Gerät aus. Deine Angaben werden nicht versendet. Es entsteht keine Buchung oder Zahlung.</p>
-    <section class="notice overview"><h3>Deine Testreise im Überblick</h3><strong>Apartment {apartment}</strong><p data-trip></p><p data-party></p>
-      <details><summary>Kosten im Einzelnen</summary><dl data-lines></dl></details><PreviewCode/><strong data-total></strong></section>
+    {guestId ? <p class="notice" role="status">Bitte warte, bis dein Angebot geprüft ist.</p> : <p class="notice"><strong>Formularvorschau · Bitte nur erfundene Daten verwenden.</strong><br/>Du probierst das Formular auf deinem Gerät aus. Deine Angaben werden nicht versendet. Es entsteht keine Buchung oder Zahlung.</p>}
+    <section class="notice overview"><h3>{guestId ? 'Deine Reise im Überblick' : 'Deine Testreise im Überblick'}</h3><strong>Apartment {apartment}</strong><p data-trip></p><p data-party></p>
+      <details><summary>Kosten im Einzelnen</summary><dl data-lines></dl></details>{guestId ? <div data-guest-code></div> : <PreviewCode/>}<strong data-total></strong></section>
     <section data-main-person><h3>Deine persönlichen Angaben</h3><p id="birth-navigation-help">Bei der ersten Eingabe von zwei Ziffern für Tag und Monat springst du ins nächste Feld. Mit den Pfeiltasten wechselst du am Feldrand.</p><Traveller main />
       <div class="field-grid">{[
         ['Straße oder Adresszeile','street','address-line1','text'],['Hausnummer (falls vorhanden)','houseNumber','off','text'],['Postleitzahl','postalCode','postal-code','text'],
         ['Ort','city','address-level2','text'],['Land','country','country-name','text'],
-        ['E-Mail-Adresse','email','email','email'],['Telefon- oder Mobilnummer (freiwillig)','phone','tel','tel']
-      ].map(([label,key,autocomplete,type]) => <label>{label}<input required={!['phone','houseNumber'].includes(key)} data-field={key} {autocomplete} {type} value={key==='country'?'Deutschland':undefined}/></label>)}</div>
+        ['E-Mail-Adresse','email','email','email'],[guestId ? 'Telefon- oder Mobilnummer' : 'Telefon- oder Mobilnummer (freiwillig)','phone','tel','tel']
+      ].map(([label,key,autocomplete,type]) => <label>{label}<input required={key!=='houseNumber' && (key!=='phone'||Boolean(guestId))} data-field={key} maxlength={guestId ? ({street:160,houseNumber:32,postalCode:20,city:100,country:100,email:254,phone:40} as Record<string,number>)[key] : undefined} {autocomplete} {type} value={key==='country'?'Deutschland':undefined}/></label>)}</div>
     </section>
     <section data-companions hidden><h3>Deine Mitreisenden</h3><p class="notice"><strong class="pink">Bitte alle Reisenden erfassen.</strong><br/>Für die Ausstellung der Gästekarten benötigen wir jeweils den Vor- und Nachnamen sowie das Geburtsdatum.</p>
       <div data-list></div><template><details class="traveller"><summary><Icon name="people" /><span data-person-name></span><span class="complete" data-complete></span><Icon name="chevron" /></summary><Traveller /></details></template></section>
@@ -37,15 +37,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/,'');
       <div class="choices"><div class="choice"><label><input type="radio" name="guestCard" required value="digital"/><Icon name="smartphone"/><span><strong>Digital</strong><br/>Ich stimme der Zusendung der digitalen Gästekarten für meine Reisegruppe per E-Mail zu.</span></label></div>
         <div class="choice"><label><input type="radio" name="guestCard" required value="paper"/><Icon name="printer"/><span><strong>In Papierform</strong><br/>Deine klassische Gästekarte.</span></label></div></div>
     </fieldset>
-    <section><h3>Besondere Wünsche</h3><label>Möchtest du uns noch etwas mitteilen? (freiwillig)<textarea rows="4" data-field="wishes"></textarea></label></section>
+    <section><h3>Besondere Wünsche</h3><label>Möchtest du uns noch etwas mitteilen? (freiwillig)<textarea rows="4" maxlength={guestId?2000:undefined} data-field="wishes"></textarea></label></section>
     <fieldset><legend>Deine Zahlungsart</legend>
       <div class="choices">{[['transfer','bank','Überweisung'],['card','card','Kreditkarte']].map(([value,icon,label])=><div class="choice"><label><input type="radio" name="payment" required {value}/><Icon name={icon}/><strong>{label}</strong></label></div>)}</div>
       <div data-plan aria-live="polite"></div>
     </fieldset>
-    <section class="finish"><h3>Abschluss der Formularvorschau</h3>
+    <section class="finish"><h3>{guestId ? 'Prüfe deine Buchung' : 'Abschluss der Formularvorschau'}</h3>
       <BookingLegalSummary kind="terms" fullUrl={base+"/agb/"} /><BookingLegalSummary kind="privacy" fullUrl={base+"/datenschutz/"} />
-      <p class="total" data-total></p><button class="button" type="submit"><Icon name="lock"/> Buchung simulieren</button>
-      <p class="trust">Simulation · keine Reservierung und keine Zahlung</p>
+      <p class="total" data-total></p><button class="button" type="submit" disabled={Boolean(guestId)}><Icon name="lock"/> {guestId?'Angebot wird geprüft':'Buchung simulieren'}</button>
+      <p class="trust">{guestId ? '' : 'Simulation · keine Reservierung und keine Zahlung'}</p>
       <p data-outcome role="status"></p>
     </section>
     <PersonalBooking variant="form" />
@@ -102,6 +102,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/,'');
 [data-booking-flow][data-repricing] .flow-inner>:not([data-booking-preview]){visibility:hidden}
 </style>
 <style is:global>
-#preview-title{scroll-margin-block-start:1rem}
+#preview-title{scroll-margin-block-start:var(--saphir-scroll-offset,1rem)}
+.guest-result{background:white;border:2px solid var(--navy);margin-block:1.5rem;padding:1.3rem;border-radius:1rem;color:var(--navy);scroll-margin-top:var(--saphir-scroll-offset,1rem)}
+.guest-result p{font-weight:700}
+.guest-result a,.guest-result button{min-height:44px;display:inline-flex;align-items:center;margin:.5rem 1rem 0 0;text-decoration:underline;text-underline-offset:.2em}
+.guest-result button{font-weight:700}
+[data-booking-flow][data-pending]{display:none}
+[data-guest-apartment] [type=submit]:disabled{opacity:.6;cursor:not-allowed}
 [data-booking-preview] .offer-total{font-weight:800;border-top:1px solid var(--line);font-size:1.15rem}[data-booking-preview] dl dd{margin-left:auto;text-align:right}
 </style>

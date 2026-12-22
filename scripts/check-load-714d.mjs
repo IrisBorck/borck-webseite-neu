@@ -5,6 +5,7 @@ import {createHash,createHmac} from 'node:crypto';
 import {once} from 'node:events';
 import {get} from 'node:http';
 import {setTimeout as delay} from 'node:timers/promises';
+import {publicOrigin} from '../src/data/site.mjs';
 import {createAvailabilityServer} from '../server/http.mjs';
 import {providerBudget} from '../server/provider-budget.mjs';
 import {searchApartments} from '../src/data/apartment-search.mjs';
@@ -67,7 +68,7 @@ function fixture({url,params,kind},state){
   }
   return Response.json({data});
 }
-async function withServer(run,options={}){
+async function withServer(run,options={},withStats=true){
   clock=initial;
   const env={SMOOBU_API_KEY:'fixture',SMOOBU_API_SECRET:'fixture-signing',SMOOBU_CUSTOMER_ID:'1',
     SMOOBU_PRICE_UNIT:'major',AQUAMARIN_BACKGROUND_TOKEN:token,...options};
@@ -99,7 +100,7 @@ async function withServer(run,options={}){
     }finally{counts.inflight--;}
   };
   const metrics={origin:web,stats:{search(){state.analytics++;}}};
-  const server=createAvailabilityServer(env,undefined,metrics,provider);
+  const server=createAvailabilityServer(env,undefined,withStats?metrics:null,provider);
   server.listen(0,'127.0.0.1');await once(server,'listening');
   const read=(path,headers={})=>new Promise((resolve,reject)=>{
     get({host:'127.0.0.1',port:server.address().port,path,headers,agent:false},res=>{
@@ -187,6 +188,17 @@ for(const [name,paths,rates,currency,stay,warm,lag] of cases){
     console.log(JSON.stringify({name,queries:paths.length,ok:results.length,rejected:0,...state.counts,ms}));
   });
 }
+
+// Public origin must reach both real HTTP paths even when no metrics collector exists.
+await withServer(async({state,read})=>{
+  for(const path of [ca[0],offers[0]]){
+    const value=await read(path,{origin:publicOrigin});
+    checkResults([path],[value]);
+    assert.equal(value.headers['access-control-allow-origin'],publicOrigin);
+    assert.equal((await read(path,{origin:web})).status,403);
+  }
+  assert.equal(state.analytics,0);
+},{},false);
 
 await withServer(async({state,burst,read,server})=>{
   const paths=[offers[0],offers[0],offers[0].replace('guests=2','guests=3'),

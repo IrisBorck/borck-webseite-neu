@@ -10,10 +10,11 @@ export const bookingPolicy = {
   fourNightHint: 'Hinweis bei 4 Übernachtungen: Ab 5 Nächten entfällt der Kurzreisezuschlag von 85,00 €. Dadurch kann der Gesamtpreis für 5 Nächte günstiger sein. Vergleiche am besten beide Varianten.',
 };
 // Identity and capacity always come from the same inventory as calendar and search.
+// Selection limits are not permissions to book or promises of item availability.
+export const extraLimits=Object.freeze({linen:'guests',towels:8,cot:1,chair:1,dogs:2});
 const details = {
   saphir: {
     name:'Saphir', floor:'Erdgeschoss',
-    limits:Object.freeze({linen:'guests',towels:8,cot:1,chair:1,dogs:2}),
     photoSet:'saphir',
     url:`https://booking.smoobu.com/9A40536?apartmentId=${saphir.providerId}`,
     showFourNightHint:false,
@@ -33,7 +34,7 @@ for (const item of searchApartments) {
       !Number.isSafeInteger(providerId) || providerId<=0 || !Number.isSafeInteger(guests) || guests<1)
     throw Error('Invalid booking inventory');
   ids.add(providerId);
-  registry[id] = Object.freeze({...item,apartmentId:String(providerId),limits:null,photoSet:null,...details[id]});
+  registry[id] = Object.freeze({...item,apartmentId:String(providerId),limits:extraLimits,photoSet:null,...details[id]});
 }
 if (ids.size!==Object.keys(details).length) throw Error('Incomplete booking inventory');
 export const apartmentBooking = Object.freeze(registry);

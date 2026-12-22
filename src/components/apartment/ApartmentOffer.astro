@@ -1,4 +1,5 @@
 ---
+import BookingPreview from './BookingPreview.astro';
 import ApartmentTravel from './ApartmentTravel.astro';
 import SaphirExtras from './SaphirExtras.astro';
 import SaphirPriceSummary from './SaphirPriceSummary.astro';
@@ -6,17 +7,17 @@ import VisitorTaxCalculator from './VisitorTaxCalculator.astro';
 import {bookingApartment} from '../../data/booking-policy.mjs';
 import {smoobuApartmentURL} from '../../lib/travel-search.mjs';
 import {publicOrigin} from '../../data/site.mjs';
-const {apartment,endpoint=''}=Astro.props;
+const {apartment,endpoint='',guest=false}=Astro.props;
 const unit=bookingApartment(apartment.id,apartment.providerId);
-if(unit.id==='saphir')throw Error('Saphir has a separate protected handoff');
+if(unit.id==='saphir' && !guest)throw Error('Saphir has a separate protected handoff');
 const base=import.meta.env.BASE_URL.replace(/\/$/,'');
 const contact=base+'/kontakt/';
 const preview=Astro.site?.origin!==publicOrigin;
 // Old slugs will redirect to these detail pages after the domain switch.
 // The production link therefore uses the established form for this unit only.
-const bookingTarget=preview ? publicOrigin+'/'+unit.id : smoobuApartmentURL(unit.apartmentId,null).href;
+const bookingTarget=guest ? undefined : preview ? publicOrigin+'/'+unit.id : smoobuApartmentURL(unit.apartmentId,null).href;
 ---
-<ApartmentTravel id={unit.id} endpoint={endpoint}>
+<ApartmentTravel {guest} id={unit.id} endpoint={endpoint}>
   <slot />
   <Fragment slot="options">
     <a class="button secondary" href="#optional-title" data-review-offer hidden>Extras und Reisepreis</a>
@@ -25,17 +26,20 @@ const bookingTarget=preview ? publicOrigin+'/'+unit.id : smoobuApartmentURL(unit
 </ApartmentTravel>
 <section class="offer-flow" aria-label={'Dein Aufenthalt in '+unit.name} data-booking-flow hidden>
   <div class="container inner">
-    <div class="card"><SaphirExtras apartment={unit.id} /></div>
-    <VisitorTaxCalculator maxPeople={unit.guests} travelLink="#verfuegbarkeit" />
+    <div class="card"><SaphirExtras {guest} apartment={unit.id} /></div>
+    <VisitorTaxCalculator {guest} maxPeople={unit.guests} travelLink="#verfuegbarkeit" />
     <div class="card" id="buchung" tabindex="-1">
       <SaphirPriceSummary estimateOnly />
       <div class="next">
-        <a class="button" href={contact} data-inquire>Unverbindlich bei Iris anfragen</a>
-        <a class="text-link" data-existing-booking href={bookingTarget} rel="noreferrer">{preview?'Zur Buchung auf der bisherigen Website':'Zum Buchungsformular bei Smoobu'}</a>
+        {guest && <button class="button" type="button" data-guest-start hidden>Weiter zur Buchung</button>}
+        <a class={guest?'text-link':'button'} href={contact} data-inquire>Unverbindlich bei Iris anfragen</a>
+        {!guest && <a class="text-link" data-existing-booking href={bookingTarget} rel="noreferrer">{preview?'Zur Buchung auf der bisherigen Website':'Zum Buchungsformular bei Smoobu'}</a>}
       </div>
-      <p class="note" data-next-note>Die Anfrage öffnet einen Entwurf für Iris und reserviert nichts. Verbindlich buchen kannst du {preview?'auf der bisherigen Website':'im Buchungsformular von Smoobu'}. Gib dort bitte deine Reise und die Extras erneut ein und prüfe den Endpreis.</p>
+      {guest ? <p class="note" data-next-note>Deine Auswahl wird ins Buchungsformular übernommen. Dort siehst du den aktuellen Gesamtpreis und die Zahlungstermine.</p> : <p class="note" data-next-note>Die Anfrage öffnet einen Entwurf für Iris und reserviert nichts. Verbindlich buchen kannst du {preview?'auf der bisherigen Website':'im Buchungsformular von Smoobu'}. Gib dort bitte deine Reise und die Extras erneut ein und prüfe den Endpreis.</p>}
+      {guest && <p class="note" data-request-note hidden>Du möchtest ein Babybett oder einen Hochstuhl? Frag direkt bei Iris an. Den Preis haben wir vorläufig eingerechnet. Iris prüft für dich, was zu deinem Termin frei ist.</p>}
       <p class="note" data-tax-note hidden>Die Kurabgabe ist noch offen. Frage deinen vollständigen Reisepreis bitte bei Iris an.</p>
     </div>
+    {guest && <BookingPreview apartment={unit.name} guestId={unit.id} />}
   </div>
 </section>
 <script src="../../scripts/apartment-offer.ts"></script>
@@ -47,6 +51,6 @@ const bookingTarget=preview ? publicOrigin+'/'+unit.id : smoobuApartmentURL(unit
 .card :global(.price-summary){padding-top:0;border-top:0}
 .note{font-size:.875rem;line-height:1.55;margin-top:12px}
 .next{display:flex;flex-wrap:wrap;gap:.45rem 1rem;align-items:center}
-.next a{white-space:normal;min-height:44px}
+.next :is(a,button){white-space:normal;min-height:44px}
 @media(max-width:600px){.next{align-items:stretch;flex-direction:column}.next .text-link{justify-content:center;text-align:center}}
 </style>
