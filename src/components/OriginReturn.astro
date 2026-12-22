@@ -1,10 +1,14 @@
 ---
+const {guide = false} = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
-<div class="origin-line"><div class="container">
-  <a class="text-link" data-origin-return href={base+'/'}>Zur Startseite</a>
+<div class:list={['origin-line', {'guide-return':guide}]}><div class="container">
+  <a class="text-link" data-origin-return data-guide-return={guide ? '' : undefined}
+    href={base+(guide ? '/apartments/' : '/')}>{guide ? 'Zum Apartmentvergleich' : 'Zur Startseite'}</a>
 </div></div>
 <style>
   .origin-line{background:var(--sand,#faf7f1);border-bottom:1px solid var(--line);font-size:1rem}
   .origin-line a{display:inline-flex;align-items:center;min-height:44px;padding-block:8px;line-height:1.35;white-space:normal}
+  .guide-return{background:var(--aqua);border-bottom-color:#b5d7d4}
+  .guide-return a{font-weight:700;color:var(--navy);text-decoration-color:#278680;text-underline-offset:.18em}
 </style>

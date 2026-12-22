@@ -10,17 +10,18 @@ const { home=false, guide=false, stickyReturn=false, availabilityHref = `${base}
       <a class="brand" href={`${base}/`} aria-label="Haus Aquamarin – Startseite"><img src={`${base}/images/logo.png`} width="64" height="64" alt="Historisches Logo von Haus Aquamarin" /><span>Haus Aquamarin<small>AN DER FAMILIENLAGUNE · BÜSUM</small></span></a>
       <button class="menu-toggle" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navigation"><Icon name="menu" /></button>
       <nav id="navigation" aria-label="Hauptnavigation">
-        <a href={`${base}/apartments/`}>Apartments</a><a href={`${base}/#lage`}>Lage &amp; Anfahrt</a><a href={base+"/reisefuehrer/"}>Kurze Wege</a><a href={`${base}/#iris`}>Über mich</a><a href={base+"/kontakt/"}>Kontakt</a>
+        <a href={`${base}/apartments/`}>Apartments</a><a href={`${base}/#lage`}>Lage &amp; Anfahrt</a><a href={base+"/reisefuehrer/"}>Reiseführer</a><a href={`${base}/#iris`}>Über mich</a><a href={base+"/kontakt/"}>Kontakt</a>
         <details class="languages"><summary aria-label="Sprache: Deutsch">DE <Icon name="chevron" /></summary><div><strong>Deutsch ✓</strong><span>English · folgt</span><span>Nederlands · folgt</span><span>Dansk · folgt</span></div></details>
         <a class="button header-book" href={availabilityHref}>Verfügbarkeit</a>
         <a class="header-contact" href={"tel:"+house.telephone}><Icon name="phone" /><span>Anrufen</span></a><a class="header-contact" href={house.whatsapp} aria-label={house.whatsappLabel} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /><span>WhatsApp</span></a>
       </nav>
     </div>
-    {stickyReturn && <OriginReturn />}
+    {(stickyReturn || guide) && <OriginReturn {guide} />}
   </header>
 {!home && !guide && !stickyReturn && <OriginReturn />}
 <script src="../scripts/return-navigation.ts"></script>
 <style>
   :global(html:has(.site-header .origin-line)){scroll-padding-top:calc(106px + 3rem)}
+  @media(max-width:1280px){.site-header:has(:global(.origin-line)) nav{max-height:calc(100dvh - 100% - 6px)}}
   @media(max-width:700px){:global(html:has(.site-header .origin-line)){scroll-padding-top:calc(88px + 4rem)}}
 </style>

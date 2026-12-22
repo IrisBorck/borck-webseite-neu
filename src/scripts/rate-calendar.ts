@@ -71,7 +71,9 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
     }
   });
   const firstMonth = () => bookingWindow().today.slice(0,7);
-  let month = field('arrival')?.value.slice(0,7) || new URLSearchParams(location.search).get('arrival')?.slice(0,7) || firstMonth();
+  // A return from the guide can reconstruct the document without the browser's page cache.
+  const previousMonth = history.state?.aquamarinVisit?.view?.months?.[id];
+  let month = (typeof previousMonth==='string' && previousMonth) || field('arrival')?.value.slice(0,7) || new URLSearchParams(location.search).get('arrival')?.slice(0,7) || firstMonth();
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month<firstMonth() || month>=shiftMonth(firstMonth(),calendarMonths))month=firstMonth();
   let rendered='',loadingMonth='',generation=0;
   let timer:ReturnType<typeof setTimeout>;
@@ -153,7 +155,9 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
     if(['arrival','departure'].includes((event.target as HTMLInputElement).name)){
       hideMinimum();pending='';ownRange=false;
       const target=field('arrival')?.value.slice(0,7);
-      if(target && target!==month && target>=firstMonth() && target<shiftMonth(firstMonth(),calendarMonths)){
+      // Restoring the home search must not undo the guest's month navigation.
+      const keepMonth='restoringTrip' in event && previousMonth;
+      if(!keepMonth && target && target!==month && target>=firstMonth() && target<shiftMonth(firstMonth(),calendarMonths)){
         generation++;
         loadingMonth='';
         retry.hidden=true;
@@ -223,6 +227,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
     retry.hidden=true;
     const dates = monthDates(month);
     const name = monthName.format(new Date(dates[0]+'T12:00Z'));
+    root.dataset.calendarMonth=month;
     get('[data-month]').textContent = name;
     prev.setAttribute('aria-disabled',String(month === first));
     next.setAttribute('aria-disabled',String(month === shiftMonth(first,calendarMonths-1)));

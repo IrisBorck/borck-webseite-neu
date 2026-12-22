@@ -1,46 +1,136 @@
 ---
-import { publicOrigin } from '../data/site.mjs';
-const showPreview = Astro.site?.origin !== publicOrigin;
+import {publicOrigin} from '../data/site.mjs';
 import Layout from '../layouts/ApartmentLayout.astro';
 import Header from '../components/ApartmentHeader.astro';
 import Footer from '../components/ApartmentFooter.astro';
+import GuidePlaces from '../components/guide/GuidePlaces.astro';
+import GuideEvents from '../components/guide/GuideEvents.astro';
+import {localGuide} from '../data/guide-source';
 import {distances,formatDistance} from '../data/distances.mjs';
+const preview=Astro.site?.origin!==publicOrigin;
+const guide=preview ? localGuide() : null;
 const nearby=distances.filter(point=>['deich','lagune','hundestrand'].includes(point.id));
 const base=import.meta.env.BASE_URL.replace(/\/$/,'');
+const description=guide
+  ? 'Finde Ausflüge, Gastronomie und Termine für deinen Urlaub in Büsum sowie die kurzen Wege vom Haus Aquamarin zum Strand.'
+  : 'Entfernungen und Gehzeiten vom Haus Aquamarin in Büsum zum Deich, zur Familienlagune Perlebucht und zum Hundestrand.';
 ---
-<Layout title="Kurze Wege ab Haus Aquamarin · Zu Fuß in Büsum" description="Entfernungen und Gehzeiten vom Haus Aquamarin in Büsum zum Deich, zur Familienlagune Perlebucht und zum Hundestrand.">
+<Layout title="Reiseführer für Büsum | Haus Aquamarin" {description}>
   <a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a>
-  {showPreview && <div class="preview-banner">Neue Website · Vorschau</div>}<Header guide />
-  <main id="inhalt" class="section sand"><div class="container guide-page">
-    <p class="eyebrow">Büsum zu Fuß</p><h1>Kurze Wege ab Haus Aquamarin</h1>
-    <p>Einmal auf den Deich und schauen, ob das Wasser da ist. Oder gleich mit dem Hund zum Strand? Für deine erste Runde kannst du das Auto am Haus lassen.</p>
-    <h2>Vom Haus zu Fuß ans Wasser</h2>
-    <ul class="walks">
-      {nearby.map(point=><li id={point.id}><strong>{point.label}</strong><span>ca. {formatDistance(point.walk.meters)} · {point.walk.minutes} Min. zu Fuß</span></li>)}
-    </ul>
-    <a class="text-link" data-guide-return data-origin-return href={base+'/'}>Zur Startseite</a>
-    <p>Du suchst einen Tipp für deinen Aufenthalt? Schreib mir gerne.</p>
-    <div class="actions"><a class="button" href={base+'/#lage'}>Lage &amp; Küstenkarte ansehen</a><a class="button secondary" href={base+'/kontakt/'}>Iris nach einem Tipp fragen</a></div>
-  </div></main><Footer />
+  {preview && <div class="preview-banner">Neue Website · Vorschau</div>}
+  <Header guide />
+  <main id="inhalt" class="guide-page">
+    <div class="intro">
+      <div class="container">
+        <svg class="waves" width="370" height="155" viewBox="0 0 370 155" fill="none" aria-hidden="true">
+          {[0,18,36,54].map(y=><path d={'M0 72 C80 78 126 2 218 24 S312 81 380 55'} transform={'translate(0 '+y+')'} stroke="currentColor" stroke-width="2" />)}
+        </svg>
+        <p class="eyebrow">Reiseführer · Büsum</p>
+        <h1>Büsum erleben</h1>
+        {guide && <p>{guide.edition.intro}</p>}
+      </div>
+    </div>
+    <div class="container guide-body">
+      {guide && <nav class="quick" aria-label="Reiseführer">
+        <a href="#tipps" data-filter-jump="alle">Ausflüge</a>
+        <a href="#tipps" data-filter-jump="essen">Essen &amp; Trinken</a>
+        <a href="#termine">Termine</a>
+        <a href="#praktisch">Gut zu wissen</a>
+      </nav>}
+      <section aria-labelledby="short-title" class="short">
+        <h2 id="short-title">Kurze Wege ab Haus Aquamarin</h2>
+        <p>Einmal auf den Deich und schauen, ob das Wasser da ist. Oder gleich mit dem Hund zum Strand? Für deine erste Runde kannst du das Auto am Haus lassen.</p>
+        <ul class="walks">
+          {nearby.map(point=><li id={point.id} tabindex="-1"><strong>{point.label}</strong><span>ca. {formatDistance(point.walk.meters)} · {point.walk.minutes} Min. zu Fuß</span></li>)}
+        </ul>
+      </section>
+      {guide && <>
+        <GuidePlaces {guide} />
+        <div id="termine" tabindex="-1"><GuideEvents events={guide.events} initialLimit={guide.edition.eventLimit}/></div>
+        <section id="praktisch" aria-labelledby="practical-title" tabindex="-1">
+          <h2 id="practical-title">Gut zu wissen</h2>
+          <p>{guide.edition.practicalIntro}</p>
+          <div class="practical">
+            {guide.edition.practical.map(card=><article>
+              <p class="eyebrow">{card.label}</p><h3>{card.title}</h3>
+              <p>{card.copy}</p>
+              {card.action && <button type="button" class="text-link" data-filter-jump={card.theme} data-place={card.target} hidden>{card.action}</button>}
+            </article>)}
+          </div>
+        </section>
+      </>}
+      <div class="actions">
+        <p>Du suchst einen Tipp für deinen Aufenthalt? Schreib mir gerne.</p>
+        <a class="button" href={base+'/#lage'}>Lage &amp; Küstenkarte ansehen</a>
+        <a class="button secondary" href={base+'/kontakt/'}>Iris nach einem Tipp fragen</a>
+        <a class="text-link" href="#inhalt" data-guide-top>Zurück nach oben ↑</a>
+      </div>
+    </div>
+  </main>
+  <Footer />
   <script src="../scripts/apartment-shell.ts"></script>
   <script>
+    import {apartmentBooking} from '../data/booking-policy.mjs';
     import {readSearchTravel} from '../lib/search-party.mjs';
-    import {syncTravelNavigation,readPartyOnly} from '../scripts/travel-navigation';
+    import {syncTravelNavigation,readPartyOnly,navigationURL} from '../scripts/travel-navigation';
     const [target,fields]=location.hash.slice(1).split('?');
     const params=new URLSearchParams(fields);
-    syncTravelNavigation(readSearchTravel(params),readPartyOnly(params));
-    if(fields && document.querySelectorAll('.walks li').length){
-      for(const row of document.querySelectorAll('.walks li')){
-        if(row.id===target){row.classList.add('selected');row.scrollIntoView({block:'center'});}
-      }
+    const trip=readSearchTravel(params),party=readPartyOnly(params);
+    const origin=new URLSearchParams(location.search).get('von');
+    const back=document.querySelector<HTMLAnchorElement>('[data-guide-return]')!;
+    if(!back.hasAttribute('data-context-return')){
+      const known=origin && Object.hasOwn(apartmentBooking,origin);
+      const target=known ? new URL(origin+'/',back.href).href : back.href;
+      back.href=navigationURL(target,trip,party).href;
+      if(known)back.textContent='← Zurück zum Apartment '+apartmentBooking[origin].name;
+    }
+    syncTravelNavigation(trip,party);
+    const way=[...document.querySelectorAll<HTMLElement>('.walks li')].find(row=>row.id===target);
+    if(way){
+      way.classList.add('selected');
+      if(!history.state?.aquamarinVisit?.view)requestAnimationFrame(()=>way.scrollIntoView({block:'center',behavior:'instant'}));
+    }
+    // Local shortcuts preserve the trip fragment and do not add intermediate history steps.
+    for(const a of document.querySelectorAll<HTMLAnchorElement>('.quick a,[data-guide-top]')){
+      a.addEventListener('click',e=>{
+        if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
+        const dest=document.getElementById(a.hash.slice(1));
+        if(!dest)return;
+        e.preventDefault();
+        if(a.hasAttribute('data-guide-top'))window.scrollTo({top:0});
+        else {dest.focus({preventScroll:true});dest.scrollIntoView({block:'start'});}
+      });
     }
   </script>
 </Layout>
 <style>
-.guide-page h1{margin-bottom:1rem}.guide-page .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
-.guide-page h2{margin:2rem 0 1rem;font-size:clamp(1.35rem,3vw,2rem)}
-.walks{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
-.walks li{display:grid;gap:6px;align-content:space-between;padding:1.2rem;background:white;border-radius:16px;scroll-margin-top:9rem}
-.walks li:target,.walks li.selected{outline:2px solid #267971;background:#eef8f7}
-.guide-page [data-guide-return]{margin:1rem 0 1.8rem}
+.guide-page{background:var(--sand);padding-bottom:clamp(36px,6vw,82px);overflow-wrap:anywhere}
+.intro{background:var(--aqua);overflow:hidden}
+.intro .container{position:relative;padding-block:clamp(24px,3vw,40px)}
+.waves{color:#8ed4cc;position:absolute;right:0;top:50%;transform:translateY(-50%);width:32%;pointer-events:none}
+.intro p{max-width:min(65%,63ch);color:#39556c}
+.intro .eyebrow,.practical .eyebrow{color:#186663;margin-bottom:6px}
+.intro h1{margin-bottom:8px}
+.guide-body{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(28px,3vw,44px);padding-top:26px}
+.quick,.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.quick{font-size:.92rem;font-weight:700;margin-bottom:-8px}
+.quick a{padding:.52rem 1rem;min-height:44px;border-radius:26px;background:white;border:1px solid #99baba;display:grid;place-items:center}
+.quick a:hover,.quick a:focus-visible{background:var(--navy);color:white}
+.walks{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0 0}
+.walks li{display:grid;align-content:space-between;padding:.85rem 1rem;background:white;border:1px solid var(--line);border-radius:15px;scroll-margin-top:7rem}
+.walks li:target,.walks li.selected{outline:2px solid #267971;background:#e2f5f2}
+.walks span,.short p{color:#41566d;font-size:.95rem}
+.guide-page h2{color:#176b69;margin-bottom:8px;font-size:clamp(1.38rem,2.4vw,1.9rem)}
+.practical{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.practical article{background:#fff;border:1px solid var(--line);padding:clamp(16px,2vw,24px);border-radius:18px;display:flex;align-items:flex-start;flex-direction:column}
+.practical h3{margin-bottom:.55rem;font-size:1.16rem}
+.practical .text-link{padding-top:10px;margin-top:auto;text-align:left;min-height:44px;color:#116766}
+.actions{border-top:1px solid #ccdadc;padding-top:24px}
+.actions p{width:100%}.actions .text-link{margin-left:auto}
+@media(max-width:850px){.practical{grid-template-columns:repeat(2,minmax(0,1fr))}.waves{width:25%}.intro p{max-width:75%}}
+@media(max-width:700px){
+ .waves{display:none}.intro p{max-width:none}.walks,.practical{grid-template-columns:1fr;gap:9px}
+ .walks li{padding:.65rem .85rem}.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.quick a{text-align:center;padding:.5rem .3rem;font-size:.88rem}
+ .actions .text-link{margin:auto}.actions .button{width:100%;text-align:center;white-space:normal}
+}
 </style>

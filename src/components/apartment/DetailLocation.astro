@@ -27,8 +27,8 @@ function routeText(route: {meters:number|null, minutes:number|null}) {
         {groups.map((group, i) => {
           const list = <dl class="distances">
             {group.map(d => <div>
-              <dt>{d.id === 'hundestrand'
-                ? <a class="aq-inline" data-guide-link href={`${base}/reisefuehrer/?von=${apartment}#hundestrand`}>{d.label}</a>
+              <dt>{['deich','lagune','hundestrand'].includes(d.id)
+                ? <a class="aq-inline" data-guide-link={d.id} href={`${base}/reisefuehrer/?von=${apartment}#${d.id}`}>{d.label}</a>
                 : d.label}</dt>
               <dd>
                 {d.walk.minutes != null && <span>Zu Fuß: {routeText(d.walk)}</span>}

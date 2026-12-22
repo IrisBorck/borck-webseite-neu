@@ -24,7 +24,7 @@ type Origin={from:string;to:string;section:string;at:number};
 type Visit={origin?:Origin;depth:number;view?:ReturnType<typeof snapshot>};
 const controls=()=>Array.from(document.querySelectorAll<HTMLElement>('a,button[type=submit]'));
 const all=<T extends HTMLElement>(selector:string)=>Array.from(document.querySelectorAll<T>(selector));
-const disclosures=()=>all<HTMLDetailsElement>('.faq-list details,#bewertungen details,[data-calendar-panel],#trip-comparison');
+const disclosures=()=>all<HTMLDetailsElement>('.faq-list details,#bewertungen details,[data-calendar-panel],#trip-comparison,.more-distances,[data-journey-editor]');
 const searchFields=()=>all<HTMLInputElement>('#availability-form input').filter(el=>
  ['arrival','departure','adults16','children3to15','infants2'].includes(el.name));
 const features=()=>all<HTMLButtonElement>('[data-feature]');
@@ -35,6 +35,9 @@ function snapshot(link:HTMLElement){
     y:window.scrollY,top:link.getBoundingClientRect().top,
     card:card?.id,index:controls().filter(el=>!card||card.contains(el)).indexOf(link),
     fields:searchFields().map(el=>el.value),
+    walk:link.dataset.guideLink,
+    // Preserve the month the guest was looking at, never rates, occupancy or a pending selection.
+    months:Object.fromEntries(all('[data-calendar-month]').map(({dataset:d})=>[d.calendarId||d.apartment,d.calendarMonth])),
     open:disclosures().map(d=>d.open),
     filter:all<HTMLButtonElement>('[data-filter]').findIndex(pressed),
     features:features().map(pressed),
@@ -109,6 +112,7 @@ if(back&&visit.origin){
   const {from,section}=visit.origin;
   const label=sections.get(section)??pages.get(from);
   if(label){
+    back.dataset.contextReturn='';
     back.textContent='← Zurück '+label;
     back.href=base+from+(section?'#'+section:'');
     back.addEventListener('click',e=>{
@@ -133,7 +137,7 @@ function restore(view:NonNullable<Visit['view']>){
   searchFields().forEach((el,i)=>{
     if(view.fields[i]!==undefined&&view.fields[i]!==el.value){el.value=view.fields[i];changed=el;}
   });
-  changed?.dispatchEvent(new Event('input',{bubbles:true}));
+  changed?.dispatchEvent(Object.assign(new Event('input',{bubbles:true}),{restoringTrip:true}));
   const filter=all<HTMLButtonElement>('[data-filter]')[view.filter];
   if(filter&&!pressed(filter))filter.click();
   features().forEach((b,i)=>{if(view.features[i]!==pressed(b))b.click();});
@@ -143,7 +147,8 @@ function restore(view:NonNullable<Visit['view']>){
   const table=document.querySelector('.table-wrap');
   if(table&&view.left!==undefined)table.scrollLeft=view.left;
   const card=view.card?document.getElementById(view.card):null;
-  const control=controls().filter(el=>!card||card.contains(el))[view.index];
+  const walk=view.walk && all('[data-guide-link]').find(a=>a.dataset.guideLink===view.walk);
+  const control=walk || controls().filter(el=>!card||card.contains(el))[view.index];
   const align=()=>{
     const rect=control?.getBoundingClientRect();
     const top=rect?.height&&!control.closest('.site-header')?window.scrollY+rect.top-view.top:view.y;

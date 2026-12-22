@@ -26,7 +26,9 @@ const map = base+'/images/kuestenkarte-kartenwerk-02401342050427.jpg';
       <div class="nearby">
         <h3>Zu Fuß ab Haus Aquamarin</h3>
         <p>Entfernungen und Gehzeiten sind ungefähre Angaben.</p>
-        <dl>{distances.filter(d => d.home).map(d => <div><dt>{d.label}</dt><dd>{formatDistance(d.walk.meters)} · {d.walk.minutes} Min.</dd></div>)}</dl>
+        <dl>{distances.filter(d => d.home).map(d => <div><dt>{['deich','lagune','hundestrand'].includes(d.id)
+            ? <a data-guide-link={d.id} href={base+'/reisefuehrer/#'+d.id}>{d.label}</a>
+            : d.label}</dt><dd>{formatDistance(d.walk.meters)} · {d.walk.minutes} Min.</dd></div>)}</dl>
       </div>
     </div>
     <section class="planner" aria-labelledby="planner-title" data-route-planner data-key={key} data-destination={destination}>
@@ -96,6 +98,8 @@ const map = base+'/images/kuestenkarte-kartenwerk-02401342050427.jpg';
   .arrival h3{font-size:clamp(21px,2.4vw,28px)}.arrival h3+p,.arrival address{margin-top:1rem}.arrival address{font-style:normal;border-left:3px solid var(--green);padding-left:16px;margin-bottom:1rem}
   .nearby,.planner{background:white;border:1px solid var(--line);border-radius:20px;padding:clamp(20px,3vw,36px)}
   .nearby dl{margin-bottom:0}.nearby dl>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:8px 0}.nearby dd{margin:0;text-align:right;white-space:nowrap;font-weight:600}
+  .nearby [data-guide-link]{color:inherit;text-decoration:underline;text-decoration-color:#227f78;text-decoration-thickness:2px;text-underline-offset:.2em}
+  .nearby [data-guide-link]:is(:focus-visible,:hover){color:#006d65}
   .planner,.region{margin-top:clamp(30px,5vw,60px)}.planner>button,.planner>a{margin-top:14px}.planner>a{display:block;width:fit-content}
   #route-input{margin-block:16px;display:grid;grid-template-columns:2fr 1fr auto;gap:16px;align-items:end}
   #route-result :global(iframe){width:100%;height:clamp(300px,40vw,500px);display:block;border:0;border-radius:12px}

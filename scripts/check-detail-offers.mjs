@@ -150,7 +150,7 @@ try{
   await page.clock.setFixedTime(instant);
   await go('rubin');
   await el('[data-booking-flow]').waitFor();
-  await el('[data-guide-link]').click();
+  await el('[data-guide-link=hundestrand]').click();
   await el('.walks #hundestrand.selected').waitFor();
   const guide=new URL(page.url());
   assert.equal(guide.search,'?von=rubin');

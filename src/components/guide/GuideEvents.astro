@@ -1,0 +1,113 @@
+---
+import {guestLink} from '../../data/guide-source';
+import { todayISO } from '../../lib/travel-search.mjs';
+
+interface GuideEvent {
+  id: string;
+  title: string;
+  category: string;
+  firstDate: string;
+  lastDate: string;
+  startTime?: string | null;
+  endTime?: string | null;
+  town: string;
+  venue: string | null;
+  description: string;
+  organizerUrl?: string | null;
+  statusUrl?: string | null;
+}
+interface Props { events: GuideEvent[]; initialLimit?: number }
+const { events, initialLimit = 0 } = Astro.props;
+const today = todayISO();
+const categories = [...new Set(events.map(e => e.category))].sort((a,b) => a.localeCompare(b,'de'));
+const ordered = [...events].sort((a,b) =>
+  a.firstDate.localeCompare(b.firstDate) ||
+  (a.startTime || '99').localeCompare(b.startTime || '99') ||
+  a.title.localeCompare(b.title, 'de')
+);
+const date = (iso:string) => iso.split('-').reverse().join('.');
+const clock = (time:string) => time.endsWith(':00') ? String(Number(time.slice(0,2))) : time;
+function when(e:GuideEvent) {
+  const start = date(e.firstDate);
+  const end = e.lastDate === e.firstDate ? '' : date(e.lastDate);
+  if(e.startTime && e.endTime){
+    return start+', '+clock(e.startTime)+' Uhr bis '+(end ? end+', ' : '')+clock(e.endTime)+' Uhr';
+  }
+  return start+(e.startTime ? ' · '+e.startTime+' Uhr' : '')+(end ? ' – '+end : '');
+}
+function links(e:GuideEvent) {
+  return [['Zum Veranstalter',e.organizerUrl],['Fahrplanänderungen',e.statusUrl]].flatMap(([label,href])=>{
+    const url=href && guestLink(href);
+    return url?.startsWith('https:') ? [{label,href:url}] : [];
+  });
+}
+---
+<section class="aq-events" data-aq-calendar data-limit={initialLimit} aria-labelledby="aq-cal-title">
+  <header class="aq-hero">
+    <p class="eyebrow">Haus Aquamarin · Büsum erleben</p>
+    <h2 id="aq-cal-title">Was ist in meinem Urlaub los?</h2>
+    <p>Eine kleine Auswahl an Terminen in Büsum und drumherum. Such nach deinem Reisezeitraum oder lass dich inspirieren.</p>
+  </header>
+  <form class="aq-filter" id="aq-event-search" hidden autocomplete="off">
+    <button id="aq-use-trip" type="button" class="outline" hidden>Reisedaten übernehmen</button>
+    <div><label for="aq-date-from">Von</label><input id="aq-date-from" name="from" type="date" aria-describedby="aq-help aq-status" /></div>
+    <div><label for="aq-date-to">Bis</label><input id="aq-date-to" name="to" type="date" aria-describedby="aq-help aq-status" /></div>
+    <div><label for="aq-category">Wonach ist dir?</label>
+      <select id="aq-category" name="category">
+        <option value="">Alle Themen</option>
+        {categories.map(category => <option value={category}>{category}</option>)}
+      </select>
+    </div>
+    <button type="submit">Termine zeigen</button>
+    <button type="reset" class="outline aq-reset">Zurücksetzen</button>
+  </form>
+  <p id="aq-help" class="note">Beide Daten zählen mit. Bei mehrtägigen Angeboten gilt das Tagesprogramm des Veranstalters.</p>
+  <p id="aq-status" data-status role="status" aria-atomic="true"></p>
+  <ol id="termine-liste" data-results aria-label="Passende Veranstaltungen">
+    {ordered.map(e=>(
+      <li data-event-id={e.id} data-start={e.firstDate} data-end={e.lastDate} data-topic={e.category} hidden={e.lastDate<today} tabindex="-1">
+        <p class="meta">{when(e)}</p>
+        <h3>{e.title}</h3>
+        <p class="meta">{[e.category,e.town,e.venue].filter(Boolean).join(' · ')}</p>
+        <p>{e.description}</p>
+        <div class="sources">
+          {links(e).map(({label,href})=>(
+            <a href={href} target="_blank" rel="noopener noreferrer external" referrerpolicy="no-referrer">{label}</a>
+          ))}
+        </div>
+      </li>
+    ))}
+  </ol>
+  <button id="mehr-termine" type="button" class="outline" aria-expanded="false" aria-controls="termine-liste" hidden>Alle Termine anzeigen</button>
+  <p class="note">Termine können sich ändern. Bitte vor dem Aufbruch beim Veranstalter nachsehen, besonders bei Wind und Wetter.</p>
+</section>
+<script src="../../scripts/guide-events.ts"></script>
+<style>
+  .aq-events{--accent:#176b69;--edge:#bfced9;max-width:68rem;margin:auto;overflow-wrap:anywhere}
+  .aq-events [hidden]{display:none}
+  .aq-hero{background:var(--aqua);border-top:4px solid var(--green);border-radius:20px;padding:clamp(18px,3vw,40px)}
+  .aq-hero h2{color:var(--navy);margin:.35em 0;line-height:1.15;text-wrap:balance}
+  .eyebrow{color:var(--accent);margin-bottom:0}
+  .aq-filter{margin:1.35rem 0 .45rem;display:flex;align-items:end;flex-wrap:wrap;gap:.8rem}
+  .aq-filter div{flex:1 1 10rem;min-width:0}
+  .aq-filter label{display:block;font-weight:700;margin-bottom:.3rem}
+  input,select,button{font-size:1rem;min-height:44px;border:1px solid var(--edge);background:white;border-radius:9px;padding:.5rem .7rem}
+  input,select{display:block;width:100%;min-width:0}
+  input[aria-invalid=true]{border-color:#953015}
+  button{font-weight:700;color:white;background:var(--accent);border-color:var(--accent)}
+  .outline{color:var(--accent);background:white}
+  button:hover{background:var(--navy);border-color:var(--navy);color:white}
+  #aq-use-trip{flex-basis:100%}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .note,.meta{font-size:.92rem;color:#41566d}
+  .note{margin:.65rem 0}
+  #aq-status{font-weight:700;margin:1.1rem 0 .75rem}
+  ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:.85rem;padding:0;margin:0;list-style:none}
+  li{padding:1rem;min-width:0;border:1px solid var(--edge);border-radius:16px;background:var(--sand);scroll-margin-top:5rem}
+  li p{margin:.35rem 0}
+  h3{font-size:1.22rem;line-height:1.25}
+  .sources{display:flex;gap:0 1rem;flex-wrap:wrap}
+  .sources a{display:inline-flex;align-items:center;color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:.2em;min-height:44px}
+  #mehr-termine:not([hidden]){display:block;margin:1.25rem auto}
+  @media(max-width:34rem){.aq-filter div:last-of-type{flex-basis:100%}.aq-filter button{flex-grow:1}}
+</style>
