@@ -130,3 +130,49 @@ test('7.14-F rejects missing, truncated, shifted or inconsistent page informatio
   await assert.rejects(mock(start,{...second,...fields}).adapter.find(booking),blocked);
  }
 });
+
+test('7.14-F.1 two exact IDs take precedence over incomplete rows in any order and across pages',async()=>{
+ const {booking,row}=fixture('saphir',true);
+ const second={...row,id:'702',type:'cancellation'};
+ for(const extra of [{...row,id:703,notice:null},{...row,id:703,notice:undefined},{...row,id:703,notice:' '},
+                     {...row,id:703,apartment:null},{...row,id:703,notice:'unrelated'},null]){
+  for(const rows of [[row,second,extra],[row,extra,second],[extra,second,row]]){
+   for(const size of [1,2,3]){
+    const count=Math.ceil(rows.length/size);
+    const pages=Array.from({length:count},(_,i)=>list(rows.slice(i*size,(i+1)*size),
+     {page:i+1,page_size:size,page_count:count,total_items:rows.length}));
+    for(const hint of [undefined,701,703,704]){
+     const {adapter,urls}=mock(...pages);
+     const hits=await adapter.find(booking,hint);
+     assert.deepEqual(hits.map(b=>Number(b.id)).sort(),[701,702]);
+     const last=Math.max(rows.indexOf(row),rows.indexOf(second));
+     assert.equal(urls.length,Math.floor(last/size)+1);
+    }
+   }
+  }
+ }
+});
+
+test('7.14-F.1 no further lookup once proof exists, a page failure before proof stays inconclusive',async()=>{
+ const {booking,row}=fixture();
+ for(const two of [true,false]){
+  let calls=0;
+  const adapter=new SmoobuProvider({SMOOBU_API_KEY:'synthetic',SMOOBU_API_SECRET:'synthetic'},async()=>{
+   if(++calls===1)return Response.json(list([row,{...row,id:702,notice:two?row.notice:null}],{page_size:2,total_items:3,page_count:2}));
+   throw Error('synthetic interruption');
+  });
+  if(two)assert.equal((await adapter.find(booking)).length,2);
+  else await assert.rejects(adapter.find(booking),{code:'provider_unavailable'});
+  assert.equal(calls,two?1:2);
+ }
+});
+
+test('7.14-F.1 a truncated page may prove a conflict but never a unique match',async()=>{
+ const {booking,row}=fixture();
+ const pair=[row,{...row,id:702}];
+ const partial=rows=>mock(list(rows,{total_items:3})).adapter.find(booking);
+ assert.deepEqual((await partial(pair)).map(r=>r.id),[701,702]);
+ await assert.rejects(partial([row]),blocked);
+ await assert.rejects(partial([row,{...row,id:702,notice:null}]),blocked);
+ await assert.rejects(partial([row,{...row,id:String(row.id)}]),blocked);
+});

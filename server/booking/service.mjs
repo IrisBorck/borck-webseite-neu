@@ -1,5 +1,5 @@
 import {openPayment} from './price-readback.mjs';
-import {SimulationProvider} from './provider.mjs';
+import {SimulationProvider,markedStay} from './provider.mjs';
 import {protectedApartment} from '../../src/data/booking-policy.mjs';
 import {directSelection,directGuest} from './direct.mjs';
 import {arrivalStatus} from '../../src/lib/booking-window.mjs';
@@ -178,7 +178,13 @@ export class BookingService {
   if(number===null){
    const rows=await this.provider.find(b,hint);
    requireThat(Array.isArray(rows),'invalid_lookup_response',502);
-   if(rows.length>1)return {problem:'multiple_reservations'};
+   if(rows.length>1){
+    // A hidden hinted candidate can conflict with a marked row. That blocks
+    // this check, but cannot by itself establish two distinct own references.
+    const proven=new Set(rows.filter(row=>markedStay(row,b)).map(row=>Number(row.id)));
+    requireThat(proven.size>1,'lookup_incomplete',502);
+    return {problem:'multiple_reservations'};
+   }
    if(!rows.length)return {problem:'no_match_yet'};
    requireThat(positiveId(rows[0]?.id),'invalid_lookup_response',502);
    if(!activeReservation(rows[0]))return {problem:'reservation_mismatch'};

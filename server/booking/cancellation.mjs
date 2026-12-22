@@ -21,11 +21,12 @@ export async function verifyCancellation({store,provider,env={}},id,reservationI
     [undefined,'cancelled','canceled','cancellation'].includes(raw.status))reason=null;
  }catch{reason='cancellation_read_failed';}
  const result=await store.transaction(async db=>{
-  const locked=(await db.query(`SELECT b.state,b.reservation_id,b.pilot_marker,q.document FROM aq_bookings b
+  const locked=(await db.query(`SELECT b.state,b.reason,b.reservation_id,b.pilot_marker,q.document FROM aq_bookings b
    JOIN aq_quotes q ON b.quote_id=q.id WHERE b.id=$1 FOR UPDATE OF b,q`,[id])).rows[0];
   requireThat(Number(locked?.reservation_id)===reservationId&&locked.pilot_marker===b.pilot_marker&&isDeepStrictEqual(locked.document,b.quote),'booking_changed',409);
   if(locked.state==='cancelled')return 'cancelled';
-  requireThat(eligible.includes(locked.state),'booking_changed',409);
+  // A concurrent duplicate finding can change only the reason of a pilot review.
+  requireThat(eligible.includes(locked.state)&&(locked.state!=='review'||locked.reason==='reservation_mismatch'),'booking_changed',409);
   const count=await verifiedNightCount(db,id,s);
   if(!count)reason='night_lock_mismatch';
   const state=reason?'cancel_review':'cancelled';

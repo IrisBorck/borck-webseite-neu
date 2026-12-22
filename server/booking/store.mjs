@@ -15,6 +15,15 @@ async function loadBooking(db,id,lock=false){
   JOIN aq_quotes q ON q.id=b.quote_id WHERE b.id=$1 ${lock?'FOR UPDATE OF b,q':''}`,[id])).rows[0];
  return r&&{...r,reservation_id:r.reservation_id===null?null:Number(r.reservation_id)};
 }
+// A concurrent lookup can finish first. Its result is not grounds to discard
+// two proven references for this same dispatch. Keep any linked number and
+// compare every other field, including the quote, contact and pilot marker.
+function sameDispatch(expected,current){
+ if(!current||expected.reservation_id!==null||expected.create_attempts!==1)return false;
+ const {state,reason,reservation_id,updated_at}=current;
+ if(!(state==='uncertain'||state==='confirmed'||(state==='review'&&reason==='reservation_mismatch')))return false;
+ return isDeepStrictEqual({...expected,state,reason,reservation_id,updated_at},current);
+}
 export class PostgresStore {
  constructor(db){this.db=db;}
  async transaction(fn){
@@ -63,7 +72,13 @@ export class PostgresStore {
    // Do not write a stale readback over a concurrent review, linked ID or cancellation.
    if(expected){
     const current=await loadBooking(db,id,true);
-    if(!isDeepStrictEqual(current,expected))return false;
+    if(!isDeepStrictEqual(current,expected)){
+     // This exception can only add a review lock, never attach an ID, confirm,
+     // release nights, change the attempt counter or overwrite a cancellation.
+     if(state!=='review'||reason!=='multiple_reservations'||reservationId!==null||
+        release||attempt||cancelDispatch||!sameDispatch(expected,current))return false;
+     from=[current.state];
+    }
     if(state==='confirmed'&&!await verifiedNightCount(db,id,current.quote.selection))throw new BookingError('night_lock_mismatch',409);
    }
    const r=await db.query(`UPDATE aq_bookings SET state=$3,reason=$4,

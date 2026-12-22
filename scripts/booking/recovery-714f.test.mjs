@@ -262,3 +262,123 @@ test('7.14-F access or rate errors keep the review lock and never generate a ret
  assert.equal((await original.submit(input)).state,'review');
  assert.equal((await db.query("SELECT FROM aq_booking_events WHERE reason LIKE '%private%'")).rows.length,0);
 });
+
+test('7.14-F.1 partial results, repeated IDs and a manual hint do not prove two own reservations',async t=>{
+ const {id,raw,data,held,service}=await lost(t);
+ const hidden={...raw,id:raw.id+1,notice:null};
+ for(const [rows,hint] of [
+  [[hidden],undefined],[[raw,hidden],undefined],[[hidden,raw],hidden.id],[[raw,{...raw,id:String(raw.id)}],raw.id],
+  [[raw,{...raw,id:raw.id+1,arrival:'2027-03-09'}],undefined],
+  [[raw,{...raw,id:raw.id+1,notice:raw.notice+' AQUAMARIN-TEST-invalid'}],undefined]
+ ]){
+  data.rows=rows;
+  const result=await service.recheckReview(id,hint);
+  assert.equal(result.state,'uncertain');
+  assert.notEqual(result.reason,'multiple_reservations');
+  await held();
+ }
+ assert.equal(data.paths.length,6);
+ data.rows=[raw];
+ assert.equal((await service.recheckReview(id,raw.id)).state,'confirmed');
+});
+
+test('7.14-F.1 manual search from mismatch persists two marked IDs even when the hinted note is hidden',async t=>{
+ const {id,raw,data,service,held,original,input}=await lost(t);
+ data.detail={...raw,email:null};
+ assert.equal((await service.reconcile(id)).reason,'reservation_mismatch');
+ data.detail=raw;
+ const hint=raw.id+2;
+ data.rows=[{...raw,id:hint,notice:null},raw,{...raw,id:raw.id+1}];
+ assert.equal((await service.recheckReview(id,hint)).reason,'multiple_reservations');
+ const requests=data.paths.length;
+ data.rows=[raw];
+ await assert.rejects(service.recheckReview(id,raw.id),{code:'review_not_eligible'});
+ assert.equal((await service.reconcile(id)).reason,'multiple_reservations');
+ assert.equal((await original.submit(input)).reason,'multiple_reservations');
+ assert.equal(data.paths.length,requests);
+ await held();
+});
+
+for(const outcome of ['no_match_yet','reservation_mismatch','confirmed']){
+ test('7.14-F.1 parallel '+outcome+' cannot erase later proof for the same attempt',async t=>{
+  const {id,raw,data,db,provider,service,store,original,input}=await lost(t);
+  const started=Promise.withResolvers(),resume=Promise.withResolvers();
+  const slow=new SmoobuProvider(provider.env,async()=>{
+   started.resolve();await resume.promise;
+   return Response.json({page:1,page_size:100,page_count:1,total_items:3,
+    bookings:[raw,{...raw,id:raw.id+1},{...raw,id:raw.id+2,notice:null}]});
+  });
+  const result=new BookingService({store,provider:slow}).recheckReview(id);
+  await started.promise;
+  try{
+   if(outcome==='no_match_yet')data.rows=[];
+   if(outcome==='reservation_mismatch')data.detail={...raw,email:''};
+   const earlier=await service.reconcile(id);
+   assert.equal(earlier.reason??earlier.state,outcome);
+  }finally{resume.resolve();}
+  const b=await result;
+  assert.equal(b.state,'review');
+  assert.equal(b.reason,'multiple_reservations');
+  assert.equal(b.reservationId,outcome==='confirmed'?raw.id:null);
+  assert.equal((await original.submit(input)).reason,'multiple_reservations');
+  assert.equal((await db.query('SELECT FROM aq_stay_nights WHERE booking_id=$1',[id])).rows.length,7);
+  assert.equal((await db.query("SELECT FROM aq_booking_events WHERE booking_id=$1 AND reason='multiple_reservations'",[id])).rows.length,1);
+  await assert.rejects(service.recheckReview(id,raw.id),{code:'review_not_eligible'});
+ });
+}
+
+test('7.14-F.1 page interruption before proof stays retryable, proof ends pagination before a failing page',async t=>{
+ const {id,raw,provider,service,held}=await lost(t);
+ const requested=[];
+ let second=false;
+ provider.fetch=async(url,init)=>{
+  const page=Number(url.searchParams.get('page'));
+  requested.push([init.method,url.pathname,page]);
+  if(page===1||(page===2&&second))return Response.json({
+   page,page_count:3,page_size:1,total_items:3,bookings:[{...raw,id:raw.id+page-1}]
+  });
+  throw Error('synthetic interruption');
+ };
+ assert.equal((await service.reconcile(id)).reason,'verification_unavailable');
+ await held();
+ second=true;
+ assert.equal((await service.recheckReview(id,raw.id)).reason,'multiple_reservations');
+ assert.deepEqual(requested,[1,2,1,2].map(n=>['GET','/api/reservations',n]));
+ await held();
+});
+
+test('7.14-F.1 a changed marker cannot inherit an earlier search result',async t=>{
+ const {id,raw,provider,service,held,db,store}=await lost(t);
+ provider.fetch=async()=>{
+  await db.query('UPDATE aq_bookings SET pilot_marker=$2 WHERE id=$1',[id,randomUUID()]);
+  return Response.json({page:1,page_count:1,page_size:100,total_items:2,bookings:[raw,{...raw,id:raw.id+1}]});
+ };
+ await assert.rejects(service.recheckReview(id),{code:'booking_changed'});
+ assert.equal((await store.get(id)).reason,'create_result_unknown');
+ await held();
+});
+
+test('7.14-F.1 concurrent duplicate evidence prevents a stale pilot cancellation from releasing nights',async t=>{
+ const {verifyCancellation}=await import('../../server/booking/cancellation.mjs');
+ const {id,raw,provider,service,store,db}=await lost(t);
+ const started=Promise.withResolvers(),resume=Promise.withResolvers();
+ provider.fetch=async()=>{
+  started.resolve();await resume.promise;
+  return Response.json({page:1,page_count:1,page_size:100,total_items:2,bookings:[raw,{...raw,id:raw.id+1}]});
+ };
+ const proof=service.reconcile(id);
+ await started.promise;
+ assert.ok(await store.transition(id,['uncertain'],'review','reservation_mismatch',raw.id));
+ provider.read=async()=>{
+  resume.resolve();
+  await proof;
+  return {...raw,type:'cancellation'};
+ };
+ await assert.rejects(verifyCancellation({store,provider},id,raw.id),{code:'booking_changed'});
+ const locked=await store.get(id);
+ assert.equal(locked.reason,'multiple_reservations');
+ assert.equal(locked.reservation_id,raw.id);
+ assert.equal(locked.create_attempts,1);
+ assert.equal((await db.query('SELECT FROM aq_stay_nights WHERE booking_id=$1',[id])).rows.length,7);
+ await assert.rejects(verifyCancellation({store,provider},id,raw.id),{code:'not_confirmed'});
+});

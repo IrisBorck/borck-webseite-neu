@@ -9,12 +9,25 @@ const base='https://login.smoobu.com';
 function lookupPage(data,page,previous){
  const {bookings,page_count:pages,page_size:size,total_items:total}=data??{};
  requireThat(Array.isArray(bookings)&&data.page===page&&
-  Number.isSafeInteger(size)&&size>0&&size<=100&&Number.isSafeInteger(total)&&total>=0&&
+  Number.isSafeInteger(size)&&size>0&&size<=100&&bookings.length<=size&&Number.isSafeInteger(total)&&total>=0&&
   Number.isSafeInteger(pages)&&pages>=0&&pages<=100,'invalid_lookup_response',502);
- requireThat((pages===Math.ceil(total/size)||(total===0&&pages===1))&&
+ // Even a truncated page can prove a conflict. It can never prove uniqueness.
+ const complete=(pages===Math.ceil(total/size)||(total===0&&pages===1))&&
   (!previous||(previous.size===size&&previous.total===total&&previous.pages===pages))&&
-  bookings.length===Math.min(size,total-(page-1)*size),'lookup_incomplete',502);
- return {pages,size,total};
+  bookings.length===Math.min(size,total-(page-1)*size);
+ return {pages,size,total,complete};
+}
+
+// Only a complete, exact reference counts as evidence, never the operator's hint.
+// A cancellation with the same reference is still relevant to the investigation.
+export function markedStay(row,booking){
+ const {selection}=booking.quote;
+ const marker=reservationMarker(booking);
+ return positiveId(row?.id)&&positiveId(row.apartment?.id)&&
+  Number(row.apartment.id)===assignedUnit(selection).providerId&&
+  row.arrival===selection.arrival&&row.departure===selection.departure&&
+  typeof row.notice==='string'&&row.notice.split('\n',1)[0]===marker&&
+  !/Aquamarin booking |AQUAMARIN-TEST-/i.test(row.notice.slice(marker.length));
 }
 
 export class SmoobuProvider {
@@ -88,39 +101,44 @@ export class SmoobuProvider {
   const {arrival:from,departure:to}=booking.quote.selection;
   const apartmentId=assignedUnit(booking.quote.selection).providerId;
   requireThat(validDate(from)&&validDate(to)&&from<to,'invalid_date');
-  const marker=reservationMarker(booking);
   const references=[booking.id,booking.pilot_marker].filter(Boolean).map(id=>id.toLowerCase());
-  const found=[],seen=new Set();
-  let metadata,unresolved=false;
+  const marked=new Map(),seen=new Set();
+  let metadata,hiddenHint,problem,unresolved=false;
   for(let page=1;page<=100;page++){
    const query=new URLSearchParams({apartmentId:String(apartmentId),from,to,showCancellation:'true',pageSize:'100',page:String(page)});
    const data=await this.call('GET','/api/reservations?'+query);
    metadata=lookupPage(data,page,metadata);
    for(const row of data.bookings){
-    requireThat(positiveId(row?.id),'invalid_lookup_response',502);
+    // A bad row prevents confirmation. Keep checking for stronger evidence
+    // on valid pages, independently of the order and of any manual hint.
+    if(!positiveId(row?.id)){problem='invalid_lookup_response';continue;}
     const id=Number(row.id);
-    requireThat(!seen.has(id),'lookup_incomplete',502);
+    if(seen.has(id))problem='lookup_incomplete';
     seen.add(id);
     const note=row.notice??'';
-    requireThat(typeof note==='string'&&(!note||note.trim().length>0),'invalid_lookup_response',502);
+    if(typeof note!=='string'||(note&&!note.trim())){problem='invalid_lookup_response';continue;}
     if(note){
      const lower=note.toLowerCase();
      if(id!==hint&&!references.some(ref=>lower.includes(ref)))continue;
-     // Never hide a conflicting reference by filtering it out of the list.
-     requireThat(note.split('\n',1)[0]===marker&&
-      !/Aquamarin booking |AQUAMARIN-TEST-/i.test(note.slice(marker.length)),'invalid_lookup_response',502);
-    }
-    requireThat(positiveId(row.apartment?.id)&&validDate(row.arrival)&&validDate(row.departure),'invalid_lookup_response',502);
-    const sameStay=row.arrival===from&&row.departure===to&&Number(row.apartment.id)===apartmentId;
-    if(!note&&id!==hint){
-     unresolved ||= sameStay;
+     if(!markedStay(row,booking)){problem='invalid_lookup_response';continue;}
+     marked.set(id,row);
+     // No later row, outage or exhausted page budget can disprove this pair.
+     if(marked.size===2)return [...marked.values()];
      continue;
     }
-    // A hint only picks a candidate for the mandatory, fully marked detail read.
-    requireThat(sameStay,'invalid_lookup_response',502);
-    found.push(row);
+    if(!positiveId(row.apartment?.id)||!validDate(row.arrival)||!validDate(row.departure)){
+     problem='invalid_lookup_response';continue;
+    }
+    const sameStay=row.arrival===from&&row.departure===to&&Number(row.apartment.id)===apartmentId;
+    if(id!==hint){unresolved ||= sameStay;continue;}
+    if(!sameStay){problem='invalid_lookup_response';continue;}
+    hiddenHint=row;
    }
+   requireThat(metadata.complete,'lookup_incomplete',502);
    if(page>=metadata.pages){
+    if(problem)throw new BookingError(problem,502);
+    const found=[...marked.values()];
+    if(hiddenHint)found.push(hiddenHint);
     requireThat(!unresolved||(!found.length&&hint===undefined),'lookup_incomplete',502);
     if(hint!==undefined&&found.length===1)requireThat(Number(found[0].id)===hint,'lookup_incomplete',502);
     return found;
