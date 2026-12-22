@@ -140,23 +140,47 @@ for(const file of findPages('')){
       [factValues[0],'bis '+room.occupancy.value+' Pers.',factValues[4].split(' · ')[0],factValues[3]],unit.id);
     const overview=directory.getElementById(a.identifier);
     const summary=visibleText(overview.querySelector('.directory-details'));
-    assert.ok(visibleText(overview).includes(factValues[0]) && summary.includes(factValues[3]) && summary.includes(factValues[4]));
+    const outdoor=unit.id==='opal'?'2 Balkone · einer mit seitlichem Deichblick':factValues[4];
+    if(unit.id==='opal')assert.equal(factValues[4],'2 Balkone · Blick zum Deich');
+    assert.ok(visibleText(overview).includes(factValues[0]) && summary.includes(factValues[3]) && summary.includes(outdoor));
+    assert.equal(visibleText(directory.querySelector('[data-row=capacity] [data-column="'+unit.id+'"]')),factValues[1]);
     assert.ok(!overview.closest('[hidden],details') && !facts.closest('[hidden],details'));
     // Match the static comparison cells to the content readers see without JS.
     const cells=[...directory.querySelectorAll('tbody td[data-column="'+unit.id+'"]')].map(visibleText);
-    const equipment=visibleText(doc.querySelector('.equipment-grid'));
+    const equipment=[...doc.querySelectorAll('.equipment-grid li')].map(visibleText).join(' ');
+    // In Fließtext sind „zwei“ und „drei“ ausgeschrieben, bei Topas steht „mit Grill“.
+    const normalized=value=>value.toLowerCase().replace(/\b(zwei|drei) einzelbetten/g,
+      (_,n)=>(n==='zwei'?'2':'3')+' einzelbetten').replace('mikrowelle mit grillfunktion','mikrowelle mit grill');
     for(const row of ['beds','kitchen']){
       const value=visibleText(directory.querySelector('[data-row="'+row+'"] [data-column="'+unit.id+'"]'));
       assert.ok(value && cells.includes(value) && summary.includes(value),unit.id+' '+row);
-      for(const part of value.split(/ und |, /))assert.ok(equipment.includes(part),unit.id+' '+part);
+      for(const part of value.split(/ und |, /))assert.ok(normalized(equipment).includes(normalized(part)),unit.id+' '+part);
     }
     const dishwasher=room.amenityFeature.find(f=>/geschirrspüler/i.test(f.name));
     assert.ok(dishwasher,unit.id);
     assert.ok(summary.includes(dishwasher.value ? dishwasher.name : 'Kein Geschirrspüler'),unit.id);
-    assert.equal(dishwasher.value,!equipment.includes('Kein Geschirrspüler'),unit.id);
+    assert.equal(dishwasher.value,!/kein Geschirrspüler/i.test(equipment),unit.id);
+    const dishCell=visibleText(directory.querySelector('[data-row=dishwasher] [data-column="'+unit.id+'"]'));
+    assert.equal(dishCell,dishwasher.value ? (dishwasher.name.startsWith('Mini-')?'Mini':'Ja') : 'Nein');
+    const photos=[...doc.querySelectorAll('[data-photo-entry]')];
+    assert.deepEqual(photos.map(el=>new URL(el.dataset.src,origin).href),a.image);
+    assert.ok(photos.every(el=>el.dataset.alt.trim().length>0));
+    const order=['[data-rate-calendar]','#equipment-title','#'+unit.id+'-travel-title','#tips-title',
+      '#prices-title','#tax-info-title','#location-title','section.personal.apartment'].map(sel=>doc.querySelector(sel));
+    for(let i=1;i<order.length;i++)assert.ok(order[i-1].compareDocumentPosition(order[i])&4,unit.id+' Reihenfolge '+i);
+    for(const [title,copy] of [['Schlafen','Bettwäsche kannst du selbst mitbringen oder dazubuchen.'],
+      ['Badezimmer','Handtücher kannst du selbst mitbringen oder dazubuchen. Das Paket enthält ein Handtuch und ein Duschtuch.']]){
+      const group=[...doc.querySelectorAll('.equipment-grid section')].find(el=>visibleText(el.querySelector('h3'))===title);
+      assert.equal(visibleText(group.querySelector('p')),copy);
+    }
     if(unit.id==='bernstein'){
       assert.match(summary,/Eigener Eingang, eine Stufe/);
-      assert.match(visibleText(doc.querySelector('.practical')),/eigenen Eingang mit einer Stufe/);
+      assert.match(equipment,/Eigener Eingang mit einer Stufe/);
+      assert.equal(room.amenityFeature.find(f=>f.name==='Backofen')?.value,false);
+    }
+    if(unit.id==='smaragd'){
+      assert.doesNotMatch(equipment,/Backofen|Pizza/i);
+      assert.match(equipment,/Mikrowelle mit Grillfunktion/);
     }
     if(production){
       const expected=smoobuApartmentURL(unit.providerId,null);

@@ -1,5 +1,5 @@
 import { comparison } from './apartment-comparison';
-import { wifi } from './amenities';
+import { beddingNote, towelNote, wifi } from './amenities';
 import { saphirEquipment } from './saphir-equipment';
 import saphirImages from './saphir-images.json';
 
@@ -17,13 +17,14 @@ export type ApartmentImage = {
   height: number;
 };
 
+
+type Paragraph = (string | { strong: string } | { link: string })[];
+
 export type ApartmentDetail = {
   intro: string;
-  description: string;
-  access: string;
-  dog: string;
-  tip: string;
-  alternative: { id: string; reason: string };
+  description: Paragraph;
+  tip: Paragraph;
+  alternative: { id: string; title: string; reason: Paragraph; label: string };
   equipment: typeof saphirEquipment;
   images: ApartmentImage[];
 };
@@ -31,14 +32,16 @@ export type ApartmentDetail = {
 // Die Kurzform enthält nur den variablen Bildnamen, der Wohnungsname wird vorangestellt.
 // Die 720-Pixel-Variante zeigt denselben Ausschnitt wie das Vollbild.
 type Photo = [name: string, alt: string, width?: number, height?: number];
+// Je Ausstattungspunkt wechseln sich normale und hervorgehobene Textabschnitte ab.
 type Room = {
-  living: string;
-  kitchen: string;
-  sleeping: string;
-  bathroom: string;
+  living: string[][];
+  outside: string[][];
+  kitchen: string[][];
+  sleeping: string[][];
+  bathroom: string[];
 };
 type Profile = Omit<ApartmentDetail, 'equipment' | 'images'> & {
-  room: Room;
+  room: (apartment: (typeof comparison)[number]) => Room;
   photos: Photo[];
 };
 
@@ -46,18 +49,42 @@ type Profile = Omit<ApartmentDetail, 'equipment' | 'images'> & {
 // Zuordnung und Quellen sind in docs/714D-Wohnungen.md dokumentiert.
 const profiles: Record<string, Profile> = {
   rubin: {
-    intro: 'Frühstück zwischen zwei Fenstern',
-    description: 'Am Küchentisch könnt ihr schon beim Brötchenschmieren Pläne für den Tag machen. Zum Garten hin liegt das Wohnzimmer mit der Terrasse. Wenn die Kinder abends im Etagenbett lesen, bleibt euch das Sofa für einen Film zu zweit.',
-    access: 'Im Erdgeschoss liegen alle Räume auf einer Ebene. Die Regendusche hat einen niedrigen Einstieg. Wenn es auf die Höhe einer Schwelle ankommt, frag mich gern vorab.',
-    dog: 'Für die erste Runde am Morgen müsst ihr mit eurem Hund kein Stockwerk hinunter. Sag mir bei der Buchung gern, wer auf vier Pfoten mitkommt.',
-    tip: 'Packt euer Lieblingsspiel ein. Am Tisch zwischen den Fenstern haben alle vier Platz, auch wenn euch der Regen mal im Haus hält.',
-    alternative: { id: 'saphir', reason: 'In Saphir habt ihr ebenfalls eine Terrasse im Erdgeschoss und ein eigenes Zimmer für die Kinder. Hier kocht ihr auf Induktion.' },
-    room: {
-      living: 'Essplatz für vier zwischen zwei Fenstern, Sofa und Sessel an der Terrassentür',
-      kitchen: 'Vier Kochzonen',
-      sleeping: 'Zwei Matratzen mit je 100 cm Breite im Doppelbett. Das Etagenbett steht im zweiten Schlafzimmer.',
-      bathroom: 'Regendusche mit niedrigem Einstieg',
+    intro: 'Ein bisschen mehr Platz für euch',
+    description: [
+      'Wenn euch im Bad ein bisschen mehr Platz wichtig ist, empfehle ich euch Rubin. Hier ist das ',
+      { strong: 'Badezimmer großzügiger' },
+      ' als in Saphir, Opal und Türkis.',
+    ],
+    tip: [
+      'Auch im ',
+      { strong: 'zwei Meter breiten Doppelbett' },
+      ' habt ihr viel Platz. Falls ihr eure Bettwäsche selbst mitbringt, denkt an zwei Spannbettlaken für jeweils ',
+      { strong: '100\u00a0cm breite Matratzen' },
+      '.',
+    ],
+    alternative: {
+      id: 'saphir',
+      title: 'Passt Saphir besser zu euch?',
+      reason: ['In Saphir habt ihr ebenfalls eine Terrasse im Erdgeschoss und ein eigenes Zimmer für die Kinder. Hier kocht ihr auf Induktion.'],
+      label: 'Saphir ansehen',
     },
+    room: a => ({
+      living: [
+        ['', 'Essplatz für vier', ' zwischen zwei Fenstern, Sofa und Sessel an der Terrassentür'],
+        ['Alle Räume liegen im Erdgeschoss auf einer Ebene.'],
+      ],
+      outside: [['', 'Terrasse mit Gartenblick']],
+      kitchen: [
+        ['', a.fields.kitchen],
+        ['Vier Kochzonen'],
+        ['', a.dishwasherLabel!],
+      ],
+      sleeping: [
+        ['', a.fields.beds],
+        ['', 'Zwei Matratzen à 100 cm', ' im Doppelbett. Das Etagenbett steht im zweiten Schlafzimmer.'],
+      ],
+      bathroom: ['', 'Großzügigeres Duschbad', ' mit Regendusche und niedrigem Einstieg'],
+    }),
     photos: [
       ['dining-kitchen', 'Esstisch zwischen zwei Fenstern an der Küche'],
       ['living', 'Kariertes Sofa und Sessel vor der Terrassentür', 1600, 900],
@@ -68,18 +95,43 @@ const profiles: Record<string, Profile> = {
     ],
   },
   opal: {
-    intro: 'Heute auf welchem Balkon?',
-    description: 'Auf einem der beiden Balkone schaust du über den Campingplatz zum Deich, auf dem anderen siehst du ihn von der Seite. Drinnen könnt ihr es euch unter der großen Weltkarte auf Sofa und Sesseln gemütlich machen.',
-    access: 'Opal liegt im ersten Obergeschoss. Plane eine Treppe ein.',
-    dog: 'Dein Hund ist willkommen. Falls er ungern Treppen steigt, empfehle ich dir für eure täglichen Runden eine Wohnung im Erdgeschoss.',
-    tip: 'Du bist morgens schon vor den anderen wach? Vom Schlafzimmer kommst du direkt auf den Balkon und kannst in Ruhe gucken, was das Wetter macht.',
-    alternative: { id: 'topas', reason: 'Wenn ihr lieber in Einzelbetten schlafen möchtet, schaut euch Topas an. Dort stehen drei Einzelbetten im zweiten Schlafzimmer.' },
-    room: {
-      living: 'Wohnbereich mit Sofa, Sesseln und Essplatz an der offenen Küche',
-      kitchen: 'Offene Küche zum Wohnbereich',
-      sleeping: 'Das Doppelbett hat zwei 90 cm breite Matratzen. Das Etagenbett steht im zweiten Schlafzimmer.',
-      bathroom: 'Kleines Duschbad',
+    intro: 'Geht einfach mit der Sonne',
+    description: [
+      'Für die erste Prise Nordseeluft am Morgen braucht ihr nur die ',
+      { strong: 'Balkontür im Schlafzimmer' },
+      ' zu öffnen.',
+    ],
+    tip: ['Und wenn die Sonne weiterwandert? Dann nehmt ihr euren Kaffee einfach mit auf den anderen Balkon.'],
+    alternative: {
+      id: 'topas',
+      title: 'Lieber Einzelbetten?',
+      reason: [
+        'Eine Etage höher, im Topas, stehen im zweiten Schlafzimmer ',
+        { strong: 'drei Einzelbetten' },
+        '. Das ist auch mein Tipp, wenn ihr zu fünft kommt.',
+      ],
+      label: 'Topas ansehen',
     },
+    room: a => ({
+      living: [
+        ['', 'Sitzecke', ' mit Sofa und Sessel'],
+        ['', 'Essplatz', ' an der offenen Küche'],
+      ],
+      outside: [
+        ['', 'Balkon mit Blick über den Campingplatz zum Deich'],
+        ['Zweiter Balkon mit ', 'seitlichem Deichblick'],
+        ['Über die Treppe ins ', a.floor],
+      ],
+      kitchen: [
+        ['', a.fields.kitchen],
+        ['', a.dishwasherLabel!],
+      ],
+      sleeping: [
+        ['', 'Doppelbett', ' mit zwei Matratzen à 90 cm'],
+        ['', 'Etagenbett', ' im zweiten Schlafzimmer'],
+      ],
+      bathroom: ['', 'Kleines Duschbad'],
+    }),
     photos: [
       ['living', 'Sofa und Sessel unter der Weltkarte', 1536, 1024],
       ['balcony-view', 'Schmaler Balkon mit seitlichem Blick zum Deich', 1024, 1536],
@@ -91,20 +143,46 @@ const profiles: Record<string, Profile> = {
     ],
   },
   tuerkis: {
-    intro: 'Brötchen unterm Dachfenster',
-    description: 'Direkt unter dem Dachfenster steht der weiße Esstisch für vier. Den Kaffee kannst du in der offenen Küche gleich nebenan aufsetzen. Vom kleinen Balkon geht der Blick zum Deich.',
-    access: 'Türkis liegt im ersten Obergeschoss. Zur Wohnung geht es über die Treppe.',
-    dog: 'Wenn du deinen Hund mitbringst, plane die Treppe bei jeder Gassirunde mit ein. Für ältere Hunde kann das Erdgeschoss bequemer sein.',
-    tip: 'Wenn ihr abends gern zusammen kocht, würde ich euch Türkis empfehlen. Hier habt ihr vier Induktionsfelder und einen großen Geschirrspüler.',
-    alternative: { id: 'opal', reason: 'Opal liegt auf derselben Etage und hat zwei Balkone. Auch dort gibt es ein separates Zimmer mit Etagenbett.' },
-    room: {
-      living: 'Offene Küche und Essplatz für vier unter dem Dachfenster',
-      kitchen: 'Vier Kochzonen',
-      sleeping: 'Das Doppelbett hat zwei 90 cm breite Matratzen. Im kleinen zweiten Schlafzimmer steht ein Etagenbett für zwei.',
-      bathroom: 'Kleines Duschbad',
+    intro: 'Wer holt die Brötchen?',
+    description: [
+      'Für frische Frühstücksbrötchen müsst ihr morgens gar nicht weit laufen. Wenn der ',
+      { strong: 'Bäckerwagen' },
+      ' in der Saison da ist, erreicht ihr ihn vom Haus Aquamarin aus in etwa ',
+      { strong: 'vier Gehminuten' },
+      '.',
+    ],
+    tip: ['Da fällt die Entscheidung, wer morgens loszieht, vielleicht etwas leichter. 😉'],
+    alternative: {
+      id: 'opal',
+      title: 'Türkis oder Opal – was passt zu euch?',
+      reason: [
+        'Beide Apartments liegen im ersten Obergeschoss und sind ähnlich aufgeteilt. Wenn euch eine ',
+        { strong: 'moderne Küche mit Induktionskochfeld' },
+        ' wichtig ist, seid ihr im Türkis genau richtig. Legt ihr mehr Wert auf ',
+        { strong: 'zwei Balkone' },
+        ' und möchtet etwas günstiger wohnen, schaut euch auch den Opal an.',
+      ],
+      label: 'Apartment Opal entdecken',
     },
+    room: a => ({
+      living: [['Offene Küche und ', 'Essplatz für vier']],
+      outside: [
+        ['', 'Kleiner Balkon mit Deichblick'],
+        ['Über die Treppe ins ', a.floor],
+      ],
+      kitchen: [
+        ['', 'Moderne Einbauküche'],
+        [a.fields.kitchen + ' mit vier Kochzonen'],
+        ['', a.dishwasherLabel!],
+      ],
+      sleeping: [
+        ['', a.fields.beds],
+        ['Das Doppelbett hat ', 'zwei Matratzen à 90 cm', '. Im kleinen zweiten Schlafzimmer steht ein Etagenbett für zwei.'],
+      ],
+      bathroom: ['', 'Kleines Duschbad'],
+    }),
     photos: [
-      ['dining', 'Weißer Esstisch mit vier dunklen Stühlen am Dachfenster', 1600, 1055],
+      ['dining', 'Weißer Esstisch mit vier dunklen Stühlen im offenen Wohnbereich', 1600, 1055],
       ['kitchen', 'Essplatz und offene Küche mit weißen Fronten'],
       ['living-kitchen', 'Blick vom Sofa zur Küche und zum Essplatz', 1600, 2133],
       ['bedroom', 'Doppelbett unter der Dachschräge'],
@@ -113,41 +191,89 @@ const profiles: Record<string, Profile> = {
     ],
   },
   topas: {
-    intro: 'Über den Deich aufs Meer schauen',
-    description: 'Vom kleinen Balkon im zweiten Stock blickst du über den Campingplatz und den Deich bis zur Nordsee. Drinnen stehen sich zwei gestreifte Sofas gegenüber. Und wenn ihr zu fünft kommt, hat jeder einen Schlafplatz in einem der beiden Schlafzimmer.',
-    access: 'Zu Topas geht es über die Treppe bis ins zweite Obergeschoss. In den Schlafzimmern gibt es Dachschrägen.',
-    dog: 'Dein Hund darf mit nach ganz oben. Wenn ihm zwei Stockwerke für jede Runde zu viel sind, sprich mich gern an. Wir schauen gemeinsam, welche Wohnung zu eurer Gruppe passt.',
-    tip: 'Mit größeren Kindern ist Topas mein Tipp. Im zweiten Schlafzimmer gibt es drei Einzelbetten, sodass niemand ins obere Etagenbett klettern muss.',
-    alternative: { id: 'opal', reason: 'Seid ihr höchstens zu viert und kommt mit einem Etagenbett zurecht? Opal liegt eine Etage tiefer und hat zwei Balkone.' },
-    room: {
-      living: 'Zwei Sofas am Balkon und eine Essecke mit Sitzbank',
-      kitchen: 'Vier Kochzonen',
-      sleeping: 'Im Doppelbett liegen zwei 90 cm breite Matratzen. Die drei Einzelbetten im zweiten Schlafzimmer sind jeweils 90 cm breit.',
-      bathroom: 'Duschbad mit Dachfenster',
+    intro: 'Fernglas nicht vergessen!',
+    description: [
+      'Vom kleinen Balkon aus schaut ihr über den Deich bis zur ',
+      { strong: 'Nordsee' },
+      '.',
+    ],
+    tip: [],
+    alternative: {
+      id: 'opal',
+      title: 'Passt Opal besser zu euch?',
+      reason: ['Wenn ihr zu viert reist und ein Etagenbett für euch passt, schaut euch auch Opal an. Die Wohnung liegt eine Etage tiefer und hat zwei Balkone.'],
+      label: 'Opal ansehen',
     },
+    room: a => ({
+      living: [
+        ['', 'Gemütliche Sitzecke', ' mit einem Dreisitzer, einem Zweisitzer und einem Sessel'],
+        ['', 'Essecke mit Sitzbank'],
+      ],
+      outside: [
+        ['', 'Kleiner Balkon mit Deich- und Meerblick'],
+        ['Über die Treppe ins ', a.floor],
+      ],
+      kitchen: [
+        ['', 'Mikrowelle mit Grill'],
+        ['Vier Kochzonen'],
+        ['', a.dishwasherLabel!],
+      ],
+      sleeping: [
+        ['', 'Fünf Schlafplätze in zwei Schlafzimmern'],
+        ['Im Doppelbett liegen zwei Matratzen à 90 cm. Die ', 'drei Einzelbetten im zweiten Schlafzimmer', ' sind jeweils 90 cm breit.'],
+      ],
+      bathroom: ['', 'Duschbad mit Dachfenster'],
+    }),
     photos: [
-      ['living-view', 'Zwei gestreifte Sofas vor der Balkontür', 1536, 1024],
+      ['living-view', 'Wohnbereich mit zwei gestreiften Sofas', 1536, 1024],
       ['sea-view', 'Blick über den Campingplatz und den Deich bis zur Nordsee', 1600, 900],
       ['dining-kids', 'Essecke mit Sitzbank und Blick ins zweite Schlafzimmer', 1600, 900],
-      ['bedroom', 'Doppelbett mit zwei Matratzen unter der Dachschräge', 1536, 864],
+      ['bedroom', 'Doppelbett mit zwei Matratzen im ersten Schlafzimmer', 1536, 864],
       ['kids-room', 'Zwei der drei Einzelbetten im zweiten Schlafzimmer', 1600, 900],
       ['kitchen', 'Küchenzeile mit Mikrowelle, Spüle und Kaffeemaschine', 1536, 1024],
       ['bathroom', 'Waschbecken und Dachfenster im Bad', 1600, 900],
     ],
   },
   bernstein: {
-    intro: 'Eine eigene Haustür für euch zwei',
-    description: 'Gleich an der Terrassentür steht der kleine Tisch für zwei. Hier kannst du morgens bei einer Tasse Kaffee in den Garten schauen. Das Schlafzimmer ist separat, falls du abends auf dem Sofa noch ein Kapitel weiterlesen möchtest.',
-    access: 'Du erreichst die Wohnung im Erdgeschoss über einen eigenen Eingang mit einer Stufe.',
-    dog: 'Mit Hund ist die eigene Haustür praktisch. Für die kurze Runde zwischendurch seid ihr gleich draußen.',
-    tip: 'Wenn du gern kochst, plane für Bernstein Gerichte aus Topf oder Pfanne ein. Es gibt vier Kochzonen und eine Mikrowelle. Einen Backofen und einen Geschirrspüler gibt es hier nicht.',
-    alternative: { id: 'smaragd', reason: 'Wünscht ihr euch zwei getrennte Betten? Im Studio Smaragd habt ihr zwei Einzelbetten und einen Balkon. Der Zugang führt über eine offene Stahltreppe.' },
-    room: {
-      living: 'Sitzecke mit Sofa und Essplatz für zwei an der Terrassentür',
-      kitchen: 'Offene Küchenzeile mit vier Kochzonen',
-      sleeping: 'Das Doppelbett im separaten Schlafzimmer hat zwei 90 cm breite Matratzen.',
-      bathroom: 'Duschbad mit Fenster',
+    intro: 'Vor dem Frühstück ans Wasser?',
+    description: [
+      'Bis zum Deich sind es zu Fuß etwa ',
+      { strong: 'fünf Minuten' },
+      '. Wenn ihr mit eurem Hund zum ',
+      { strong: 'Hundestrand Nord' },
+      ' möchtet, plant für den Hin- und Rückweg zusammen rund 25 Minuten ein.',
+    ],
+    tip: ['Die Schnüffelpausen müsst ihr mit eurem Vierbeiner aushandeln.'],
+    alternative: {
+      id: 'smaragd',
+      title: 'Lieber zwei Einzelbetten?',
+      reason: [
+        'Im Smaragd habt ihr ',
+        { strong: 'zwei Einzelbetten' },
+        ' und einen Balkon mit seitlichem Deichblick. Über eine offene Stahltreppe geht es zum eigenen Eingang im ersten Stock.',
+      ],
+      label: 'Smaragd ansehen',
     },
+    room: () => ({
+      living: [
+        ['', 'Zweisitzer'],
+        ['', 'Essplatz für zwei'],
+      ],
+      outside: [
+        ['', 'Terrasse mit Gartenblick'],
+        ['', 'Eigener Eingang', ' mit einer Stufe'],
+      ],
+      kitchen: [
+        ['Offene Küchenzeile mit ', 'vier Kochzonen'],
+        ['', 'Mikrowelle'],
+        ['Kein Backofen und kein Geschirrspüler'],
+      ],
+      sleeping: [
+        ['', 'Separates Schlafzimmer', ' mit Doppelbett'],
+        ['Zwei Matratzen à 90 cm'],
+      ],
+      bathroom: ['', 'Duschbad mit Fenster'],
+    }),
     photos: [
       ['living-terrace', 'Esstisch für zwei neben der Terrassentür', 1600, 900],
       ['entrance', 'Blick durch die eigene Eingangstür in den gefliesten Flur'],
@@ -158,18 +284,47 @@ const profiles: Record<string, Profile> = {
     ],
   },
   smaragd: {
-    intro: 'Ein kleines Stück Himmel für zwei',
-    description: 'Unter der Dachschräge teilen sich Sofa, Küche und zwei Einzelbetten einen Raum. Auf dem Balkon stehen in der Saison zwei Sessel am kleinen Tisch. Von hier schaust du seitlich Richtung Deich.',
-    access: 'Zum eigenen Eingang im ersten Obergeschoss führt eine offene Stahltreppe außen am Haus.',
-    dog: 'Dein Hund ist willkommen. Manche Hunde mögen offene Stahlstufen nicht. Überlege vor der Buchung, ob dein Hund die Treppe auch mehrmals täglich gut schafft.',
-    tip: 'Wenn ihr zu zweit reist und getrennte Betten mögt, passt Smaragd gut. Zum Lesen hast du auf dem Sofa direkt unter dem Dachfenster einen hellen Platz.',
-    alternative: { id: 'bernstein', reason: 'Für einen Hund, der offene Treppen meidet, empfehle ich euch Bernstein. Am eigenen Eingang gibt es nur eine Stufe, und ihr habt eine Terrasse.' },
-    room: {
-      living: 'Ein gemeinsamer Wohn- und Schlafraum mit Sofa und Küchenzeile',
-      kitchen: 'Cerankochfeld mit zwei Kochzonen',
-      sleeping: 'Die beiden Einzelbetten im Studio messen je 90 × 200 cm. Es gibt kein separates Schlafzimmer.',
-      bathroom: 'Duschbad',
+    intro: 'Mit dem Rad nach Büsum?',
+    description: [
+      'Wenn ihr zu zweit auf Radtour seid und gern in ',
+      { strong: 'getrennten Betten' },
+      ' schlaft, ist das Smaragd mein Tipp für euch.',
+    ],
+    tip: [
+      'Eure Räder könnt ihr in der ',
+      { strong: 'abschließbaren Garage' },
+      ' abstellen. Dann müssen nur noch die Satteltaschen mit nach oben.',
+    ],
+    alternative: {
+      id: 'bernstein',
+      title: 'Lieber im Erdgeschoss?',
+      reason: [
+        'Wenn euer Hund ungern über offene Stufen geht, empfehle ich euch den Bernstein. Am eigenen Eingang gibt es ',
+        { strong: 'nur eine Stufe' },
+        '. Dazu habt ihr ein separates Schlafzimmer mit Doppelbett und eine Terrasse.',
+      ],
+      label: 'Bernstein ansehen',
     },
+    room: a => ({
+      living: [
+        ['', 'Wohn- und Schlafraum', ' mit Sofa und Küchenzeile'],
+        ['', 'Essplatz für zwei'],
+      ],
+      outside: [
+        ['', 'Balkon mit seitlichem Deichblick'],
+        ['Eigener Eingang im 1. Obergeschoss über eine ', 'offene Stahltreppe', ' außen am Haus'],
+      ],
+      kitchen: [
+        ['', a.fields.kitchen],
+        ['', 'Cerankochfeld', ' mit zwei Kochzonen'],
+        ['', a.dishwasherLabel!],
+      ],
+      sleeping: [
+        ['', 'Zwei Einzelbetten', ' mit je 90 × 200 cm'],
+        ['Kein separates Schlafzimmer'],
+      ],
+      bathroom: ['', 'Duschbad'],
+    }),
     photos: [
       ['living', 'Sitzecke unter dem Dachfenster mit Zugang zum Balkon'],
       ['balcony', 'Zwei Sessel und ein kleiner Tisch auf dem Balkon'],
@@ -181,50 +336,51 @@ const profiles: Record<string, Profile> = {
   },
 };
 
-function equipment(a: (typeof comparison)[number], room: Room): typeof saphirEquipment {
-  const dishes = a.dishwasherLabel;
+function equipment(room: Room): typeof saphirEquipment {
+  const features = (rows: string[][]) => rows.map(text => ({ text }));
   return [
-    { title: 'Wohn- & Essbereich', features: [
-      { text: [room.living] },
-    ] },
+    { title: 'Wohn- & Essbereich', features: features(room.living) },
     { title: 'Außenbereich & Haus', features: [
-      { text: ['', a.outdoor] },
-      { text: ['Gartenmöbel von April bis Oktober'] },
+      ...features(room.outside),
+      { text: ['', 'Gartenmöbel', ' von April bis Oktober'] },
       { text: ['Eigener kostenloser ', 'PKW-Stellplatz', ' am Haus'] },
       { house: true, text: ['', 'Abschließbare Garage', ' für Fahrräder und Fahrradträger'] },
       { house: true, text: ['', 'Münzwaschmaschine und Münztrockner', ' zur gemeinschaftlichen Nutzung'] },
     ] },
     { title: 'Küche', features: [
-      { text: ['', a.fields.kitchen] },
-      { text: [room.kitchen] },
-      ...(dishes ? [{ text: ['', dishes] }] : []),
+      ...features(room.kitchen),
       { text: ['Kühlschrank mit Gefrierfach'] },
       { text: ['Kaffeemaschine, Wasserkocher und Toaster'] },
     ] },
     { title: 'Schlafen', features: [
-      { text: ['', a.fields.beds] },
-      { text: [room.sleeping] },
-      { text: ['', 'Kissen und Decken', ' für alle Betten vorhanden'],
-        note: 'Bezüge und Handtücher kannst du dazubuchen oder selbst mitbringen.' },
+      ...features(room.sleeping),
+      { text: ['', 'Kissen und Decken', ' für alle Betten vorhanden'], note: beddingNote },
     ] },
     { title: 'Badezimmer', features: [
-      { text: ['', room.bathroom] },
-      { text: ['Haartrockner vorhanden'] },
+      { text: room.bathroom },
+      { text: ['', 'Haartrockner', ' vorhanden'], note: towelNote },
     ] },
     { title: 'Unterhaltung & WLAN', features: [
-      { text: ['', wifi.title, ' – '+wifi.description] },
-      { text: ['Sat-TV und Radio'] },
+      { text: wifi.equipment },
+      { text: ['', 'Sat-TV und Radio'] },
     ] },
   ];
 }
 
 const saphir: ApartmentDetail = {
-  intro: 'Kaffee mit Gartenblick',
-  description: 'Durch die Glastür im Wohnzimmer gehst du direkt auf deine Terrasse. Wenn draußen der Wind auffrischt, könnt ihr euch am Essplatz am Fenster zusammensetzen. Von der offenen Küche aus bist du beim Kochen mit dabei.',
-  access: 'Saphir liegt im Erdgeschoss. Wenn es für dich auf einzelne Schwellen ankommt, frag mich gern vor der Buchung nach den Maßen.',
-  dog: 'Dein Hund ist herzlich willkommen. Für die erste Gassirunde am Morgen müsst ihr keine ganze Treppe hinunter.',
-  tip: 'Mit Kindern finde ich das zweite Schlafzimmer besonders praktisch. Wenn dort schon das Licht aus ist, könnt ihr den Abend noch in Ruhe auf der Terrasse ausklingen lassen.',
-  alternative: { id: 'rubin', reason: 'Auch Rubin hat zwei Schlafzimmer und eine Terrasse mit Gartenblick. Das Doppelbett ist dort 200 cm breit.' },
+  intro: 'Wer schläft oben?',
+  description: ['Wenn eure Kinder schon auf der Hinfahrt ausknobeln, wer im Etagenbett oben schlafen darf, passt Saphir wunderbar zu euch.'],
+  tip: [
+    'Möchte lieber jeder sein eigenes Bett auf gleicher Höhe, schaut euch auch ',
+    { link: 'topas' },
+    ' an. Dort stehen im zweiten Schlafzimmer drei Einzelbetten.',
+  ],
+  alternative: {
+    id: 'rubin',
+    title: 'Passt Rubin besser zu euch?',
+    reason: ['Auch Rubin hat zwei Schlafzimmer und eine Terrasse mit Gartenblick. Das Bad ist dort großzügiger geschnitten und das Doppelbett 200\u00a0cm breit.'],
+    label: 'Rubin ansehen',
+  },
   equipment: saphirEquipment,
   images: saphirImages.filter(p => p.file.includes('Saphir')),
 };
@@ -240,7 +396,7 @@ export const apartmentDetails: Record<string, ApartmentDetail> = Object.fromEntr
       const small = stem + '-720.webp';
       return { file: stem + '.webp', thumb: small, small, alt: a.name + ' · ' + text, width, height };
     });
-    return [a.id, { ...copy, equipment: equipment(a, room), images }];
+    return [a.id, { ...copy, equipment: equipment(room(a)), images }];
   }),
 );
 

@@ -86,7 +86,7 @@ $('[data-tax-details] summary').click();assert.equal($('[data-tax-details]').ope
 assert.equal($('[data-tax-calculator] button[type=submit]'),null);
 const flow=$('[data-booking-flow]');
 for(const selector of ['.optional','[data-tax-calculator]','.price-summary',booking])assert.ok(flow.contains($(selector)));
-for(const [a,b] of [['#saphir-price-entry','.optional'],['.optional','[data-tax-calculator]'],['[data-tax-calculator]','.price-summary'],['.price-summary',booking],[booking,'#equipment-title']])assert.ok($(a).compareDocumentPosition($(b)) & w.Node.DOCUMENT_POSITION_FOLLOWING);
+for(const [a,b] of [['#equipment-title','#saphir-price-entry'],['#saphir-price-entry','.optional'],['.optional','[data-tax-calculator]'],['[data-tax-calculator]','.price-summary'],['.price-summary',booking],[booking,'#tips-title']])assert.ok($(a).compareDocumentPosition($(b)) & w.Node.DOCUMENT_POSITION_FOLLOWING);
 assert.match(text(legacy?'[data-booking] .closed-label':booking),legacy ? /Zur Buchung/ : /Zur geschützten Simulation/);
 assert.ok(w.document.querySelector('header a[href="#saphir-price-entry"]'));
 assertTotal();

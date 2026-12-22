@@ -9,7 +9,8 @@ import DetailLocation from './DetailLocation.astro';
 import { apartmentDetails, apartmentImagePath } from '../../data/apartment-details';
 import { comparison } from '../../data/apartment-comparison';
 import { previewOrigin } from '../../data/site.mjs';
-import { distances, formatDistance } from '../../data/distances.mjs';
+import ApartmentText from './ApartmentText.astro';
+import PersonalBooking from '../PersonalBooking.astro';
 
 interface Props {
   apartment: (typeof comparison)[number];
@@ -24,7 +25,6 @@ const details = apartmentDetails[a.id];
 const alternative = comparison.find(other => other.id === details.alternative.id);
 if (!alternative || alternative.id === a.id) throw Error('Fehlende Alternative für ' + a.name);
 const altPhoto = apartmentDetails[alternative.id].images[0];
-const dogBeach = distances.find(d => d.id === 'hundestrand')!;
 const title = `Ferienwohnung ${a.name} · ${a.outdoorLabel} · Haus Aquamarin Büsum`;
 const description = `${a.name} im Haus Aquamarin in Büsum an der Perlebucht. ${a.size}, ${a.floor}, bis zu ${a.guests} Personen. ${a.note}`;
 ---
@@ -34,7 +34,7 @@ const description = `${a.name} im Haus Aquamarin in Büsum an der Perlebucht. ${
   <Header availabilityHref={priceLink} />
   <main id="inhalt" class:list={['apartment-detail', {'saphir-detail': a.id === 'saphir'}]}>
     <div class="container apartment-intro">
-      <nav class="crumbs" aria-label="Brotkrumen">
+      <nav class="crumbs" aria-label="Seitenpfad">
         <a href={base + '/'}>Startseite</a><span aria-hidden="true">/</span>
         <a href={base + '/apartments/'}>Apartments</a><span aria-hidden="true">/</span>
         <span aria-current="page">{a.name}</span>
@@ -47,12 +47,13 @@ const description = `${a.name} im Haus Aquamarin in Büsum an der Perlebucht. ${
           <a href="#location-title">Lage</a>
         </nav>
       </div>
+      <p class="apartment-line"><strong>{a.lead}</strong> – {a.line}</p>
       <ul class="key-facts" aria-label="Die wichtigsten Eckdaten">
         <li><strong>{a.size}</strong></li>
         <li>bis <strong>{a.guests} Personen</strong></li>
         <li><strong>{a.floor}</strong></li>
         <li><strong>{a.sleeping}</strong></li>
-        <li>{a.outdoor}</li>
+        <li>{a.detailOutdoor ?? a.outdoor}</li>
         {a.petsAllowed && <li>Hunde willkommen</li>}
       </ul>
     </div>
@@ -65,41 +66,17 @@ const description = `${a.name} im Haus Aquamarin in Büsum an der Perlebucht. ${
         <div data-apartment-tip>
           <p class="eyebrow">Mein Tipp für {a.name}</p>
           <h2 id="tips-title">{details.intro}</h2>
-          <p class="lead">{details.description}</p>
-          <p>{details.tip}</p>
-        </div>
-        <div class="practical">
-          <h3><Icon name="home"/> So kommst du hinein</h3>
-          <p>{details.access}</p>
-          <h3><Icon name="heart"/> Urlaub mit Hund</h3>
-          <p>{details.dog}</p>
-          <a class="text-link" data-guide-link href={`${base}/reisefuehrer/?von=${a.id}#hundestrand`}>
-            <span>{dogBeach.label} · ca. {formatDistance(dogBeach.walk.meters)} in {dogBeach.walk.minutes} Min. zu Fuß</span>
-            <Icon name="arrow" />
-          </a>
-        </div>
-      </div>
-    </section>
-    <section class="section sand equipment" aria-labelledby="equipment-title">
-      <div class="container">
-        <h2 id="equipment-title">Ausstattung</h2>
-        <div class="equipment-grid">
-          {details.equipment.map(({ title, features }) => (
-            <section>
-              <h3>{title}</h3>
-              <ul>{features.map(({ text }) => <li>{text.map((part, i) => i % 2 ? <strong>{part}</strong> : part)}</li>)}</ul>
-              {features.map(({ note }) => note && <p>{note}</p>)}
-            </section>
-          ))}
+          <p class="lead"><ApartmentText parts={details.description} /></p>
+          {details.tip.length > 0 && <p><ApartmentText parts={details.tip} /></p>}
         </div>
         <div class="alternative">
           <img src={base + apartmentImagePath(alternative.id, altPhoto.small || altPhoto.thumb || altPhoto.file)}
                width={altPhoto.width} height={altPhoto.height} alt={altPhoto.alt} loading="lazy" decoding="async" />
           <div>
-            <h3>Passt {alternative.name} besser zu euch?</h3>
-            <p>{details.alternative.reason}</p>
+            <h3>{details.alternative.title}</h3>
+            <p><ApartmentText parts={details.alternative.reason} /></p>
             <div class="alternative-links">
-              <a data-apartment-alternative={alternative.id} class="text-link" href={`${base}/apartments/${alternative.id}/`}>{alternative.name} ansehen <Icon name="arrow" /></a>
+              <a data-apartment-alternative={alternative.id} class="text-link" href={`${base}/apartments/${alternative.id}/`}>{details.alternative.label} <Icon name="arrow" /></a>
               <a class="text-link" href={base + '/apartments/'}>Alle Apartments vergleichen</a>
             </div>
           </div>
@@ -110,7 +87,8 @@ const description = `${a.name} im Haus Aquamarin in Büsum an der Perlebucht. ${
       <BookingInformation {preview} apartment={a.id} />
       <VisitorTaxInformation />
     </section>
-    <DetailLocation />
+    <DetailLocation apartment={a.id} />
+    <PersonalBooking variant="apartment" />
     <div class="container back-links">
       <a class="button" href={priceLink}>Preis &amp; Verfügbarkeit <Icon name="calendar" /></a>
       <a class="text-link" href={base + '/apartments/'}>Zurück zu allen Apartments <Icon name="arrow" /></a>
@@ -129,49 +107,48 @@ const description = `${a.name} im Haus Aquamarin in Büsum an der Perlebucht. ${
 .name-row{gap:4px 18px;justify-content:space-between}
 .jumps{font-size:14px;font-weight:650;gap:6px 20px}
 .jumps a{min-height:44px}
-.key-facts{gap:8px 20px;list-style:none;padding:0;margin:14px 0 0;font-size:16px}
+.apartment-line{margin:4px 0 0;color:var(--navy);font-size:clamp(17px,1.42vw,21px);line-height:1.42;text-wrap:pretty}
+.apartment-line strong{font-weight:680}
+.key-facts{gap:8px 20px;list-style:none;padding:0;margin:12px 0 0;font-size:16px}
 .key-facts li{padding-left:12px;border-left:2px solid var(--green)}
 .section{padding-block:clamp(34px,4vw,48px)}
-.stay-grid,.information-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,68px);align-items:start}
-.stay-grid p,.information-grid,.equipment-grid section,.alternative{overflow-wrap:anywhere}
-.stay-grid h2,.equipment h2,.information-grid :global(h2){color:var(--navy);margin-bottom:20px}
+.stay{padding-block:clamp(24px,3vw,44px);border-bottom:1px solid var(--line)}
+.stay-grid{display:grid;align-items:center;gap:clamp(28px,4vw,54px);grid-template-columns:1.12fr 1fr}
+.information-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,68px);align-items:start}
+.stay-grid p,.information-grid,.alternative{overflow-wrap:anywhere}
+.stay-grid h2,.information-grid :global(h2){color:var(--navy);margin-bottom:20px}
+.stay-grid h2{line-height:1.18}
 .stay-grid .eyebrow{margin-bottom:10px}
-.stay-grid .lead{font-size:1.13rem;line-height:1.5}
-.practical{border-inline-start:2px solid var(--green);padding-inline-start:clamp(18px,3vw,34px)}
-.practical h3,.alternative h3{font-size:20px}
-.practical p+h3{margin-top:22px}
-.practical p,.alternative p{margin-top:8px}
-.practical h3 :global(.icon){margin-right:5px;color:#116f6a}
-.practical .text-link,.alternative-links a,.back-links a{min-height:44px;display:inline-flex;align-items:center}
-.practical .text-link{margin-top:4px;font-size:16px}
-.equipment-grid{columns:3;column-gap:36px}
-.equipment-grid section{break-inside:avoid;padding:0 0 20px;margin:0 0 18px;border-bottom:1px solid var(--line)}
-.equipment-grid h3{font-size:18px;margin-bottom:10px}
-.equipment-grid ul{padding-left:18px;margin:0;font-size:16px;line-height:1.5}
-.equipment-grid li{padding:3px 0}
-.equipment-grid p{font-size:15px;line-height:1.5;margin-top:8px}
-.equipment-grid strong{font-weight:650}
-.alternative{display:grid;grid-template-columns:minmax(120px,20%) 1fr;gap:clamp(16px,2.4vw,32px);align-items:center;margin-top:20px}
-.alternative img{aspect-ratio:3/2;object-fit:cover;border-radius:12px;width:100%}
-.alternative-links{gap:2px 24px;font-size:16px;margin-top:4px}
+.stay-grid [data-apartment-tip] p:not(.eyebrow){line-height:1.56;font-size:1.05rem;text-wrap:pretty;max-width:62ch}
+.stay-grid .lead+p{margin-top:.7rem}
+.apartment-detail :global(.aq-inline){color:inherit;text-decoration:underline;text-decoration-color:#289b94;text-decoration-thickness:2px;text-underline-offset:.2em;font-weight:650}
+.apartment-detail :global(.aq-inline:is(:hover,:focus-visible)){color:#006d65}
+.apartment-detail :global(.personal.apartment){margin-top:36px}
+.apartment-detail :global(:is(#tips-title,#tax-info-title,#prices-title,#location-title,#equipment-title)){scroll-margin-top:12px}
+.alternative h3{font-size:20px}
+.alternative p{margin-top:8px}
+.alternative-links a,.back-links a{min-height:44px;display:inline-flex;align-items:center}
+.alternative{display:grid;grid-template-columns:minmax(115px,32%) 1fr;gap:20px;align-items:start}
+.alternative img{aspect-ratio:4/3;object-fit:cover;border-radius:12px;width:100%}
+.alternative-links{gap:2px 24px;font-size:1rem;margin-top:4px}
 .back-links{padding:0 0 48px;gap:8px 26px}
-@media(max-width:1100px){
-  .equipment-grid{columns:2}
-  .information-grid{grid-template-columns:1fr}
-}
+@media(max-width:1100px){.information-grid{grid-template-columns:1fr}}
+@media(max-width:960px){.stay-grid{grid-template-columns:1fr}}
 @media(max-width:760px){
-  .stay-grid,.alternative{grid-template-columns:minmax(0,1fr)}
-  .alternative img{max-height:200px}
-  .equipment-grid{columns:1}
-  .key-facts{gap:6px 14px;font-size:15px;margin-top:8px}
+  .key-facts{gap:6px 14px;font-size:15px}
   .key-facts li{padding-left:8px}
   .jumps{gap:14px}
   .crumbs{font-size:14px}
   .apartment-intro{padding-top:4px}
 }
-@media(max-width:540px){
-  .name-row{align-items:flex-start;flex-direction:column;gap:0}
-  .jumps{gap:20px}
-  .key-facts{margin-top:0}
+@media(max-width:560px){
+  .alternative{grid-template-columns:1fr}
+  .alternative img{max-height:172px;aspect-ratio:16/9}
+  .apartment-line{margin-top:2px}
+  .key-facts{margin-top:11px}
+  .name-row{display:contents}
+  .apartment-intro{display:flex;flex-direction:column;align-items:flex-start;padding-bottom:6px}
+  .jumps{order:5;gap:4px 16px}
+  .crumbs{max-width:100%}
 }
 </style>

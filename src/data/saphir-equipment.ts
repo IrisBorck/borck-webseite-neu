@@ -1,11 +1,12 @@
 import { saphirBed, saphirKitchen, apartments } from './home';
-import { wifi } from './amenities';
+import { beddingNote, towelNote, wifi } from './amenities';
 
 // Gerade Textabschnitte sind normal gesetzt, ungerade im sichtbaren Text hervorgehoben.
 type Feature = { text: string[]; house?: boolean; note?: string };
 export const saphirEquipment: { title: string; features: Feature[] }[] = [
   { title: 'Wohn- & Essbereich', features: [
     { text: ['Großzügiger ', 'Wohn- und Essbereich', ' mit offener Küche'] },
+    { text: ['Vom Wohnzimmer führt die Terrassentür direkt auf deine Terrasse mit Gartenblick.'] },
   ] },
   { title: 'Außenbereich & Haus', features: [
     { text: ['', 'Terrasse mit Sitzgelegenheit'] },
@@ -25,15 +26,14 @@ export const saphirEquipment: { title: string; features: Feature[] }[] = [
   { title: 'Schlafen', features: [
     { text: ['Schlafzimmer mit ', saphirBed, ' und ', 'zwei Matratzen à 90 cm'] },
     { text: ['Zweites Schlafzimmer mit ', 'Etagenbett (2 Schlafplätze)'] },
-    { text: ['', 'Kopfkissen und Bettdecken', ' für alle Betten vorhanden'],
-      note: 'Bezüge und Handtücher können optional hinzugebucht oder selbst mitgebracht werden.' },
+    { text: ['', 'Kopfkissen und Bettdecken', ' für alle Betten vorhanden'], note: beddingNote },
   ] },
   { title: 'Badezimmer', features: [
     { text: ['Kleines ', 'Duschbad'] },
-    { text: ['', 'Haartrockner', ' vorhanden'] },
+    { text: ['', 'Haartrockner', ' vorhanden'], note: towelNote },
   ] },
   { title: 'Unterhaltung & WLAN', features: [
-    { text: ['', wifi.title, ' – '+wifi.description] },
+    { text: wifi.equipment },
     { text: ['', 'Flachbild-TV mit SAT-Anschluss'] },
     { text: ['', 'Grundig Digitalradio (DAB+)'] },
   ] },

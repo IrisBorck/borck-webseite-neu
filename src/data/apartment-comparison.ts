@@ -1,7 +1,7 @@
 import {apartments} from './home';
 
 export const labels={
-  size:'Wohnfläche',floor:'Etage',capacity:'Belegung ab 3 Jahren',sleeping:'Schlafzimmer',
+  size:'Wohnfläche',floor:'Etage',capacity:'Reguläre Belegung',sleeping:'Schlafzimmer',
   beds:'Betten',outside:'Draußen',view:'Blick',kitchen:'Küche',dishwasher:'Geschirrspüler',access:'Zugang'
 };
 export const filters={
@@ -12,7 +12,7 @@ export const comparison=apartments.map(a=>{
   const d=a.facts;
   const fields={size:a.size,floor:a.floor,capacity:'bis '+a.guests+' Personen',sleeping:a.sleeping,
     beds:d.beds,outside:a.outdoorLabel,view:d.view,kitchen:d.kitchen,dishwasher:d.dishwasher,
-    access:d.access??'Schwellen bitte erfragen'};
+    access:d.access};
   const matches={
     ground:a.floor==='Erdgeschoss',two:a.sleeping==='2 Schlafzimmer',
     terrace:a.type==='terrasse',balcony:a.type==='balkon',dyke:d.view.includes('Deich'),

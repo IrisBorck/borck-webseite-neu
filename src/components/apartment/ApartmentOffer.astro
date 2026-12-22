@@ -3,7 +3,6 @@ import ApartmentTravel from './ApartmentTravel.astro';
 import SaphirExtras from './SaphirExtras.astro';
 import SaphirPriceSummary from './SaphirPriceSummary.astro';
 import VisitorTaxCalculator from './VisitorTaxCalculator.astro';
-import PersonalBooking from '../PersonalBooking.astro';
 import {bookingApartment} from '../../data/booking-policy.mjs';
 import {smoobuApartmentURL} from '../../lib/travel-search.mjs';
 import {publicOrigin} from '../../data/site.mjs';
@@ -39,7 +38,6 @@ const bookingTarget=preview ? publicOrigin+'/'+unit.id : smoobuApartmentURL(unit
     </div>
   </div>
 </section>
-<PersonalBooking variant="apartment" />
 <script src="../../scripts/apartment-offer.ts"></script>
 <style>
 .offer-flow{padding-block:clamp(20px,3vw,34px);background:var(--aqua)}

@@ -1,8 +1,9 @@
 ---
 import {house} from '../data/house.mjs';
+import OriginReturn from './OriginReturn.astro';
 import Icon from "./Icon.astro";
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-const { home=false, guide=false, availabilityHref = `${base}/#verfuegbarkeit` } = Astro.props;
+const { home=false, guide=false, stickyReturn=false, availabilityHref = `${base}/#verfuegbarkeit` } = Astro.props;
 ---
   <header class="site-header">
     <div class="container header-inner">
@@ -15,13 +16,11 @@ const { home=false, guide=false, availabilityHref = `${base}/#verfuegbarkeit` } 
         <a class="header-contact" href={"tel:"+house.telephone}><Icon name="phone" /><span>Anrufen</span></a><a class="header-contact" href={house.whatsapp} aria-label={house.whatsappLabel} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /><span>WhatsApp</span></a>
       </nav>
     </div>
+    {stickyReturn && <OriginReturn />}
   </header>
-
-{!home && !guide && <div class="origin-line"><div class="container">
-  <a class="text-link" data-origin-return href={base+'/'}>Zur Startseite</a>
-</div></div>}
+{!home && !guide && !stickyReturn && <OriginReturn />}
 <script src="../scripts/return-navigation.ts"></script>
 <style>
-  .origin-line{background:var(--sand,#faf7f1);border-bottom:1px solid var(--line);font-size:1rem}
-  .origin-line a{display:inline-flex;align-items:center;min-height:44px;padding-block:8px;line-height:1.35;white-space:normal}
+  :global(html:has(.site-header .origin-line)){scroll-padding-top:calc(106px + 3rem)}
+  @media(max-width:700px){:global(html:has(.site-header .origin-line)){scroll-padding-top:calc(88px + 4rem)}}
 </style>

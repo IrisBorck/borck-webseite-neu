@@ -153,8 +153,10 @@ try {
       if(width===1440)await captureSection(matrix,'alle');
       assert.equal(queries.length,beforeComparison,'No additional requests while comparing');
       await page.locator('#close-matrix').click();
-      await page.locator('#opal [data-info-link]').click();
-      await page.getByRole('navigation',{name:'Brotkrumen'}).getByRole('link',{name:'Apartments',exact:true}).click();
+      const opal=page.locator('#opal h3 [data-info-link]');
+      assert.equal(await opal.getAttribute('href'),await page.locator('#opal .directory-photo').getAttribute('href'));
+      await opal.click();
+      await page.getByRole('navigation',{name:'Seitenpfad'}).getByRole('link',{name:'Apartments',exact:true}).click();
       assert.equal(new URL(page.url()).searchParams.get('children3to15'),'1');
       await page.locator('#result-summary').filter({hasText:'4 von 7'}).waitFor();
       assert.equal(await page.locator('#saphir [data-card-price]').isHidden(),true);

@@ -1,6 +1,7 @@
 ---
 import { comparison } from '../../data/apartment-comparison';
 import DetailPage from '../../components/apartment/DetailPage.astro';
+import DetailEquipment from '../../components/apartment/DetailEquipment.astro';
 import DetailMedia from '../../components/apartment/DetailMedia.astro';
 import ApartmentOffer from '../../components/apartment/ApartmentOffer.astro';
 
@@ -18,5 +19,6 @@ const priceLink = '#verfuegbarkeit';
 <DetailPage {apartment} {endpoint} {priceLink}>
   <ApartmentOffer {apartment} {endpoint}>
     <DetailMedia {apartment} {endpoint} {priceLink} />
+    <DetailEquipment {apartment} />
   </ApartmentOffer>
 </DetailPage>

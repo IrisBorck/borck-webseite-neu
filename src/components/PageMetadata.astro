@@ -51,7 +51,10 @@ function amenities(scope:'house'|'apartment') {
    .flatMap(item=>{
      const text=item.text.join('').trim();
      const description=item.note ? {description:item.note} : {};
-     if(/^kein(e|en)? /i.test(text))return [{...feature(text.replace(/^kein(e|en)? /i,'')),value:false,...description}];
+     if(/^kein(e|en)? /i.test(text)){
+       return text.replace(/^kein(e|en)? /i,'').split(/ und kein(?:e|en)? /i)
+         .map(name=>({...feature(name),value:false,...description}));
+     }
      if(/, kein(e|en)? /i.test(text)){
        const [included,excluded]=text.split(/, kein(?:e|en)? /i);
        return [feature(included),{...feature(excluded),value:false}];

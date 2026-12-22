@@ -32,8 +32,19 @@ const base=import.meta.env.BASE_URL.replace(/\/$/,'');
     <h3 id="compare-title" tabindex="-1">Deine Auswahl im Vergleich</h3>
     <button class="plain" id="close-matrix">Schließen ×</button>
   </div>
-  <div class="choices" role="group" aria-label="Apartments auswählen">
-    {comparison.map(a=><button data-toggle={a.id} aria-pressed="false"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.5" fill={apartmentStyles.get(a.id)!.color}/></svg>{a.name}</button>)}
+  <div class="aq-caption">
+    <strong id="aq-feature" hidden role="status"></strong>
+    <span>Dunkel markierte Apartments stehen in der Tabelle.</span>
+  </div>
+  <div class="choices" role="group" aria-label="Apartments für die Tabelle ein- oder ausblenden">
+    {comparison.map(a=><div class="aq-option">
+      <button type="button" data-toggle={a.id} aria-pressed="false">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.5" fill={apartmentStyles.get(a.id)!.color}/></svg>{a.name}
+      </button>
+      <span class="aq-status" id={'aq-match-'+a.id} hidden>
+        <span class="aq-symbol" aria-hidden="true"></span><span data-answer></span>
+      </span>
+    </div>)}
   </div>
   <div class="compare-bar">
     <label><input id="differences" type="checkbox" /> Nur Unterschiede</label>
@@ -54,8 +65,8 @@ const base=import.meta.env.BASE_URL.replace(/\/$/,'');
         <tr data-row="offer"><th scope="row">Reisepreis</th>{comparison.map(a=><td data-column={a.id}></td>)}</tr>
         <tr data-row="fit"><th scope="row">Filter</th>{comparison.map(a=><td data-column={a.id}></td>)}</tr>
         {Object.entries(labels).map(([key,label])=><tr data-row={key}>
-          <th scope="row">{label}</th>
-          {comparison.map(a=><td data-column={a.id}>{a.fields[key as keyof typeof labels]}</td>)}
+          <th scope="row" aria-label={key==='dishwasher'?label:undefined}>{key==='dishwasher'?'Geschirr\u00adspüler':label}</th>
+          {comparison.map(a=><td data-column={a.id} data-dish={key==='dishwasher' && a.matches.dishwasher!==null ? (a.matches.dishwasher?'yes':'no') : undefined}>{a.fields[key as keyof typeof labels]}</td>)}
         </tr>)}
       </tbody>
     </table>

@@ -186,6 +186,14 @@ async function checkReturn(page,source,target,back=false){
   await control.waitFor();
   if(source.startsWith('#fragen'))assert.equal((await control.innerText()).trim(),'← Zurück zu den häufig gestellten Fragen');
   if(target==='kontakt')await page.locator('#contact-message').fill(testText);
+  if(target==='kontakt'||target==='agb'){
+    await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+    assert.ok(await control.evaluate(a=>{
+      const r=a.getBoundingClientRect();
+      return window.scrollY>0 && r.top>=0 && r.bottom<=innerHeight &&
+        a.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    }),target+' · Rückweg auch am Seitenende erreichbar');
+  }
   if(back)await page.goBack();
   else await control.click();
   await page.waitForURL(url=>url.pathname===previewBase+'/');

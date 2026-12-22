@@ -221,12 +221,28 @@ try{
   assert.deepEqual(ids(),['saphir','rubin']);
   toggle('terrace');toggle('ground');
   assert.deepEqual(ids(),['saphir','rubin','opal','tuerkis','topas']);
-  assert.match(field('#smaragd .feature-reason').textContent,/Passt nicht.*Geschirrspüler/);
-  assert.match(field('#bernstein .feature-reason').textContent,/Passt nicht/);
+  assert.match(field('#smaragd .feature-reason').textContent,/Kein Geschirrspüler/);
+  assert.match(field('#bernstein .feature-reason').textContent,/Kein Geschirrspüler/);
+  for(const [id,label] of Object.entries({saphir:'Ja',rubin:'Ja',opal:'Mini',tuerkis:'Ja',topas:'Mini',bernstein:'Nein',smaragd:'Nein'})){
+    const match=field('#aq-match-'+id);
+    assert.ok(!match.hidden);
+    assert.equal(match.querySelector('[data-answer]').textContent,label);
+    assert.equal(match.querySelector('.aq-symbol').textContent,label==='Nein'?'✕':'✓');
+    assert.equal(value('dishwasher',id),label);
+  }
   field('#reset-features').click();toggle('sea');toggle('single');
   assert.deepEqual(ids(),['topas']);
   field('#reset-features').click();toggle('dyke');toggle('two');
   assert.deepEqual(ids(),['opal','tuerkis','topas']);
+  field('#reset-features').click();
+  assert.deepEqual([...features.w.document.querySelectorAll('[data-pick]:checked')].map(e=>e.dataset.pick).sort(),['rubin','saphir']);
+  for(const id of ['saphir','rubin','topas','smaragd'])field('[data-pick='+id+']').click();
+  if(matrix.hidden)field('#show-matrix').click();
+  if(!field('#differences').checked)field('#differences').click();
+  assert.equal(value('kitchen','topas'),'Mikrowelle mit Grillfunktion');
+  assert.equal(value('kitchen','topas'),value('kitchen','smaragd'));
+  assert.ok(field('[data-row=kitchen]').hidden);
+  assert.ok(!field('[data-row=dishwasher]').hidden);
   assert.equal(features.requests.length,0);
   field('#clear-comparison').click();
   assert(matrix.hidden);

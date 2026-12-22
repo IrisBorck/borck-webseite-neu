@@ -1,0 +1,38 @@
+---
+import { apartmentDetails } from '../../data/apartment-details';
+import type { comparison } from '../../data/apartment-comparison';
+
+interface Props { apartment: (typeof comparison)[number] }
+const { equipment } = apartmentDetails[Astro.props.apartment.id];
+---
+<section class="section sand equipment" aria-labelledby="equipment-title">
+  <div class="container">
+    <h2 id="equipment-title">Ausstattung</h2>
+    <div class="equipment-grid">
+      {equipment.map(({ title, features }) => (
+        <section>
+          <h3>{title}</h3>
+          <ul>{features.map(({ text }) => <li>{text.map((part, i) => i % 2 ? <strong>{part}</strong> : part)}</li>)}</ul>
+          {features.map(({ note }) => {
+            if (!note) return null;
+            const [label, ...rest] = note.split(' ');
+            return <p><strong>{label}</strong> {rest.join(' ')}</p>;
+          })}
+        </section>
+      ))}
+    </div>
+  </div>
+</section>
+<style>
+.equipment{padding-block:clamp(28px,3.8vw,52px) clamp(18px,2.4vw,36px)}
+.equipment h2{color:var(--navy);margin-bottom:20px}
+.equipment-grid{columns:3;column-gap:36px}
+.equipment-grid section{break-inside:avoid;padding:0 0 20px;margin:0 0 18px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.equipment-grid h3{font-size:18px;margin-bottom:10px}
+.equipment-grid ul{padding-left:18px;margin:0;font-size:16px;line-height:1.5}
+.equipment-grid li{padding:3px 0}
+.equipment-grid p{font-size:15px;line-height:1.5;margin-top:8px}
+.equipment-grid strong{font-weight:650}
+@media(max-width:1100px){.equipment-grid{columns:2}}
+@media(max-width:760px){.equipment-grid{columns:1}}
+</style>

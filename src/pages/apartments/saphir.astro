@@ -1,8 +1,8 @@
 ---
 import { comparison } from '../../data/apartment-comparison';
 import DetailPage from '../../components/apartment/DetailPage.astro';
+import DetailEquipment from '../../components/apartment/DetailEquipment.astro';
 import DetailMedia from '../../components/apartment/DetailMedia.astro';
-import PersonalBooking from '../../components/PersonalBooking.astro';
 import VisitorTaxCalculator from '../../components/apartment/VisitorTaxCalculator.astro';
 import BookingPreview from '../../components/apartment/BookingPreview.astro';
 import BookingSection from '../../components/apartment/BookingSection.astro';
@@ -21,8 +21,8 @@ const testEntry = Astro.site?.origin === previewOrigin;
 <DetailPage {apartment} {endpoint} {priceLink} bookingEnabled={!testEntry}>
   <SaphirBookingBar {endpoint}>
     <DetailMedia {apartment} {endpoint} {priceLink} />
+    <DetailEquipment {apartment} />
   </SaphirBookingBar>
-  <PersonalBooking variant="apartment" />
   <section class="booking-flow" data-booking-flow hidden aria-label="Dein Aufenthalt in Saphir">
     <div class="container flow-inner">
       <div class="flow-card"><SaphirExtras {testEntry} /></div>

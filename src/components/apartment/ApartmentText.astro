@@ -1,0 +1,15 @@
+---
+import type { ApartmentDetail } from '../../data/apartment-details';
+import { comparison } from '../../data/apartment-comparison';
+
+interface Props { parts: ApartmentDetail['description'] }
+const { parts } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+{parts.map(part => {
+  if (typeof part === 'string') return part;
+  if ('strong' in part) return <strong>{part.strong}</strong>;
+  const target = comparison.find(a => a.id === part.link);
+  if (!target) throw Error('Unbekannter Wohnungslink: ' + part.link);
+  return <a class="aq-inline" href={base + '/apartments/' + target.id + '/'}>{target.name}</a>;
+})}

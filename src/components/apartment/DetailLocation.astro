@@ -4,6 +4,8 @@ import { house } from '../../data/house.mjs';
 import images from '../../data/saphir-images.json';
 import Icon from '../Icon.astro';
 
+interface Props { apartment: string }
+const { apartment } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const map = images.find(p => p.file.includes('Lage_Familienlagune'))!;
 const groups = [distances.filter(d => d.home), distances.filter(d => !d.home)];
@@ -25,7 +27,9 @@ function routeText(route: {meters:number|null, minutes:number|null}) {
         {groups.map((group, i) => {
           const list = <dl class="distances">
             {group.map(d => <div>
-              <dt>{d.label}</dt>
+              <dt>{d.id === 'hundestrand'
+                ? <a class="aq-inline" data-guide-link href={`${base}/reisefuehrer/?von=${apartment}#hundestrand`}>{d.label}</a>
+                : d.label}</dt>
               <dd>
                 {d.walk.minutes != null && <span>Zu Fuß: {routeText(d.walk)}</span>}
                 {d.drive.minutes != null && <span>Auto: {routeText(d.drive)}</span>}

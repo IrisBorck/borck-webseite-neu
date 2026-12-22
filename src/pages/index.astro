@@ -114,7 +114,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </div>
             <div class="card-copy">
               <h3 id={a.id+'-home-title'}>{a.name}</h3>
-              <p class="card-subline"><strong>{a.lead}</strong> – {a.line}</p>
+              <p class="card-subline"><strong>{a.cardLead ?? a.lead}</strong> – {a.cardLine ?? a.line}</p>
               <ul class="feature-capsules" aria-label={'Merkmale von '+a.name}>
                 <li>{a.size}</li><li>bis {a.guests} Pers.</li><li>{a.outdoorLabel}</li><li>{a.sleeping}</li>
               </ul>

@@ -19,6 +19,7 @@ import imageAlts from '../data/apartment-image-alts.json';
 const endpoint = import.meta.env.PUBLIC_AVAILABILITY_URL || '';
 if (endpoint && new URL(endpoint).protocol !== 'https:') throw new Error('Availability endpoint must use HTTPS');
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const groundFloor = apartments.filter(a => a.matches.ground);
 ---
 <Layout title="Apartments · Haus Aquamarin in Büsum" searchEndpoint={endpoint}>
 <a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a>
@@ -47,9 +48,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <aside class="step-tip">
   <Icon name="heart" />
-  <p><strong>Zu zweit mit Hund und möglichst wenig Treppen?</strong> Schau dir <a href={base+'/apartments/bernstein/'}>Bernstein</a> an. {apartments.find(a=>a.id==='bernstein')!.fields.access}.
-    Auch {apartments.filter(a=>a.matches.ground && a.id!=='bernstein').map((a,i)=><Fragment>{i>0 && ' und '}<a href={base+'/apartments/'+a.id+'/'}>{a.name}</a></Fragment>)} liegen im Erdgeschoss.
-    Wenn jede Schwelle zählt, <a href={'tel:'+house.telephone}>ruf mich gerne an</a>.</p>
+  <p><strong>Alle sieben Apartments sind innen auf einer Ebene.</strong> Im Erdgeschoss liegen {groundFloor.map((a,i)=><Fragment>{i>0 && (i===groundFloor.length-1?' und ':', ')}<a data-info-link href={base+'/apartments/'+a.id+'/'}>{a.name}</a></Fragment>)}. Mein Tipp für zwei mit Hund ist Bernstein. Dort habt ihr einen eigenen Eingang mit einer Stufe.</p>
 </aside>
 <ApartmentComparison />
 <div class="directory-cards">
@@ -64,7 +63,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <p><strong>{a.sleeping}</strong> · {a.fields.beds}</p>
   <p>{a.outdoor}</p>
   <p><strong>Küche</strong> · {a.fields.kitchen}{a.dishwasherLabel && ' · '+a.dishwasherLabel}</p>
-  {a.fields.access!=='Keine Angabe' && <p class="access-note">{a.fields.access}</p>}
+  {a.fields.access!==a.floor && <p class="access-note">{a.fields.access}</p>}
   <p class="feature-reason" hidden></p>
 </div>
 <div class="pick-line" hidden>
