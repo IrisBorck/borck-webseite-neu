@@ -30,7 +30,7 @@ export function smtpSender(env){
  return Object.freeze(Object.assign(submit,{from,transport:'smtp'}));
 }
 
-export async function processMail({store,provider,policies,send,approved=false}){
+export async function processMail({store,provider,policies,send,approved=false,bankEnv}){
  const sample=provider.mode==='simulation';
  requireThat(sample?send?.transport!=='smtp':approved===true&&provider.mode==='live','mail_not_approved',503);
  const ids=Object.keys(policies);
@@ -50,7 +50,7 @@ export async function processMail({store,provider,policies,send,approved=false})
    requireThat(!sample&&approved&&positiveId(id),'invalid_reference',403);
    return provider.call('GET','/api/reservations/'+id+'/placeholders');
   };
-  try{states.push(await deliverGuestMail({store,bookingId:job.id,sample,mode:job.mode,approved,placeholders,send}));}
+  try{states.push(await deliverGuestMail({store,bookingId:job.id,sample,mode:job.mode,approved,placeholders,send,bankEnv}));}
   catch{states.push('review');}
  }
  return states;

@@ -1,0 +1,60 @@
+{
+  "intro": "Was passt heute? Finde einen Ausflug ans Watt, etwas für Regentage oder alles für unterwegs. Ausgangspunkt ist Haus Aquamarin.",
+  "suggestion": {
+    "theme": "hund",
+    "apartment": "bernstein",
+    "copy": "Zu zweit mit Hund? Bernstein hat einen eigenen Eingang mit einer Stufe."
+  },
+  "practical": [
+    {
+      "label": "Anreise",
+      "title": "Mit dem zweiten Auto",
+      "copy": "Der Parkplatz P1 liegt neben Adventure-Golf an der Familienlagune. Bitte beachte die Schilder vor Ort.",
+      "target": "parken-p1",
+      "action": "Parkplatz P1 ansehen"
+    },
+    {
+      "label": "Unterwegs",
+      "title": "Krabben-Express",
+      "copy": "Eine kleine Pause für müde Füße. Welche Linie passt zu deinem Ausflug?",
+      "target": "express",
+      "action": "Linien und Rundfahrt ansehen"
+    },
+    {
+      "label": "Schietwetter",
+      "title": "Meerzeit Wellenbad",
+      "copy": "Regen am Deich? Drinnen warten die Wellen auf dich.",
+      "target": "bad",
+      "action": "Zur Meerzeit"
+    },
+    {
+      "label": "Lesestoff",
+      "title": "Bibliothek am Meer",
+      "copy": "Auf der Suche nach einem Schmöker für den Strand oder einem Hörbuch für die Kinder?",
+      "target": "bibliothek-am-meer",
+      "action": "Zur Bibliothek"
+    },
+    {
+      "label": "Mobilität",
+      "title": "Tanken & Laden",
+      "copy": "Standorte zum Planen, ohne Preise oder Live-Anzeige freier Ladeplätze.",
+      "theme": "mobil",
+      "action": "Standorte anzeigen"
+    },
+    {
+      "label": "Mit Hund",
+      "title": "Hundestrand statt Watt’n Insel",
+      "copy": "In Stinteck findest du ausgeschilderte Hundestrände. Dort gelten die Schilder und Leinenregeln vor Ort.",
+      "theme": "hund",
+      "action": "Tipps mit Hund anzeigen"
+    },
+    {
+      "label": "Rad & Bahn",
+      "title": "Rückfahrt mitdenken",
+      "copy": "Platz fürs Rad ist nicht garantiert. Die Gästekarten-Regel für Büsum–Heide ändert sich zum 1. Januar 2027.",
+      "action": "Hinweise zur Radmitnahme",
+      "target": "rad-stinteck"
+    }
+  ],
+  "practicalIntro": "Pack deine Büsumer Gästekarte ein, auf Papier oder digital in der Wallet."
+}

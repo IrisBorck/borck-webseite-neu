@@ -1,20 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
-import {randomUUID} from 'node:crypto';
-import {readFile} from 'node:fs/promises';
+import {randomUUID,randomBytes} from 'node:crypto';
+import {testBank} from './g4-fixtures.mjs';
+import {appendBank} from '../../server/booking/bank.mjs';
 import {PDFDocument} from 'pdf-lib';
 import {guestConfirmationHtml} from '../../server/booking/confirmation.mjs';
 import {guestMailContent,germanCheckIn,registerGuestMail,deliverGuestMail,verifyGuestDelivery} from '../../server/booking/guest-mail.mjs';
 import {GuestService,GuestSimulationProvider} from '../../server/booking/guest-service.mjs';
-import {migration} from '../../server/booking/runtime.mjs';
+import {guestMigration} from '../../server/booking/guest-runtime.mjs';
 import {PostgresStore} from '../../server/booking/store.mjs';
 import {apartmentBooking} from '../../src/data/booking-policy.mjs';
 import {sampleRow} from './g3-sample.mjs';
 import {trip,submit} from './fixtures-714.mjs';
 
 const apartments=Object.keys(apartmentBooking);
-const sql=await readFile(new URL('../../server/booking/migrations/006.sql',import.meta.url),'utf8');
+const sql=await guestMigration();
 const when=new Date('2026-12-23T12:00Z');
 const fakeLink='https://login.smoobu.com/de/online-check-in/check-in/'+'a'.repeat(40);
 function placeholders(id,apt,href=fakeLink){
@@ -25,7 +26,7 @@ function placeholders(id,apt,href=fakeLink){
 async function fixture(t){
  const db=new PGlite(),store=new PostgresStore(db);
  t.after(()=>db.close());
- await db.exec(await migration());await db.exec(sql);await db.exec(sql);
+ await db.exec(sql);await db.exec(sql);
  const provider=new GuestSimulationProvider();
  const service=new GuestService({store,provider,apartments,clock:()=>when});
  const owner=randomUUID();
@@ -81,10 +82,14 @@ test('7.14-G.3 · Nur der eindeutig zugeordnete deutsche Platzhalter darf in die
  assert.equal(germanCheckIn(raw,17,18),null);
  const row=sampleRow();
  await assert.rejects(guestMailContent(row,{sample:false}),/check_in_unavailable/);
- const m=await guestMailContent(row,{sample:false,link:fakeLink});
+ await assert.rejects(guestMailContent(row,{sample:false,link:fakeLink}),/invalid_holder/);
+ const m=await guestMailContent(row,{sample:false,link:fakeLink,bank:testBank()});
+ assert.match(m.text,/Verwendungszweck · B-714/);
+ assert.doesNotMatch(m.text,/BIC/);
+ assert.doesNotMatch(await guestConfirmationHtml(row,{sample:false}),/IBAN|Musterkonto/);
  assert.ok(m.text.includes(fakeLink)&&m.html.includes('href="'+fakeLink+'"'));
  assert.equal(m.attachments[0].content.includes(fakeLink),false);
- const other=await guestMailContent(row,{sample:false,mode:'separate'});
+ const other=await guestMailContent(row,{sample:false,mode:'separate',bank:testBank()});
  assert.match(other.text,/gesondert über Smoobu/);assert.doesNotMatch(other.text,/login\.smoobu/);
 });
 
@@ -98,7 +103,7 @@ test('7.14-G.3 · Bestätigung und Auftrag sind atomar. Wiederholung, parallele 
  provider.fault=null;
  assert.equal((await service.reconcile(b.id)).state,'confirmed');
  assert.equal((await service.reconcile(b.id)).state,'confirmed');assert.equal(await count(),1);
- await assert.rejects(registerGuestMail(db,b.quote.id,{sample:false,mode:'link'}),/invalid_mail_quote/);
+ await assert.rejects(registerGuestMail(db,b.quote.id,{sample:false,mode:'link'}),/bank_key_required/);
  const sent=[];
  const send=async mail=>{sent.push(mail);return {accepted:true};};
  assert.equal(await deliverGuestMail({...b,send,sample:false}),'blocked');
@@ -150,11 +155,14 @@ test('7.14-G.3 · Bestätigung und Auftrag sind atomar. Wiederholung, parallele 
 test('7.14-G.3 · Strikte Platzhalterbindung mit künstlichen Antworten, kein Ersatzversand',async t=>{
  const {db,create}=await fixture(t);
  // Explicit isolated DB fixture for exercising the delivery gate, no live provider or credentials.
+ const bankEnv={AQUAMARIN_BANK_KEY:randomBytes(32).toString('base64')};
+ await appendBank(db,bankEnv,testBank());
  async function fakeDelivery(id,mode='link'){
   const b=await create(id,{mode});
   await db.query("UPDATE aq_quotes SET document=jsonb_set(document,'{selection,guestMode}','\"live\"') WHERE id=$1",[b.quote.id]);
   await db.query('UPDATE aq_guest_mail_quotes SET sample=false WHERE quote_id=$1',[b.quote.id]);
-  return {...b,sample:false,approved:true};
+  await db.query('INSERT INTO aq_guest_bank_bindings VALUES ($1,1)',[b.quote.id]);
+  return {...b,sample:false,approved:true,bankEnv};
  }
  const mails=[];
  const send=async mail=>{mails.push(mail);return {accepted:true};};
@@ -178,10 +186,32 @@ test('7.14-G.3 · Strikte Platzhalterbindung mit künstlichen Antworten, kein Er
  assert.equal(await deliverGuestMail({...c,send,placeholders:lateConflict}),'blocked');
  assert.equal(mails.length,0);
  const d=await fakeDelivery('opal','separate');
+ await appendBank(db,bankEnv,testBank(2),1);
+ await assert.rejects(db.query('UPDATE aq_guest_bank_bindings SET bank_version=2 WHERE quote_id=$1',[d.quote.id]),/immutable_guest/);
+ assert.equal(await deliverGuestMail({...d,bankEnv:{},send}),'blocked');assert.equal(mails.length,0);
  assert.equal(await deliverGuestMail({...d,send,placeholders:missing}),'accepted');
+ assert.match(mails[0].text,/Musterkonto 1/);assert.doesNotMatch(mails[0].text,/Musterkonto 2/);
  assert.match(mails[0].text,/gesondert über Smoobu/);assert.equal(reads,3);
  const e=await fakeDelivery('tuerkis');
  assert.equal(await deliverGuestMail({...e,send,placeholders:async n=>placeholders(n,e.quote.selection.providerId)}),'accepted');
  assert.ok(mails[1].html.includes(fakeLink));assert.equal(mails.length,2);
  assert.equal(JSON.stringify((await db.query('SELECT * FROM aq_guest_mail')).rows).includes(fakeLink),false);
+});
+
+test('7.14-G.4 · sofortige Gesamtzahlung, optionale BIC, eindeutiger Zweck und Trennung der Muster',async()=>{
+ const {paymentPlan}=await import('../../src/lib/payment-plan.mjs');
+ const row=sampleRow(),bank={...testBank(),holder:'Muster & Beispiel',bic:'TESTDE00'};
+ const {price,selection}=row.quote;
+ price.payments=paymentPlan(price.totalCents,selection.arrival,new Date('2027-03-01T10:00Z'));
+ const content=await guestMailContent(row,{sample:false,mode:'separate',bank});
+ assert.match(content.text,/Gesamtzahlung bis 01.03.2027 · 562,60/);
+ assert.doesNotMatch(content.text,/Anzahlung|Restzahlung/);
+ assert.match(content.html,/Muster &amp; Beispiel/);
+ assert.ok(content.text.includes('BIC · '+bank.bic));
+ assert.ok(content.text.includes('Verwendungszweck · B-'+row.booking_no));
+ assert.ok(content.text.replaceAll(' ','').includes(bank.iban));
+ const preview=await guestMailContent(row,{sample:true,bank});
+ assert.ok(!preview.text.replaceAll(' ','').includes(bank.iban));
+ assert.ok(!preview.html.includes(bank.bic));
+ await assert.rejects(guestMailContent(row,{sample:false,mode:'separate',bank:{...bank,iban:'DE00'}}),{code:'invalid_iban'});
 });

@@ -1,8 +1,26 @@
 ---
 const {guest=false}=Astro.props;
-import { tariffForDate, taxRules as r, taxNotice, separateTax } from '../../data/visitor-tax.mjs';
+import { taxTariffs, taxThrough, taxSeason, taxSource, taxRules as r, taxNotice, separateTax } from '../../data/visitor-tax.mjs';
 import { euro } from '../../data/booking-policy.mjs';
-const rates = tariffForDate(new Date().toISOString().slice(0, 10));
+import { bookingWindow } from '../../lib/booking-window.mjs';
+const today = bookingWindow().today;
+const schedule = taxTariffs.filter(t => t.validFrom <= taxThrough && (!t.validUntil || t.validUntil > today));
+const formatDay = new Intl.DateTimeFormat('de-DE',{day:'numeric',month:'long',timeZone:'UTC'});
+// Use exactly the same inclusive season boundaries as the calculator.
+function seasonDates(rates:typeof taxTariffs[number], season:string) {
+  const ranges:string[]=[];
+  let start='';
+  for(let day=1;day<=366;day++){
+    const date=new Date(Date.UTC(2028,0,day));
+    if(taxSeason(rates,date)!==season)continue;
+    start ||= formatDay.format(date);
+    if(day===366 || taxSeason(rates,new Date(Date.UTC(2028,0,day+1)))!==season){
+      ranges.push(start+' bis '+formatDay.format(date));
+      start='';
+    }
+  }
+  return ranges.join(', ');
+}
 ---
 <section aria-labelledby="tax-info-title">
 <h2 id="tax-info-title">Kurabgabe in Büsum</h2>
@@ -10,21 +28,32 @@ const rates = tariffForDate(new Date().toISOString().slice(0, 10));
   <p>In Büsum wird ganzjährig eine Kurabgabe erhoben. Mit deiner <strong>Büsumer Gästekarte</strong> hast du freien Zugang zum Grün- und Sandstrand, fährst während der Betriebszeiten <strong>kostenlos mit der Linie&nbsp;1 des Krabben-Express</strong> und erhältst viele Ermäßigungen.</p>
   <p>Wenn du in Büsum unterwegs bist, steck deine Gästekarte am besten ein oder hab sie digital auf dem Handy dabei.</p>
 </div>
-<p class="as-of">Tarife gültig ab {rates.validFrom.split('-').reverse().join('.')}</p>
-<div class="seasons">
-<section><h3>Hauptsaison</h3><p class="rate"><strong>{euro(rates.high.regular)}</strong> pro Person/Tag</p><p>1. April bis 31. Oktober sowie 25. Dezember bis 7. Januar</p><p><strong>Ermäßigt: {euro(rates.high.reduced)}</strong> pro Person/Tag</p></section>
-<section><h3>Nebensaison</h3><p class="rate"><strong>{euro(rates.low.regular)}</strong> pro Person/Tag</p><p>8. Januar bis 31. März sowie 1. November bis 24. Dezember</p><p><strong>Ermäßigt: {euro(rates.low.reduced)}</strong> pro Person/Tag</p></section>
-</div>
+{schedule.map((rates,i) => {
+  const previous = schedule[i-1];
+  if(previous && previous.high===rates.high && previous.low===rates.low && previous.annual===rates.annual && previous.highPeriods===rates.highPeriods)return null;
+  return <>
+    <p class="as-of">Tarife ab {rates.validFrom.split('-').reverse().join('.')}</p>
+    <div class="seasons">
+      {(['high','low'] as const).map(season => <section>
+        <h3>{season==='high'?'Hauptsaison':'Nebensaison'}</h3>
+        <p class="rate"><strong>{euro(rates[season].regular)}</strong> pro Person/Tag</p>
+        <p>{seasonDates(rates,season)}</p>
+        <p><strong>Ermäßigt: {euro(rates[season].reduced)}</strong> pro Person/Tag</p>
+      </section>)}
+    </div>
+    <p>Höchstens {euro(rates.annual.regular)} pro Person und Kalenderjahr, ermäßigt {euro(rates.annual.reduced)}.</p>
+  </>;
+})}
 <ul>
 <li><strong>An- und Abreisetag werden jeweils berechnet.</strong></li>
-<li>Kurabgabepflicht für Gäste <strong>ab {r.adultAge} Jahren</strong>. Kinder und Jugendliche bis einschließlich {r.childMaxAge} Jahre sind befreit.</li>
-<li><strong>Ermäßigte Kurabgabe</strong> bei <strong>GdB {r.reducedGdb} oder höher</strong> oder <strong>GdB mindestens {r.mobilityGdb} mit Merkzeichen G oder aG</strong>.</li>
+<li>Kurabgabepflicht für Gäste <strong>ab {r.adultAge} Jahren</strong>. Kinder und Jugendliche bis einschließlich {r.childMaxAge} Jahre sind mit Altersnachweis befreit.</li>
+<li><strong>Ermäßigte Kurabgabe</strong> bei <strong>GdB {r.reducedGdb} oder höher</strong> oder <strong>GdB mindestens {r.mobilityGdb} mit Schäden an den Gliedmaßen und Merkzeichen G oder aG</strong>.</li>
 <li>Bei entsprechender Berechtigung mit <strong>Merkzeichen B</strong> erhält eine Begleitperson dieselbe Ermäßigung.</li>
 <li>Personen mit <strong>Merkzeichen BL oder H</strong> und jeweils <strong>eine Begleitperson</strong> sind befreit. Für diese Begleitperson ist kein Eintrag im Ausweis erforderlich.</li>
 </ul>
 <p class="separate"><strong>{guest ? 'Die Kurabgabe ist in deinem Gesamtpreis einmal enthalten und wird gesondert ausgewiesen.' : separateTax}</strong></p>
-<details><summary>Voraussetzungen &amp; längere Aufenthalte</summary><p>Die Ermäßigung bei GdB mindestens 50 mit G/aG gilt nicht bei vollständiger Übernahme der Kurabgabe durch einen anderen Träger. Die Befreiung bei BL/H setzt voraus, dass die Kosten des Aufenthaltes und der Kur vollständig selbst getragen werden. Die erforderlichen Nachweise werden bei der Abrechnung berücksichtigt.</p><p>Pro Kalenderjahr gilt eine Obergrenze von {euro(rates.annual.regular)}, ermäßigt {euro(rates.annual.reduced)} pro Person. Bereits entrichtete Kurabgaben und weitere besondere Befreiungen klärst du bitte mit Iris.</p></details>
-<p class="notice">{taxNotice} Weitere Informationen erhältst du bei der Gemeinde Büsum.</p>
+<details><summary>Voraussetzungen &amp; längere Aufenthalte</summary><p>Die Ermäßigung bei GdB mindestens 50 mit G/aG gilt nicht bei vollständiger Übernahme der Kurabgabe durch einen anderen Träger. Die Befreiung bei BL/H setzt voraus, dass die Kosten des Aufenthaltes und der Kur vollständig selbst getragen werden. Die erforderlichen Nachweise werden bei der Abrechnung berücksichtigt.</p><p>Bei mehreren Ermäßigungen gilt die günstigste. Hast du für dasselbe Kalenderjahr bereits Kurabgabe gezahlt, wird ein Kind während der Reise 16 oder kommt eine weitere Befreiung infrage? Bitte melde dich vor der Buchung bei Iris.</p></details>
+<p class="notice">{taxNotice} <a href={taxSource} rel="noreferrer">Büsumer Gästekarte und Kurabgabe</a></p>
 </section>
 <style>
 .guest-card{margin:0 0 1.15em;line-height:1.55;text-wrap:pretty}

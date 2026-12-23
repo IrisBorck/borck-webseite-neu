@@ -1,5 +1,7 @@
 # 7.14-G.4 · Gemeinsame Betriebsabnahme der Direktbuchung
 
+[Prüfergebnisse G.4 und offene Nachweise](714G4-Abnahme.md) · [Einrichtung der Bankverwaltung und getrennte Rollen](714G4-Bank.md)
+
 **Plan für die spätere Freigabe. Alle sieben Wohnungen bleiben gesperrt.**
 Der Saphir-Einzelversuch bleibt anerkannt. Er belegt weder den öffentlichen
 Gastzugang noch den eigenen Versand. Für diesen Plan sind keine weiteren
@@ -15,7 +17,7 @@ Vorhandene gültige Nachweise übernehmen. Alle sechs Betriebsnachweise sind noc
 | Nr. | Nachweis |
 |---|---|
 | 01 | Programm, Konfiguration und Daten getrennt sichern. Wiederherstellung wie unten proben. UTC-Uhr, Schutz der Schlüssel und Zeitstempel nach Platzvergabe prüfen. |
-| 02 | Ein gemeinsamer Vermittler, getrennte lokale Lese- und Buchungszugänge, falsche Rollen abgewiesen. Gastdatenbank mit Schema 006 getrennt von Pilot und Simulation. Nur Gastpfade unter `/buchung/` öffentlich erreichbar, Verwaltung geschützt. HTTPS, Sitzungsschutz und Begrenzung je Besucher am vorgeschalteten Server prüfen. |
+| 02 | Ein gemeinsamer Vermittler, getrennte lokale Lese- und Buchungszugänge, falsche Rollen abgewiesen. Gastdatenbank mit Schema 008 getrennt von Pilot und Simulation. Nur Gastpfade unter `/buchung/` öffentlich erreichbar, Verwaltung geschützt. HTTPS, Sitzungsschutz und Begrenzung je Besucher am vorgeschalteten Server prüfen. |
 | 03 | Nur mit künstlichen Antworten 401, 403, 429, erschöpftes Kontingent und Vermittlerausfall prüfen. Beide Zugänge pausieren gemeinsam. Kein direkter Ersatzabruf. |
 | 04 | Neustart mit Restpause, zwei markierte Treffer, verdeckte Notiz, Abbruch, parallele Nachprüfung und späterer Einzeltreffer in der Testdatenbank. Keine zweite Anlage, Zuordnung oder Nachtfreigabe. Ein einzelner unvollständiger Treffer bleibt ungeklärt. |
 | 05 | Erst nach Lesefreigabe eine zulässige Bestandsreferenz verwenden. Liste mit `from`, `to`, beiden exakten Reisetagen, Stornos und vollständiger Seitenfolge prüfen. Sammelabruf mit Einzelabfragen vergleichen. |

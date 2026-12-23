@@ -1,6 +1,7 @@
 // Public checkout. The pilot and administrative routes keep their own gates.
 // The caller supplies only the apartments released in the server configuration.
 import {apartmentBooking} from '../../src/data/booking-policy.mjs';
+import {taxThrough} from '../../src/data/visitor-tax.mjs';
 import {validDate} from '../../src/lib/travel-search.mjs';
 import {requireSharedBudget} from '../provider-budget.mjs';
 import {guestSelection,termsVersion} from './direct.mjs';
@@ -8,6 +9,12 @@ import {assignedUnit,GUEST_RULE_VERSION,requireThat,reservationPayload} from './
 import {accommodationElements,comparePrices} from './price-readback.mjs';
 import {SimulationProvider,SmoobuProvider} from './provider.mjs';
 import {BookingService,NO_DISPATCH_CAPACITY} from './service.mjs';
+
+// A site operator may restrict the last eligible departure. Extending the
+// reviewed period requires a dated update of the central tariff schedule.
+export function guestTariffThrough({AQUAMARIN_TARIFF_THROUGH: date = taxThrough}){
+ return validDate(date) && date <= taxThrough ? date : null;
+}
 
 export class GuestSimulationProvider extends SimulationProvider {
  async availability(selection){
@@ -40,8 +47,8 @@ export class GuestService extends BookingService {
   requireThat(provider.constructor===SmoobuProvider&&provider.env===env&&env.BOOKING_MODE==='live'&&
    env.BOOKING_ENABLE_LIVE_WRITE==='AQUAMARIN-DIRECT'&&env.BOOKING_APPROVED_TERMS===termsVersion&&
    !termsVersion.startsWith('vorschau-')&&provider.reservationChannelId>0,'direct_live_write_disabled',403);
-  const until=env.AQUAMARIN_TARIFF_THROUGH;
-  requireThat(typeof until==='string'&&validDate(until)&&selection.departure<=until,'tax_unavailable',409);
+  const until=guestTariffThrough(env);
+  requireThat(until&&selection.departure<=until,'tax_unavailable',409);
   requireSharedBudget(env);
  }
  selectionForOffer(input){

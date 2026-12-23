@@ -1,5 +1,7 @@
 # 7.14-G.3 · Buchungsbestätigung für die Direktbuchung
 
+**Ergänzung G.4** · Vor dem echten Gastbetrieb sind auch [Migrationen 007 und 008 sowie die geschützte Bankverbindung](714G4-Bank.md) erforderlich. Die Buchungsnummer dient als Verwendungszweck. Mail und PDF verwenden dieselbe zum Angebot gehörende Kontofassung. Bei einem Wechsel vor Abschluss ist ein neues Angebot erforderlich. Die Rechnung bleibt getrennt.
+
 **Entwicklungsstand vom 23. Dezember 2026.** Der Gastabschluss und der Versand bleiben für alle Wohnungen gesperrt. Die Muster enthalten erfundene Reisedaten. Alle Versandtests liefen lokal mit künstlichen Antworten. Der frühere Saphir-Versuch hat die damalige Smoobu-Mail belegt. Ein Zustellnachweis für Aquamarin und eine verwertbare Antwort des persönlichen Platzhalter-Endpunkts stehen noch aus.
 
 ## Eine Bestätigung pro Buchung

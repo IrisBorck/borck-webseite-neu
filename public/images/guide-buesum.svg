@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="510" viewBox="0 0 800 510" role="img" aria-labelledby="title description">
+  <title id="title">Büsum zwischen Familienlagune und Hafen</title>
+  <desc id="description">Schematische Orientierung, keine Wegekarte. Kartendaten © OpenStreetMap-Mitwirkende, ODbL. https://www.openstreetmap.org/copyright</desc>
+  <defs>
+    <pattern id="waves" width="49" height="23" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
+      <path d="M4 13q6-5 12 0t12 0" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.7" stroke-linecap="round"/>
+    </pattern>
+    <pattern id="green" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <rect width="9" height="9" fill="#b9dca4"/>
+      <path d="M0 0v9" stroke="#9cc989" stroke-width="2"/>
+    </pattern>
+    <path id="coast" d="M81 -12 Q134 117 189 147 C218 147 193 181 222 215 Q252 256 298 273 L415 315 Q466 327 456 405 Q450 468 467 527 L497 527 L493 477 L619 381 L704 340 L830 246 L830 -12 Z"/>
+    <path id="lagoon" d="M223 157 Q254 142 278 177 L296 205 L272 249 Q234 217 218 185 Q211 163 223 157Z"/>
+    <path id="harbour" d="M468 515 L469 449 L478 364 L556 306 L567 319 L497 373 L496 391 L570 337 L583 354 L495 416 L495 429 L585 366 L607 389 L521 454 L483 450 L485 515"/>
+    <path id="arteries" d="M100 -8L158 93Q182 133 214 135L261 142L321 197L397 214L460 217L519 218L608 266L678 236
+      M689 -8L653 101L662 184L690 260L627 318L581 281L515 330L488 354L465 317L393 294L307 266L321 197L303 114Q304 67 350 70L406 78L466 47L614 -7
+      M376 -8L405 78L445 135L496 216L451 299
+      M518 218L565 179L655 157L727 80
+      M318 196L362 147L444 135M465 317L520 253L583 208L636 186L662 184"/>
+    <path id="blocks" d="M178 109L218 61L286 90L266 141 M197 124L236 84L281 105 M219 134L231 48
+      M329 85L367 99L394 89 M305 114L352 118L406 97L421 131L387 147L364 118L340 168 M318 134L354 148
+      M305 241L400 271L427 225L433 184L389 177L380 211L365 283 M341 203L327 271M340 197L394 159L408 176
+      M446 217L467 190L527 159L566 180L608 119L655 101 M388 292L415 260L458 266L484 292L582 206L616 172
+      M469 338L533 275L581 281L631 238 M529 294L521 274L487 253 M608 263L651 214 M581 281L548 235
+      M414 78L529 72L560 33L599 28L611 133 M492 67L497 134L609 132L652 153 M540 27L546 133
+      M465 48L475 157L454 178 M571 40L574 125 M427 107L544 98 M468 282L405 253L412 207"/>
+    <path id="train" d="M570 222Q605 193 658 177L802 5"/>
+  </defs>
+  <rect width="800" height="510" fill="#72c7d7"/>
+  <rect width="800" height="510" fill="url(#waves)"/>
+  <use href="#coast" fill="#e1edc0" stroke="#43a59a" stroke-width="7"/>
+  <path fill="#f3e7d0" d="M138 0L191 50L246 33L306 69L353 62L403 78L498 24L607 1L616 91L676 111L701 56L771 62L686 166L753 180L688 257L626 326L547 305L480 364L427 312L301 267L309 202L267 147L195 132Z"/>
+  <path fill="url(#green)" d="M139 8L201 1L178 63L155 74Z M267 109L295 88L309 141L285 161Z M369 151L421 132L415 190L383 186Z M543 143L588 135L565 173L528 161Z M679 253L773 195L739 286L679 327L653 317Z"/>
+  <use href="#lagoon" fill="#499eb5" stroke="#fff2b0" stroke-width="8"/>
+  <path d="M212 149Q206 190 259 231L270 247M243 207L282 181" fill="none" stroke="#fff" stroke-width="3"/>
+  <use href="#blocks" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#arteries" stroke="#bc976a" stroke-width="8"/>
+    <use href="#arteries" stroke="#fff3bf" stroke-width="5"/>
+    <use href="#train" stroke="#465b65" stroke-width="4"/>
+    <use href="#train" stroke="#fefefe" stroke-width="2" stroke-dasharray="6 4"/>
+    <path d="M303 265L421 306Q470 319 468 404" stroke="#57ac78" stroke-width="9"/>
+  </g>
+  <use href="#harbour" fill="#4095b6" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+  <g font-family="Arial,sans-serif" fill="#1e375a" font-weight="700" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="4" stroke-linejoin="round" font-size="16">
+    <text x="452" y="272" font-size="29" letter-spacing="3">BÜSUM</text>
+    <text x="260" y="320">Lagune</text>
+    <text x="570" y="208">Bahnhof</text>
+    <text x="358" y="312" transform="rotate(19 358 312)">Deich</text>
+    <text x="536" y="399" transform="rotate(-36 536 399)">Hafen</text>
+    <text x="318" y="417" font-size="23" letter-spacing="4" stroke="none">NORDSEE</text>
+    <text x="755" y="35" stroke="none">N</text>
+  </g>
+  <path fill="#1e375a" d="M755 42L765 71L755 66L745 71Z"/>
+</svg>

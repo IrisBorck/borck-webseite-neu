@@ -1,3 +1,4 @@
+import {loadBank} from './bank.mjs';
 import {createServer} from 'node:http';
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import {publicOrigin} from '../../src/data/site.mjs';
@@ -10,7 +11,7 @@ const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const exposed=new Set(['previous_booking_pending','quote_expired','invalid_guest','invalid_email','invalid_birth_date','invalid_dogs',
  'party_changed','confirmation_required','consent_required','pilot_already_used','personal_request_required',
- 'invalid_party','invalid_apartment','invalid_extras','tax_review_required','not_available','price_changed',
+ 'invalid_party','invalid_apartment','invalid_extras','tax_review_required','tax_unavailable','not_available','price_changed',
  'discount_unverified','discount_not_applicable','session_required','booking_not_found','quote_not_found','busy']);
 
 // Ownership is checked at the HTTP boundary and freshness again under the transaction
@@ -46,7 +47,7 @@ const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nos
  'Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive',
  'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data: 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"};
 const prefix='/buchung/';
-export function createGuestServer({service,origin,policies}){
+export function createGuestServer({service,origin,policies,bankEnv}){
  const {store}=service,db=store.db;
  const sample=service.provider.mode==='simulation';
  requireThat(store instanceof GuestStore,'guest_store_required',500);
@@ -92,13 +93,18 @@ export function createGuestServer({service,origin,policies}){
     const ref=/^confirmed\/B-([1-9]\d{0,17})(\.pdf|-druck\.pdf)?$/.exec(route);
     requireThat(ref,'not_found',404);
     const row=(await db.query(`SELECT b.booking_no,b.guest->>'firstName' AS first_name,b.guest->>'lastName' AS last_name,
-     b.guest->>'payment' AS payment,q.document AS quote FROM aq_bookings b
+     b.guest->>'payment' AS payment,q.document AS quote,gb.bank_version FROM aq_bookings b
      JOIN aq_quotes q ON q.id=b.quote_id JOIN aq_guest_mail_quotes m ON m.quote_id=q.id
+     LEFT JOIN aq_guest_bank_bindings gb ON gb.quote_id=q.id
      WHERE b.booking_no=$1 AND q.owner_hash=$2 AND m.sample=$3 AND b.state='confirmed'
      AND b.reason IS NULL AND b.pilot_marker IS NULL AND b.reservation_id>0 AND b.create_attempts=1`,[ref[1],owner,sample])).rows[0];
     requireThat(row,'booking_not_found',404);
-    if(ref[2])return send(200,await guestConfirmationPdf(row,{sample,print:ref[2]==='-druck.pdf'}),'application/pdf',
+    if(ref[2]){
+     requireThat(sample||Number.isSafeInteger(row.bank_version),'bank_required',503);
+     const bank=sample?undefined:await loadBank(db,bankEnv,row.bank_version);
+     return send(200,await guestConfirmationPdf(row,{sample,bank,print:ref[2]==='-druck.pdf'}),'application/pdf',
      {'Content-Disposition':'attachment; filename="Aquamarin-B-'+ref[1]+ref[2]+'"'});
+    }
     return send(200,await guestConfirmationHtml(row,{sample}),'text/html; charset=utf-8');
    }
    if(route==='quotes'){
@@ -108,7 +114,7 @@ export function createGuestServer({service,origin,policies}){
     const generation=randomUUID();
     await db.query('UPDATE aq_guest_sessions SET active_guest_quote=$2 WHERE token_hash=$1',[owner,generation]);
     const q=await service.offer(body,owner);
-    await registerGuestMail(db,q.id,{sample,mode:policy});
+    await registerGuestMail(db,q.id,{sample,mode:policy,bankEnv});
     const result=await db.query(`UPDATE aq_guest_sessions SET active_guest_quote=$3
      WHERE token_hash=$1 AND active_guest_quote=$2 AND expires_at>now() RETURNING 1`,[owner,generation,q.id]);
     requireThat(result.rows.length===1,'quote_expired',409);
@@ -123,12 +129,13 @@ export function createGuestServer({service,origin,policies}){
    }
    requireThat(route==='bookings'||route==='status','not_found',404);
    requireThat(uuid(body.key),'booking_not_found',404);
-   const owned=(await db.query(`SELECT a.document->'selection'->>'apartment' AS apartment,m.mode FROM aq_quotes a
-    JOIN aq_guest_mail_quotes m ON m.quote_id=a.id WHERE a.id=$1 AND a.owner_hash=$2 AND m.sample=$3`,[body.quoteId,owner,sample])).rows[0];
+   const owned=(await db.query(`SELECT a.document->'selection'->>'apartment' AS apartment,m.mode,gb.bank_version FROM aq_quotes a
+    JOIN aq_guest_mail_quotes m ON m.quote_id=a.id LEFT JOIN aq_guest_bank_bindings gb ON gb.quote_id=a.id WHERE a.id=$1 AND a.owner_hash=$2 AND m.sample=$3`,[body.quoteId,owner,sample])).rows[0];
    requireThat(owned,'quote_not_found',404);
    let b;
    if(route==='bookings'){
     requireThat(policies[owned.apartment]===owned.mode,'booking_disabled',403);
+    if(!sample)requireThat(owned.bank_version===(await loadBank(db,bankEnv)).version,'quote_expired',409);
     b=await service.submit(body);
    }else{
     const attempt=await store.byKey(body.key);

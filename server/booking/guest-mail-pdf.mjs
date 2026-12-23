@@ -2,12 +2,13 @@ import fontkit from '@pdf-lib/fontkit';
 import {readFile} from 'node:fs/promises';
 import {PDFDocument,StandardFonts,rgb} from 'pdf-lib';
 import {guestContact} from './confirmation.mjs';
-import {guestFacts} from './guest-mail-template.mjs';
+import {guestFacts,transferRows,cancelInfo} from './guest-mail-template.mjs';
 
 // The same frozen facts drive the attachment and the guest's downloads. No
 // address from the private mail transport, link token or database ID belongs here.
-export async function renderGuestPdf(row,{sample=true,print=false}={}){
+export async function renderGuestPdf(row,{sample=true,print=false,bank}={}){
  const {reference,name,details,prices,total,payments}=guestFacts(row);
+ payments.push(...transferRows(reference,{sample,bank}));
  const doc=await PDFDocument.create();
  doc.setTitle((sample?'Muster · ':'')+'Haus Aquamarin · '+name+' · '+reference);
  doc.setLanguage('de-DE');
@@ -35,7 +36,7 @@ export async function renderGuestPdf(row,{sample=true,print=false}={}){
   sheet.drawRectangle({x:0,y:743,width:595,height:3,color:rgb(.263,.71,.682)});
   text('Apartment '+name,39,710,bold,19);
   text(sample?'BEISPIEL   /   Keine Buchung oder Zahlungsaufforderung':'Dein Aufenthalt an der Nordsee',556,712,bold,10,green,true);
-  y=682;
+  y=688;
  }
  function room(height){if(y-height<59)page();}
  function section(label,height=55){room(height);y-=6;text(label,39,y,bold,13,green);y-=9;line(y,rule,1);y-=17;}
@@ -50,31 +51,36 @@ export async function renderGuestPdf(row,{sample=true,print=false}={}){
  }
  function rows(list){
   for(const [label,value] of list){
-   const guest=label==='Gast';
+   const guest=label==='Gast'||label==='Kontoinhaber';
    const parts=guest?longName(value):[value];
-   const height=21+(parts.length-1)*15;
+   const height=18+(parts.length-1)*15;
    room(height);
    text(label,39,y,regular,11,gray);
    parts.forEach((v,i)=>text(v,556,y-i*15,guest?names:bold,guest?10.6:11,navy,true));
-   y-=height;line(y+14);
+   y-=height;line(y+12);
   }
   y-=8;
  }
  page();
  section('Deine Reise');
  rows(details);
- section('Dein Reisepreis',prices.length*21+78);
+ section('Dein Reisepreis',prices.length*18+78);
  rows(prices);
  if(!print)sheet.drawRectangle({x:32,y:y-6,width:531,height:30,color:aqua});
  text(total[0],39,y+4,bold,14);text(total[1],556,y+4,bold,14,green,true);
  y-=28;
- section('Deine Zahlung',payments.length*21+36);rows(payments);
- room(87);
- text('Gut zu wissen',39,y,bold,12,green);y-=18;
- text('Bis einschließlich 30 Tage vor Anreise kannst du kostenfrei stornieren. Danach gelten die',39,y,regular,10.5);y-=14;
- text('vereinbarten Stornierungsbedingungen. Bitte informiere mich schriftlich über eine Stornierung.',39,y,regular,10.5);y-=20;
- text('Die Hinweise zu Parkplatz und Schlüssel erhältst du rechtzeitig vor deiner Anreise.',39,y,regular,10.5);
- y-=23;text('Bis bald an der Nordsee!   Iris',39,y,bold,12,green);
+ section('Deine Zahlung',payments.length*18+45);rows(payments);
+ const notice=[];
+ for(const word of cancelInfo.split(' ')){
+  const next=notice.length?notice.at(-1)+' '+word:word;
+  if(!notice.length||regular.widthOfTextAtSize(next,10)>515)notice.push(word);
+  else notice[notice.length-1]=next;
+ }
+ room(76+notice.length*13);
+ text('Gut zu wissen',39,y,bold,12,green);y-=17;
+ for(const part of notice){text(part,39,y,regular,10);y-=13;}
+ y-=4;text('Die Rechnung erhältst du gesondert. Hinweise zu Parkplatz und Schlüssel folgen vor deiner Anreise.',39,y,regular,10);
+ y-=20;text('Bis bald an der Nordsee!   Iris',39,y,bold,11.5,green);
  for(const [index,p] of doc.getPages().entries()){
   sheet=p;line(59,green,.85);
   text(guestContact.provider,39,40,bold,9.5);text(guestContact.contact,39,25,regular,9.5);

@@ -1,0 +1,34 @@
+# 7.14-G.4 · Bankverbindung in der Hafenmeisterei
+
+**Stand 23. Dezember 2026.** Die Eingabe und der Abruf sind lokal mit Musterdaten geprüft. Der Dienst ist nicht auf dem VPS eingerichtet. Es gibt noch keinen nutzbaren externen Link, kein eingerichtetes Inhaberpasswort und keine hinterlegte Bankverbindung.
+
+## Weg für Iris
+
+Nach der Freigabe und Betriebsprüfung führt **Hafenmeisterei → Einstellungen → Bankverbindung** direkt zu `/pilot/manage/bankverbindung` am geschützten Verwaltungszugang. Den vollständigen HTTPS-Link erst nach Prüfung der tatsächlichen privaten Adresse und der Zugriffssperren weitergeben.
+
+1. Bei der Hafenmeisterei anmelden. Für die Bankverwaltung erneut mit dem persönlichen, separaten Passwort der Inhaberin anmelden. Das Onlinebanking bleibt unberührt.
+2. Kontoinhaber und IBAN eintragen. Der BIC ist optional. Bei Änderungen die Verbindung vollständig neu eingeben. Vom gespeicherten Konto sind nur die letzten vier Stellen der IBAN zu sehen.
+3. **Angaben prüfen** öffnet die Kontrollansicht. Mit den Bankunterlagen abgleichen, gegebenenfalls korrigieren, bestätigen und speichern. Die Bearbeitung schließt sich wieder. Bei einem Verbindungsabbruch zuerst den gespeicherten Stand prüfen.
+
+Die Angaben gelten für alle sieben Apartments. Die echte Bestätigungsmail und das zugehörige PDF verwenden die beim Angebot festgelegte Version und die Buchungsnummer als Verwendungszweck. Die Zahlungsfristen bleiben bestehen. Die Rechnung folgt separat. Neue Angebote nutzen die geänderte Verbindung. Bestehende Buchungen behalten ihre bisherige Zuordnung. Vor einem Kontowechsel offene Überweisungen zum alten Konto klären.
+
+## Technische Einrichtung nach Freigabe
+
+- Vor Änderungen Programmstand, Konfiguration und Datenbank konsistent verschlüsselt außerhalb des Servers sichern. Wiederherstellung und Schlüsselzugriff isoliert proben. Alle folgenden Schritte betreffen nur den genehmigten Verwaltungszugang und die gesonderte Datenbank `aquamarin_guest`.
+- Nach 001 bis 006 die [Migration 007](../server/booking/migrations/007.sql) für verschlüsselte Fassungen und [008](../server/booking/migrations/008.sql) für die Zuordnung zum Angebot als Schemaeigentümer ausführen. Der Pilot bleibt bei 005. Kein automatischer Umbau beim Dienststart.
+- Für die Bankverwaltung eine eigene Laufzeitrolle ohne Eigentümerrechte verwenden. Sie braucht Datenbankverbindung, Schemanutzung, `SELECT(version)` auf `aq_booking_schema` und `SELECT, INSERT` auf `aq_bank_revisions`. Keine Rechte auf Gast- oder Buchungsdaten und keine weiteren geerbten Rechte. Die Laufzeitrolle des Gastdienstes erhält auf der Banktabelle ausschließlich `SELECT` sowie auf `aq_guest_bank_bindings` nur die nötigen Lese- und Einfügerechte. Die Konfiguration am realen PostgreSQL separat prüfen.
+- [Bankverwaltung](../server/booking/bank-start.mjs) unter eigener Systemidentität mit `node server/booking/bank-start.mjs` starten. Ein Prozess auf Loopback. Er verwendet `BOOKING_ORIGIN` mit der privaten HTTPS-Adresse ohne abschließenden Schrägstrich, `BOOKING_ADMIN_USER`, `BOOKING_ADMIN_PASSWORD`, `AQUAMARIN_BANK_PORT` und `AQUAMARIN_BANK_DATABASE_URL` für die gesonderte Rolle. Keine Smoobu-, SMTP- oder Pilotzugänge mitgeben.
+- Für Iris über den gesicherten persönlichen Zugangsweg ein unabhängiges, langes Passwort einrichten. Der [Einrichtungshelfer](../server/booking/bank-admin.mjs) `makeOwnerVerifier` verarbeitet mindestens 16 Zeichen ausschließlich im vertrauenswürdigen Einrichtungsprozess. Nur der gesalzene scrypt-Prüfwert kommt als `AQUAMARIN_BANK_OWNER_VERIFIER` zum Bankdienst. Keine Eingabe in Chat, Befehlszeilen oder Protokolle.
+- Für Bank- und Gastdienst denselben gesonderten, zufällig erzeugten 32-Byte-Schlüssel als `AQUAMARIN_BANK_KEY` in Base64 aus der geschützten Secret-Ablage beziehen. Vom Datenbankabzug getrennt sichern. Die [Speicherung](../server/booking/bank.mjs) verwendet AES-256-GCM mit frischem Zufallswert je Fassung und bindet die Versionsnummer in die Echtheitsprüfung ein. Kein Überschreiben des Schlüssels bei laufendem Betrieb. Vor einem Schlüsselwechsel vollständige Umverschlüsselung aller benötigten Fassungen und Rückweg getrennt erproben.
+- Am privaten HTTPS-Proxy nur den exakten Pfad `/pilot/manage/bankverbindung` und dessen Unterpfade an den Bankdienst leiten. Der Rest der Hafenmeisterei bleibt beim bisherigen Dienst. Kein öffentlicher Durchlass über die Website, kein Cache, keine Protokollierung von Anmeldedaten, Cookies, URL-Parametern oder Nutzdaten. Host und Origin prüfen, Größen- und Ratenlimits auch am Proxy vorsehen.
+- Vor Übergabe den Zugang mit und ohne Berechtigung, sichere Cookies, die Funktion der getrennten Rollen und das Ausbleiben von Daten in Logs kontrollieren. Danach Iris die geschützte Eingabe ermöglichen. Vor Freischaltung der Buchung die Entschlüsselung und Vollständigkeit des hinterlegten Kontos ohne Ausgabe der Daten prüfen. Zusätzlich bleiben die [Betriebsnachweise](714G-Betriebspruefung.md) und die [Versandprüfung](714G-Gastpost.md) erforderlich.
+
+## Grenzen und Nachweise
+
+Die Inhaberfreigabe gilt höchstens fünf Minuten für eine Sitzung und einen Speicherversuch. Nach fünf Fehlversuchen greift eine vorübergehende Sperre. Nur identisch geprüfte Angaben mit ausdrücklicher Bestätigung können gespeichert werden. Korrektur, Abbruch, Ablauf oder ein paralleler Wechsel verhindern das Speichern einer veralteten Ansicht. Fehler beim Entschlüsseln führen zu einer Sperre. Der Gastdienst braucht eine lesbare Version und darf bei beschädigten Altständen keine neuere Verbindung einsetzen.
+
+Die IBAN-Prüfung umfasst Land, Länge, nationale Zeichenstruktur und Modulo 97 gemäß [Swift IBAN Registry, Ausgabe 103](https://www.swift.com/sites/default/files/files/iban-registry_4.pdf). Der optionale [BIC](https://www.swift.com/standards/data-standards/bic-business-identifier-code) wird auf sein Format geprüft. Die Eingabe des Kontoinhabers verwendet lateinische Schrift und gebräuchliche Satzzeichen für die eingebettete PDF-Schrift. Kontoexistenz, Kontoinhaberschaft und tatsächliche Zuordnung einer Bank lassen sich so nicht prüfen.
+
+`node --test scripts/booking/g4-bank.test.mjs` prüft lokal mit PGlite und zufällig erzeugten Zugangsdaten die Rollen, Verschlüsselung, Wiederherstellung, Sitzungsbindung, Fehlerfälle und die Bedienung in Chromium bei 1280, 390 und 320 Pixeln. Versand, Anbieterzugriff, echte Konten und Produktivdaten bleiben ausgeschlossen. Die Nachweise für das reale System, insbesondere die sichere persönliche Einrichtung und die externe Sicherung, sind offen.
+
+Bei Rückkehr zum vorherigen Programmstand die private Bankroute sperren und den neuen Dienst anhalten. Die Datenbank, sämtliche zugeordneten Fassungen, den Schlüssel und neuere Buchungen erhalten. Keine ältere Sicherung über den aktuellen Bestand schreiben und keinen Versand neu auslösen.

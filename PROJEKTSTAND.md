@@ -1,5 +1,7 @@
 # Projektstand – Haus Aquamarin
 
+23.12.2026 · [7.14-G.4 · Lokale Prüfung und offene Betriebsnachweise](docs/714G4-Abnahme.md). Grundlage `b02ac76`, Sicherung `sicherung/2026-12-23-vor-714g4-b02ac76`. Der neue Zweig `work/7.14-g4-abschluss` enthält die geschützte Bankverwaltung, die Tariffortschreibung und die Gästefassung des Reiseführers. Keine Veröffentlichung oder Freischaltung.
+
 23.12.2026 · [7.14-G · Direktbuchung für sieben Apartments](docs/714G-Direktbuchung.md) · [Gastbestätigung](docs/714G-Gastpost.md) · [Betriebsabnahme ausstehend](docs/714G-Betriebspruefung.md). Entwicklung auf Basis von `1a3406e`. Sämtliche öffentlichen Gastabschlüsse und der eigene Bestätigungsversand bleiben gesperrt.
 
 Ergänzungen vom 14.12.2026 · [Abnahme 7.14-B.1](PROJEKTSTAND-7.14-B.1.md) · [Vorbereitung 7.14-C](docs/SAPHIR-714-C.md)

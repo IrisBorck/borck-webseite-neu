@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {createServer} from 'node:http';
 import {resolve,sep} from 'node:path';
-import {chromium} from 'playwright';
+import {chromium,webkit} from 'playwright';
 import executable from '@sparticuz/chromium';
 import {guestSimulation} from '../../server/booking/guest-runtime.mjs';
 import {apartmentBooking} from '../../src/data/booking-policy.mjs';
@@ -15,7 +15,9 @@ const root=resolve(process.argv[2]||'dist-guest');
 const apartments=Object.keys(apartmentBooking);
 assert.equal(apartments.length,7);
 const clock=()=>new Date('2026-12-23T12:00:00Z');
-const browser=await chromium.launch({executablePath:await executable.executablePath(),
+const browser=process.env.AQ_TEST_WEBKIT==='1'
+  ?await webkit.launch({headless:true,executablePath:webkit.executablePath()})
+  :await chromium.launch({executablePath:await executable.executablePath(),
  args:[...executable.args.filter(x=>!['--single-process','--disable-web-security'].includes(x)),'--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
 
 async function exercise(width,height){
@@ -31,18 +33,28 @@ async function exercise(width,height){
   send:async msg=>{sent.push(msg);return {accepted:true};}});
  const {server,provider}=runtime;
  listener.on('request',(req,res)=>{
+  if(req.method==='POST'){
+   assert.equal(req.headers.origin,origin);
+   assert.ok(!req.headers.referer||req.headers.referer===origin+'/','Never forward journey or contact parameters.');
+  }
   server.emit('request',req,res);
  });
  const context=await browser.newContext({locale:'de-DE',timezoneId:'Europe/Berlin',
   reducedMotion:'reduce',viewport:{width,height},hasTouch:width<600});
  const errors=[];
- let posts=0,statusChecks=0,rateCalls=0,calendarCalls=0;
+ let posts=0,statusChecks=0,rateCalls=0,calendarCalls=0,guestCopyOnly=false;
  try{
   await context.route('**/*',async route=>{
    try{
     const req=route.request(),url=new URL(req.url());
     if(url.origin===origin&&url.pathname.startsWith('/buchung/')){
      assert.equal(url.search,'');
+     // Final copy check only. Intercept the simulated loopback session and
+     // explicitly forbid posting an order while inspecting the release UI.
+     if(guestCopyOnly){
+      assert.notEqual(url.pathname,'/buchung/bookings');
+      if(url.pathname==='/buchung/session')return await route.fulfill({response:await route.fetch(),json:{simulation:false}});
+     }
      if(url.pathname==='/buchung/bookings')posts++;
      if(url.pathname==='/buchung/status')statusChecks++;
      if(url.pathname==='/buchung/quotes'){
@@ -232,6 +244,23 @@ async function exercise(width,height){
   assert.deepEqual(await runtime.flush(),[]);
   assert.equal(statusChecks,1);
   assert(rateCalls>=7&&calendarCalls>=7);
+  const postsBeforeCopyCheck=posts;
+  guestCopyOnly=true;
+  await page.goto(origin+'/apartments/topas/?arrival=2027-03-22&departure=2027-03-29&guests=2&adults16=2&children3to15=0&infants2=0');
+  await el('[data-guest-start]').click();
+  await consent.waitFor();
+  assert.match(await submit.textContent(),/Zahlungspflichtig buchen/);
+  assert.doesNotMatch(await el('[data-guest-apartment]').textContent(),/Simulation|Vorschau|Serverangebot|erfunden|Testdaten|noch offen/);
+  for(const kind of ['terms','privacy']){
+   await el('[data-open=booking-summary-'+kind+']').click();
+   const dialog=el('#booking-summary-'+kind);
+   await dialog.waitFor();
+   assert.match(await dialog.textContent(),kind==='terms'?/90 % des vereinbarten Unterkunftspreises/:/Telefonnummer/);
+   assert(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth));
+   await dialog.locator('.dialog-close').click();
+  }
+  assert.equal(posts,postsBeforeCopyCheck);
+  assert.deepEqual(errors,[]);
   console.log(width+' × '+height+' · 7 Gastabschlüsse, 7 eindeutige Testreservierungen, 7 simulierte Bestätigungen mit PDF.');
  }catch(error){throw errors[0]??error;}
  finally{await context.close();listener.close();await runtime.db.close();}

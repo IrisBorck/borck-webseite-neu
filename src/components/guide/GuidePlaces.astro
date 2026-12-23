@@ -5,7 +5,7 @@ import {guestLink, type localGuide, type Place} from '../../data/guide-source';
 import '../../styles/guide-places.css';
 
 interface Props {guide: NonNullable<ReturnType<typeof localGuide>>}
-const {catalog,edition,map}=Astro.props.guide;
+const {catalog,edition}=Astro.props.guide;
 const {categories,gastroCategories,places,homeXY}=catalog;
 const base=import.meta.env.BASE_URL.replace(/\/$/,'');
 const selected=edition.suggestion;
@@ -27,9 +27,9 @@ const items=places.map((p,i)=>{
   return {...p,num:i+1,labels,distance};
 }).sort((a,b)=>(a.airKm??Infinity)-(b.airKm??Infinity)||a.name.localeCompare(b.name,'de'));
 ---
-<section id="tipps" aria-labelledby="tips" tabindex="-1" data-limit={edition.listLimit}>
+<section id="tipps" aria-labelledby="tips" tabindex="-1" data-limit="6">
   <h2 id="tips">Ausflug finden</h2>
-  <p>Such dir eine Kategorie aus oder schau auf die Büsum-Karte.</p>
+  <p>Was möchtest du heute in Büsum und Umgebung entdecken?</p>
   <div class="guide-filters" hidden>
     <label>Thema<select id="theme">
       <option value="alle">Alle Themen</option>
@@ -59,7 +59,7 @@ const items=places.map((p,i)=>{
       <div class="picture-map">
         <div class="map-frame" role="region" aria-label="Büsumer Ortsausschnitt" tabindex="0">
           <div class="mapstage">
-            <img class="map-image" src={map} alt="Ortskarte von Büsum mit Familienlagune und Hafen" width="800" height="510" draggable="false" />
+            <img class="map-image" src={base+'/images/guide-buesum.svg'} alt="Schematische Karte von Büsum mit Familienlagune und Hafen" width="800" height="510" draggable="false" />
             <button type="button" class="guide-pin home-pin" data-point={homeXY.join(',')} data-house aria-label={house.name} title={house.name}>
               <img src={base+'/images/logo.png'} alt="" height="34" width="34" />
             </button>
@@ -73,7 +73,7 @@ const items=places.map((p,i)=>{
           <button type="button" aria-label="Karte verkleinern" id="minus" disabled>−</button>
           <button type="button" aria-label="Karte zurücksetzen" id="reset">↺</button>
         </div>
-        <a class="map-credit" href={guestLink(catalog.mapCreditUrl)} rel="noopener noreferrer external" referrerpolicy="no-referrer" target="_blank">{catalog.mapCredit}</a>
+        <a class="map-credit" href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer external" referrerpolicy="no-referrer" target="_blank">© OpenStreetMap-Mitwirkende · ODbL</a>
       </div>
       <p class="byline" id="mapnote"></p>
       <details id="more-map" hidden><summary>Weitere Treffer als Liste</summary><div id="map-extra"></div></details>
@@ -81,7 +81,7 @@ const items=places.map((p,i)=>{
     <section id="guide-list" aria-labelledby="results-title">
       <div class="list-head"><h3 id="results-title">Ausflugsziele</h3><span role="status" class="guide-count" aria-atomic="true"></span></div>
       <div id="results">
-        {items.map(p=><details class="guide-entry" data-id={p.id} data-area={p.area} data-km={p.airKm??undefined}
+        {items.map(p=><details class="guide-entry" id={'tipp-'+p.id} data-id={p.id} data-area={p.area} data-km={p.airKm??undefined}
           data-topics={p.tags.join(' ')} data-food={p.gastro?.categories.join(' ')} data-mapped={p.mapXY?'yes':'no'}>
           <summary class="guide-row">
             <span aria-hidden="true" class="guide-number">{p.mapXY?p.num:'·'}</span>

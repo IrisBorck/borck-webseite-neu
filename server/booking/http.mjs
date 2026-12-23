@@ -7,8 +7,8 @@ import {readFile} from 'node:fs/promises';
 import {BookingError,SCOPE} from './domain.mjs';
 const assets=new Map([['/pilot/',['index.html','text/html; charset=utf-8']],['/pilot/app.js',['app.js','text/javascript; charset=utf-8']],['/pilot/style.css',['style.css','text/css; charset=utf-8']]]);
 export async function createBookingServer({service,config}){
- const files=new Map(await Promise.all([...assets].map(async([path,[name,type]])=>[path,{body:await readFile(new URL('ui/'+name,import.meta.url)),type}])));
- const expected=createHash('sha256').update('Basic '+Buffer.from(config.user+':'+config.password).toString('base64')).digest();
+ const files=service.bank?null:new Map(await Promise.all([...assets].map(async([path,[name,type]])=>[path,{body:await readFile(new URL('ui/'+name,import.meta.url)),type}])));
+ const expected=service.bank?null:createHash('sha256').update('Basic '+Buffer.from(config.user+':'+config.password).toString('base64')).digest();
  const routes=protectedRoutes(service,config);
  let assetReads=0;
  let active=0,count=0,start=Date.now(),authFailures=0;
@@ -19,7 +19,7 @@ export async function createBookingServer({service,config}){
   if(authFailures>=20)return send(429,{error:'busy'});
   const supplied=createHash('sha256').update(req.headers.authorization||'').digest();
   const role=routes.role(req,(req.url||'').split('?')[0]);
-  if(role===false||(role===null&&!timingSafeEqual(expected,supplied))){authFailures++;return send(401,{error:'authentication_required'},undefined,{'WWW-Authenticate':'Basic realm="Aquamarin Buchungstest", charset="UTF-8"'});}
+  if(role===false||(role===null&&(!expected||!timingSafeEqual(expected,supplied)))){authFailures++;return send(401,{error:'authentication_required'},undefined,{'WWW-Authenticate':'Basic realm="Aquamarin Buchungstest", charset="UTF-8"'});}
   const staticAsset=role==='direct'&&req.method==='GET'&&req.url.startsWith('/borck-webseite-neu/');
   if(staticAsset?assetReads>=64:(active>=4||count>=100))return send(429,{error:'busy'});
   if(staticAsset)assetReads++;else{count++;active++;}
@@ -32,7 +32,7 @@ export async function createBookingServer({service,config}){
    if(req.headers['content-type']!=='application/json')throw new BookingError('request_content_type',403);
    if(req.headers['x-aquamarin-request']!=='booking')throw new BookingError('request_marker',403);
    let bytes=0;const chunks=[];
-   for await(const chunk of req){bytes+=chunk.length;if(bytes>(role?65536:8192))throw new BookingError('body_too_large',413);chunks.push(chunk);}
+   for await(const chunk of req){bytes+=chunk.length;if(bytes>(service.bank?4096:role?65536:8192))throw new BookingError('body_too_large',413);chunks.push(chunk);}
    let body;try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new BookingError('invalid_json');}
    return body;
    }

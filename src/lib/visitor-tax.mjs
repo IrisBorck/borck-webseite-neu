@@ -1,4 +1,4 @@
-import { taxTariffs, tariffForDate, taxCategories, unknownTariff } from '../data/visitor-tax.mjs';
+import { taxTariffs, tariffForDate, taxSeason, taxCategories, unknownTariff } from '../data/visitor-tax.mjs';
 const DAY = 86400000;
 function parseDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -19,8 +19,7 @@ export function calculateVisitorTax({ arrival, departure, categories, children }
   for (let time = start.getTime(); time <= end.getTime(); time += DAY) {
     const date = new Date(time), year = date.getUTCFullYear(), tariff = tariffForDate(date.toISOString().slice(0,10), tariffs);
     if (!tariff) return { unavailable: unknownTariff };
-    const mmdd = (date.getUTCMonth() + 1) * 100 + date.getUTCDate();
-    const season = tariff.highPeriods.some(([from, to]) => mmdd >= from && mmdd <= to) ? 'high' : 'low';
+    const season = taxSeason(tariff, date);
     const key = `${year}-${tariff.id}-${season}`;
     if (!groups.has(key)) groups.set(key, { year, season, tariffId: tariff.id, tariff, days: 0 });
     groups.get(key).days++;

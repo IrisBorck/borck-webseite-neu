@@ -40,10 +40,30 @@ test('2027/2028 und Schaltjahr', () => {assert.equal(calc('2027-12-31','2028-01-
 test('Jährliche Obergrenze wird am Jahreswechsel neu begonnen', () => assert.equal(calc('2026-12-01','2027-02-28').cents,20720));
 test('Langer Aufenthalt: Jahresobergrenzen, sichtbare Korrektur', () => { const r=calc('2026-06-01','2026-07-15',['regular','gdb80']); assert.equal(r.cents,19040); for(const p of r.people) assert.equal(p.cents,p.lines.reduce((s,l)=>s+l.cents,0)+p.caps.reduce((s,c)=>s+c.cents,0)); });
 test('Künftige Tarifversion gilt taggenau', () => {
- const next={...taxTariffs[0],id:'test-next',validFrom:'2027-01-01',high:{regular:500,reduced:300}};
- const result=calculate({arrival:'2026-12-31',departure:'2027-01-01',categories:['regular'],children:0},[...taxTariffs,next]);
+ const next={...taxTariffs[0],id:'test-next',validFrom:'2027-01-01',validUntil:null,high:{regular:500,reduced:300}};
+ const result=calculate({arrival:'2026-12-31',departure:'2027-01-01',categories:['regular'],children:0},[taxTariffs[0],next]);
  assert.equal(result.cents,900);
 });
 test('Explizite Tariflücke liefert keine Teilsumme', () => assert.ok(calculate({arrival:'2026-12-31',departure:'2027-01-01',categories:['regular'],children:0},[{...taxTariffs[0],validUntil:'2027-01-01'}]).unavailable));
+test('2027 Fortschreibung, An- und Abreise, keine doppelte Ermäßigung', () => {
+ const r=calc('2026-12-31','2027-01-01',['regular','mobility','companion-reduced','blind-help','companion-exempt'],1);
+ assert.deepEqual(r.seasons.map(s=>s.tariffId),['buesum-2026-01-01','buesum-2027-fortschreibung']);
+ assert.deepEqual(r.people.map(p=>p.cents),[800,560,560,0,0,0]);
+});
+test('Topas 8.–15. März 2027, zwei Erwachsene und Kinder', () => {
+ const r=calc('2027-03-08','2027-03-15',['regular','regular'],2);
+ assert.equal(r.nights,7);assert.equal(r.days,8);assert.equal(r.cents,4480);
+});
+test('2027 Jahresgrenzen je Person, regulär und ermäßigt', () => {
+ const r=calc('2027-01-01','2027-12-31',['regular','mobility','blind-help'],1);
+ assert.deepEqual(r.people.map(p=>p.cents),[11200,7840,0,0]);
+});
+test('Spätere Änderung am Abreisetag, Lücke und uneindeutige Jahresgrenze', () => {
+ const stay={arrival:'2027-06-30',departure:'2027-07-01',categories:['regular'],children:0};
+ const next={...taxTariffs[1],id:'test',validFrom:stay.departure,validUntil:'2027-07-02',high:{regular:510,reduced:300}};
+ assert.equal(calculate(stay,[next,...taxTariffs]).cents,910);
+ assert.ok(calculate({...stay,departure:'2027-07-02'},[...taxTariffs,next]).unavailable);
+ assert.ok(calculate(stay,[...taxTariffs,{...next,annual:{regular:12500,reduced:8000}}]).unavailable);
+});
 for (const [name, fn] of tests) { fn(); console.log(`✓ ${name}`); }
 console.log(`${tests.length} Kurabgaben-Prüfungen erfolgreich.`);

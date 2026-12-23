@@ -1,16 +1,18 @@
+import {bankKey,loadBank} from './bank.mjs';
 import {readFile} from 'node:fs/promises';
 import {guestApartments} from '../../src/lib/guest-apartments.mjs';
 import {publicOrigin} from '../../src/data/site.mjs';
-import {validDate} from '../../src/lib/travel-search.mjs';
 import {termsVersion} from './direct.mjs';
 import {requireThat,positiveId} from './domain.mjs';
-import {GuestService,GuestSimulationProvider} from './guest-service.mjs';
+import {GuestService,GuestSimulationProvider,guestTariffThrough} from './guest-service.mjs';
 import {GuestStore,createGuestServer} from './guest-http.mjs';
 import {smtpSender,processMail} from './guest-delivery.mjs';
 import {migration,runtime} from './runtime.mjs';
 import {websiteChannelId} from './config.mjs';
 
-export const guestMigration=async()=>await migration()+'\n'+await readFile(new URL('migrations/006.sql',import.meta.url),'utf8');
+export const guestMigration=async()=>await migration()+'\n'+(await Promise.all(
+ ['006','007','008'].map(v=>readFile(new URL('migrations/'+v+'.sql',import.meta.url),'utf8'))
+ )).join('\n');
 
 export function cutover(env){
  const ids=guestApartments(env.AQUAMARIN_GUEST_APARTMENTS);
@@ -22,7 +24,7 @@ export function cutover(env){
    env.AQUAMARIN_MAIL_RELEASE==='confirmed'&&env.AQUAMARIN_OPERATIONS==='D1-F-F1-G4'&&
    positiveId(env.SMOOBU_CUSTOMER_ID)&&env.SMOOBU_API_KEY&&env.SMOOBU_API_SECRET&&
    ['major','minor'].includes(env.SMOOBU_PRICE_UNIT)&&!env.BOOKING_READ_SOCKET&&
-   !env.BOOKING_SIMULATION_DIRECTORY&&validDate(env.AQUAMARIN_TARIFF_THROUGH),'release_required',503);
+   !env.BOOKING_SIMULATION_DIRECTORY&&guestTariffThrough(env),'release_required',503);
  return Object.freeze(Object.fromEntries(ids.map(id=>{
   const r=releases[id];
   requireThat(r&&positiveId(r.template)&&r.channel===websiteChannelId(env)&&r.formVerified===true&&
@@ -66,20 +68,37 @@ export async function recoverGuests({store,service,policies}){
  return (await service.reconcile(jobs.rows[0].id)).state;
 }
 
+export function guestDatabaseStatus(db){
+ return db.query(`SELECT current_database() AS name FROM aq_booking_schema WHERE version=8
+   AND NOT has_any_column_privilege('aq_booking_schema','INSERT,UPDATE')
+   AND NOT has_table_privilege('aq_booking_schema','TRUNCATE,DELETE,TRIGGER')
+   AND (SELECT count(*) FROM aq_booking_schema WHERE version BETWEEN 1 AND 8)=8
+   AND has_table_privilege('aq_bank_revisions','SELECT')
+   AND NOT has_table_privilege('aq_bank_revisions','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
+   AND NOT has_any_column_privilege('aq_bank_revisions','INSERT,UPDATE')
+   AND has_table_privilege('aq_guest_bank_bindings','SELECT')
+   AND has_table_privilege('aq_guest_bank_bindings','INSERT')
+   AND NOT has_table_privilege('aq_guest_bank_bindings','UPDATE,DELETE,TRUNCATE,TRIGGER')
+   AND NOT has_any_column_privilege('aq_guest_bank_bindings','UPDATE')`);
+}
+
 export async function startGuest(env){
  const policies=cutover(env);
  const apartments=Object.keys(policies);
  if(!apartments.length)throw Error('guest_disabled');
+ bankKey(env).fill(0);
  const send=smtpSender(env);
  const port=Number(env.AQUAMARIN_GUEST_PORT);
  requireThat(Number.isInteger(port)&&port>=1024&&port<65536,'invalid_port',503);
  const {db,provider,close}=await runtime(env);
  try{
-  const verified=await db.query('SELECT current_database() AS name FROM aq_booking_schema WHERE version=6');
+  const verified=await guestDatabaseStatus(db);
   requireThat(verified.rows[0]?.name==='aquamarin_guest','guest_schema_required',503);
+  const bankEnv={AQUAMARIN_BANK_KEY:env.AQUAMARIN_BANK_KEY};
+  await loadBank(db,bankEnv); // Missing, unreadable or invalid bank details keep checkout closed.
   const store=new GuestStore(db);
   const service=new GuestService({store,provider,apartments,env});
-  const server=createGuestServer({service,origin:publicOrigin,policies});
+  const server=createGuestServer({service,origin:publicOrigin,policies,bankEnv});
   let busy=false,reading=false;
   const recovery=setInterval(async()=>{
    if(reading)return;
@@ -95,7 +114,7 @@ export async function startGuest(env){
    if(busy)return;
    busy=true;
    try{
-    const states=await processMail({store,provider,policies,send,approved:true});
+    const states=await processMail({store,provider,policies,send,approved:true,bankEnv});
     if(states.some(s=>s!=='accepted'))console.warn('Gastpost prüfen.');
    }catch{console.error('Gastpost vorübergehend ungeklärt.');}
    finally{busy=false;}

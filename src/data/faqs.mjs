@@ -19,7 +19,7 @@ export default [
     name: "Ist Direktbuchung möglich?",
     acceptedAnswer: {
       "@type": "Answer",
-      text: `<p>Ja, du kannst direkt bei mir buchen. Prüfe zuerst deine Reisedaten bei der gewünschten Wohnung. Die Preisprüfung, eine Anfrage oder eine Simulation reservieren nichts.</p><p>Wenn du lieber persönlich buchen möchtest, <a href="tel:${house.telephone}">ruf mich gern an</a>.</p>`
+      text: `<p>Ja, du kannst direkt bei mir buchen. Prüfe zuerst deine Reisedaten bei der gewünschten Wohnung. Preisprüfung und Anfrage reservieren nichts.</p><p>Wenn du lieber persönlich buchen möchtest, <a href="tel:${house.telephone}">ruf mich gern an</a>.</p>`
     }
   },
   {

@@ -1,0 +1,555 @@
+[
+  {
+    "title": "Adventsfahrt ab Büsum",
+    "category": "Schiff",
+    "town": "Büsum",
+    "venue": "Ankerplatz, Hafenbecken 2 am Fischerkai",
+    "description": "Eine etwa einstündige Küstenrunde im Advent. Tickets über die Reederei.",
+    "organizerUrl": "https://www.adler-eils.de/schiffstouren/winterfahrten.html",
+    "statusUrl": "https://www.adler-eils.de/reiseinformationen/fahrplanaenderungen/",
+    "dates": [
+      {
+        "id": "adventsfahrt-2026-12-20",
+        "firstDate": "2026-12-20",
+        "startTime": "14:00"
+      }
+    ]
+  },
+  {
+    "title": "Watt für Einsteiger",
+    "category": "Natur",
+    "town": "Büsum",
+    "venue": "Deich beim Leuchtturm",
+    "description": "Kurze geführte Wattwanderung, etwa eine Stunde. Ticket oder Anmeldung über die Schutzstation. Hunde können bei dieser Tour nicht mit.",
+    "organizerUrl": "https://www.schutzstation-wattenmeer.de/unsere-stationen/buesum/veranstaltungen-watt-erleben/watt-fuer-einsteiger-kurze-wattwanderung-in-buesum/",
+    "dates": [
+      {
+        "id": "watt-einstieg-2026-12-20",
+        "firstDate": "2026-12-20",
+        "startTime": "14:00"
+      },
+      {
+        "id": "watt-einstieg-2027-01-04",
+        "firstDate": "2027-01-04",
+        "startTime": "14:00"
+      },
+      {
+        "id": "watt-einstieg-2027-01-13",
+        "firstDate": "2027-01-13",
+        "startTime": "09:30"
+      },
+      {
+        "id": "watt-einstieg-2027-01-18",
+        "firstDate": "2027-01-18",
+        "startTime": "12:00"
+      }
+    ]
+  },
+  {
+    "title": "Winterfahrt nach Helgoland",
+    "category": "Schiff",
+    "town": "Büsum",
+    "venue": "Ankerplatz, Hafenbecken 2 am Fischerkai",
+    "description": "Hin mit dem Katamaran, Rückfahrt ab Helgoland um 16 Uhr. Eine geführte Kegelrobben-Tour kannst du separat dazubuchen. Die Fahrt zu den Seehundsbänken ist ein eigener Ausflug.",
+    "organizerUrl": "https://www.adler-eils.de/schiffstouren/winterfahrten.html",
+    "statusUrl": "https://www.adler-eils.de/reiseinformationen/fahrplanaenderungen/",
+    "dates": [
+      {
+        "id": "helgoland-winter-2026-12-28",
+        "firstDate": "2026-12-28",
+        "startTime": "09:45"
+      },
+      {
+        "id": "helgoland-winter-2026-12-29",
+        "firstDate": "2026-12-29",
+        "startTime": "09:45"
+      },
+      {
+        "id": "helgoland-winter-2026-12-30",
+        "firstDate": "2026-12-30",
+        "startTime": "09:45"
+      }
+    ]
+  },
+  {
+    "title": "Fahrt zu den Seehundsbänken",
+    "category": "Schiff",
+    "town": "Büsum",
+    "venue": "Ankerplatz, Hafenbecken 2 am Fischerkai",
+    "description": "Mit der Ol Büsum hinaus ins Wattenmeer. Rund zwei bis zweieinhalb Stunden. Tickets direkt bei der Reederei.",
+    "organizerUrl": "https://www.adler-eils.de/schiffstouren/winterfahrten.html",
+    "statusUrl": "https://www.adler-eils.de/reiseinformationen/fahrplanaenderungen/",
+    "dates": [
+      {
+        "id": "seehundsbaenke-winter-2026-12-28",
+        "firstDate": "2026-12-28",
+        "startTime": "10:30"
+      },
+      {
+        "id": "seehundsbaenke-winter-2026-12-29",
+        "firstDate": "2026-12-29",
+        "startTime": "11:00"
+      },
+      {
+        "id": "seehundsbaenke-winter-2026-12-30",
+        "firstDate": "2026-12-30",
+        "startTime": "11:00"
+      },
+      {
+        "id": "seehundsbaenke-winter-2026-12-31",
+        "firstDate": "2026-12-31",
+        "startTime": "11:00"
+      }
+    ]
+  },
+  {
+    "title": "Küstenfahrt vor Büsum",
+    "category": "Schiff",
+    "town": "Büsum",
+    "venue": "Ankerplatz, Hafenbecken 2 am Fischerkai",
+    "description": "Schau mit der Ol Büsum eine Stunde lang vom Wasser auf Büsum. Tickets direkt bei der Reederei.",
+    "organizerUrl": "https://www.adler-eils.de/schiffstouren/winterfahrten.html",
+    "statusUrl": "https://www.adler-eils.de/reiseinformationen/fahrplanaenderungen/",
+    "dates": [
+      {
+        "id": "kuestenfahrt-winter-2026-12-28",
+        "firstDate": "2026-12-28",
+        "startTime": "13:30"
+      },
+      {
+        "id": "kuestenfahrt-winter-2026-12-29",
+        "firstDate": "2026-12-29",
+        "startTime": "14:00"
+      },
+      {
+        "id": "kuestenfahrt-winter-2026-12-30",
+        "firstDate": "2026-12-30",
+        "startTime": "14:00"
+      },
+      {
+        "id": "kuestenfahrt-winter-2026-12-31",
+        "firstDate": "2026-12-31",
+        "startTime": "14:00"
+      }
+    ]
+  },
+  {
+    "title": "Wattwanderung – Weltnaturerbe Wattenmeer",
+    "category": "Natur",
+    "town": "Büsum",
+    "venue": "Deich vor dem Leuchtturm, Südstrand 7A",
+    "description": "Geführte Tour von etwa zwei Stunden. Ticket online oder vorher per Mail/Telefon anmelden (04834 8730). Unter 18 Jahren brauchst du eine erwachsene Begleitperson. Hunde bleiben bei dieser Tour zu Hause. Bei Wattrollstuhl vorher das Team fragen.",
+    "organizerUrl": "https://www.schutzstation-wattenmeer.de/unsere-stationen/buesum/veranstaltungen-watt-erleben/wattwanderung-in-buesum-weltnaturerbe-wattenmeer/",
+    "dates": [
+      {
+        "id": "watt-weltnaturerbe-2026-12-29",
+        "firstDate": "2026-12-29",
+        "startTime": "10:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2026-12-30",
+        "firstDate": "2026-12-30",
+        "startTime": "11:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-01-01",
+        "firstDate": "2027-01-01",
+        "startTime": "12:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-01-10",
+        "firstDate": "2027-01-10",
+        "startTime": "09:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-01-17",
+        "firstDate": "2027-01-17",
+        "startTime": "10:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-01-24",
+        "firstDate": "2027-01-24",
+        "startTime": "09:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-01-26",
+        "firstDate": "2027-01-26",
+        "startTime": "10:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-02-01",
+        "firstDate": "2027-02-01",
+        "startTime": "13:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-02-13",
+        "firstDate": "2027-02-13",
+        "startTime": "10:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-02-15",
+        "firstDate": "2027-02-15",
+        "startTime": "10:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-02-27",
+        "firstDate": "2027-02-27",
+        "startTime": "10:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-03-01",
+        "firstDate": "2027-03-01",
+        "startTime": "11:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-03-14",
+        "firstDate": "2027-03-14",
+        "startTime": "11:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-03-15",
+        "firstDate": "2027-03-15",
+        "startTime": "10:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-03-24",
+        "firstDate": "2027-03-24",
+        "startTime": "09:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-03-26",
+        "firstDate": "2027-03-26",
+        "startTime": "09:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-03-28",
+        "firstDate": "2027-03-28",
+        "startTime": "11:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-03-30",
+        "firstDate": "2027-03-30",
+        "startTime": "11:00"
+      },
+      {
+        "id": "watt-weltnaturerbe-2027-04-01",
+        "firstDate": "2027-04-01",
+        "startTime": "14:00"
+      }
+    ]
+  },
+  {
+    "title": "Neujahrsanbaden",
+    "category": "Sport",
+    "town": "Büsum",
+    "venue": "Watt-Tribüne, Anmeldung Meerzeit",
+    "description": "Programm ab 14 Uhr, Anmeldung ab 16 Uhr in der Meerzeit, gemeinsames Anbaden um 18 Uhr geplant. Auch Zuschauen möglich. Bad und Sauna sind an diesem Tag nur für die Veranstaltung geöffnet. Wetter und Teilnahmehinweise prüfen.",
+    "organizerUrl": "https://www.tsv-buesum.de/index.php?action=pjActionView&controller=pjLoad&id=187",
+    "dates": [
+      {
+        "id": "neujahrsanbaden-2027-01-01",
+        "firstDate": "2027-01-01",
+        "startTime": "14:00"
+      }
+    ]
+  },
+  {
+    "title": "360 Grad Wattenmeer – Nationalpark und Weltnaturerbe",
+    "category": "Natur",
+    "town": "Büsum",
+    "venue": "Watt’n Hus, Südstrand 11",
+    "description": "Vortrag über die Natur der Nordsee und ihre Gezeiten. Die Teilnahme ist kostenlos und Spenden sind willkommen.",
+    "organizerUrl": "https://www.schutzstation-wattenmeer.de/unsere-stationen/buesum/veranstaltungen-watt-erleben/vortrag-360-grad-wattenmeer-nationalpark-weltnaturerbe/",
+    "dates": [
+      {
+        "id": "watt-vortrag-360-2027-01-08",
+        "firstDate": "2027-01-08",
+        "startTime": "14:00"
+      },
+      {
+        "id": "watt-vortrag-360-2027-01-15",
+        "firstDate": "2027-01-15",
+        "startTime": "14:00"
+      },
+      {
+        "id": "watt-vortrag-360-2027-01-29",
+        "firstDate": "2027-01-29",
+        "startTime": "14:00"
+      },
+      {
+        "id": "watt-vortrag-360-2027-02-05",
+        "firstDate": "2027-02-05",
+        "startTime": "14:00"
+      },
+      {
+        "id": "watt-vortrag-360-2027-02-12",
+        "firstDate": "2027-02-12",
+        "startTime": "14:00"
+      },
+      {
+        "id": "watt-vortrag-360-2027-02-19",
+        "firstDate": "2027-02-19",
+        "startTime": "14:00"
+      },
+      {
+        "id": "watt-vortrag-360-2027-02-26",
+        "firstDate": "2027-02-26",
+        "startTime": "14:00"
+      },
+      {
+        "id": "watt-vortrag-360-2027-03-05",
+        "firstDate": "2027-03-05",
+        "startTime": "14:00"
+      },
+      {
+        "id": "watt-vortrag-360-2027-03-12",
+        "firstDate": "2027-03-12",
+        "startTime": "14:00"
+      },
+      {
+        "id": "watt-vortrag-360-2027-03-19",
+        "firstDate": "2027-03-19",
+        "startTime": "14:00"
+      },
+      {
+        "id": "watt-vortrag-360-2027-03-26",
+        "firstDate": "2027-03-26",
+        "startTime": "14:00"
+      },
+      {
+        "id": "watt-vortrag-360-2027-04-02",
+        "firstDate": "2027-04-02",
+        "startTime": "14:00"
+      }
+    ]
+  },
+  {
+    "title": "Watt für Einsteiger",
+    "category": "Natur",
+    "town": "Büsum",
+    "venue": "Deich vor dem Leuchtturm, Südstrand 7A",
+    "description": "Geführte kurze Wattwanderung, etwa eine Stunde. Ticket online oder vorher per Mail/Telefon anmelden (04834 8730). Unter 18 Jahren brauchst du eine erwachsene Begleitperson. Hunde bleiben bei dieser Tour zu Hause. Bei Wattrollstuhl vorher das Team fragen.",
+    "organizerUrl": "https://www.schutzstation-wattenmeer.de/unsere-stationen/buesum/veranstaltungen-watt-erleben/watt-fuer-einsteiger-kurze-wattwanderung-in-buesum/",
+    "dates": [
+      {
+        "id": "watt-einstieg-2027-01-28",
+        "firstDate": "2027-01-28",
+        "startTime": "10:00"
+      },
+      {
+        "id": "watt-einstieg-2027-02-03",
+        "firstDate": "2027-02-03",
+        "startTime": "15:00"
+      },
+      {
+        "id": "watt-einstieg-2027-02-11",
+        "firstDate": "2027-02-11",
+        "startTime": "09:00"
+      },
+      {
+        "id": "watt-einstieg-2027-02-17",
+        "firstDate": "2027-02-17",
+        "startTime": "12:00"
+      },
+      {
+        "id": "watt-einstieg-2027-02-24",
+        "firstDate": "2027-02-24",
+        "startTime": "09:00"
+      },
+      {
+        "id": "watt-einstieg-2027-03-04",
+        "firstDate": "2027-03-04",
+        "startTime": "14:30"
+      },
+      {
+        "id": "watt-einstieg-2027-03-12",
+        "firstDate": "2027-03-12",
+        "startTime": "09:00"
+      },
+      {
+        "id": "watt-einstieg-2027-03-19",
+        "firstDate": "2027-03-19",
+        "startTime": "15:30"
+      }
+    ]
+  },
+  {
+    "title": "Legends at the Sea: Rea Garvey und Michael Schulte",
+    "category": "Musik",
+    "town": "Büsum",
+    "venue": "Watt-Tribüne am Hauptstrand",
+    "description": "Rea Garvey und Michael Schulte spielen an diesem Open-Air-Abend an der Nordsee. Programm und Tickets beim Veranstalter.",
+    "organizerUrl": "https://mewes-entertainment.de/konzerte-shows/legends-at-the-sea-2027-freitag",
+    "dates": [
+      {
+        "id": "legends-at-the-sea-2027-05-21",
+        "firstDate": "2027-05-21",
+        "startTime": "20:00"
+      }
+    ]
+  },
+  {
+    "title": "Legends at the Sea: BOSSE und Stefanie Heinzmann",
+    "category": "Musik",
+    "town": "Büsum",
+    "venue": "Watt-Tribüne am Hauptstrand",
+    "description": "BOSSE und Stefanie Heinzmann spielen an diesem Open-Air-Abend an der Nordsee. Programm und Tickets beim Veranstalter.",
+    "organizerUrl": "https://mewes-entertainment.de/konzerte-shows/legends-at-the-sea-2027-samstag",
+    "dates": [
+      {
+        "id": "legends-at-the-sea-2027-05-22",
+        "firstDate": "2027-05-22",
+        "startTime": "20:00"
+      }
+    ]
+  },
+  {
+    "title": "Meerzeit × In litore Poolparty",
+    "category": "Musik",
+    "town": "Büsum",
+    "venue": "Meerzeit Wellenbad, Südstrand 9",
+    "description": "Eine Nacht mit Musik am Wellenbecken und auf einer zweiten Tanzfläche, bis 01 Uhr am 6. Juni. Ab 18 Jahren mit Lichtbildausweis. Kauf die Tickets vorab beim Bad, es gibt keine Abendkasse.",
+    "organizerUrl": "https://meerzeit.mafis-digital.de/produkt/poolparty-meerzeit-x-in-litore-normalticket/",
+    "dates": [
+      {
+        "id": "meerzeit-poolparty-2027-06-05",
+        "firstDate": "2027-06-05",
+        "lastDate": "2027-06-06",
+        "startTime": "19:00",
+        "endTime": "01:00"
+      }
+    ]
+  },
+  {
+    "title": "In litore Music Festival",
+    "category": "Musik",
+    "town": "Westerdeichstrich",
+    "description": "Zwei Festivaltage in Westerdeichstrich. Einlass ab 18 Jahren. Für den genauen Zugang und das Tagesprogramm beim Veranstalter nachsehen.",
+    "organizerUrl": "https://inlitore.de/",
+    "dates": [
+      {
+        "id": "in-litore-2027-06-25",
+        "firstDate": "2027-06-25",
+        "lastDate": "2027-06-26"
+      }
+    ]
+  },
+  {
+    "title": "Büsumer Kutterregatta",
+    "category": "Hafenfest",
+    "town": "Büsum",
+    "venue": "Hafen",
+    "description": "Ein Hafenwochenende mit Kutterregatta. Die einzelnen Programmpunkte und die Startzeit des Rennens bitte beim Regattaverein prüfen.",
+    "organizerUrl": "https://www.regattaverein-buesum.de/",
+    "dates": [
+      {
+        "id": "kutterregatta-2027-07-16",
+        "firstDate": "2027-07-16",
+        "lastDate": "2027-07-18"
+      }
+    ]
+  },
+  {
+    "title": "Führung zur partiellen Sonnenfinsternis",
+    "category": "Familie & Kultur",
+    "town": "Albersdorf",
+    "description": "Eine Führung mit Blick in die Steinzeit und zum Himmel. Treffpunkt und Hinweise vorab auf der Seite des Steinzeitparks nachsehen.",
+    "organizerUrl": "https://steinzeitpark-dithmarschen.de/veranstaltung/fuehrung-zur-partiellen-sonnenfinsternis/",
+    "dates": [
+      {
+        "id": "sonnenfinsternis-2027-08-02",
+        "firstDate": "2027-08-02",
+        "startTime": "10:00"
+      }
+    ]
+  },
+  {
+    "title": "Markt der alten Handwerke und Künste",
+    "category": "Familie & Kultur",
+    "town": "Albersdorf",
+    "venue": "Steinzeitdorf",
+    "description": "Beim Handwerk zuschauen und über den Markt schlendern. Der Markt ist an diesem Tag bis 17 Uhr angekündigt.",
+    "organizerUrl": "https://steinzeitpark-dithmarschen.de/veranstaltung/markt-der-alten-handwerke-und-kuenste/",
+    "dates": [
+      {
+        "id": "markt-alte-handwerke-2027-08-07",
+        "firstDate": "2027-08-07",
+        "startTime": "11:00"
+      }
+    ]
+  },
+  {
+    "title": "Markt der alten Handwerke und Künste",
+    "category": "Familie & Kultur",
+    "town": "Albersdorf",
+    "venue": "Steinzeitdorf",
+    "description": "Beim Handwerk zuschauen und über den Markt schlendern. Der Markt ist an diesem Tag bis 17 Uhr angekündigt.",
+    "organizerUrl": "https://steinzeitpark-dithmarschen.de/veranstaltung/markt-der-alten-handwerke-und-kuenste-2/",
+    "dates": [
+      {
+        "id": "markt-alte-handwerke-2027-08-08",
+        "firstDate": "2027-08-08",
+        "startTime": "11:00"
+      }
+    ]
+  },
+  {
+    "title": "Leben im Neandertalerlager",
+    "category": "Familie & Kultur",
+    "town": "Albersdorf",
+    "venue": "Steinzeitdorf",
+    "description": "Das Lager wird an diesen Tagen während der Parköffnungszeiten belebt. Kein durchgehendes Programm über Nacht.",
+    "organizerUrl": "https://steinzeitpark-dithmarschen.de/veranstaltung/leben-im-neandertalerlager-3/",
+    "dates": [
+      {
+        "id": "neandertalerlager-2027-08-10",
+        "firstDate": "2027-08-10",
+        "lastDate": "2027-08-13"
+      }
+    ]
+  },
+  {
+    "title": "Niedecken: Zwischen Start & Ziel",
+    "category": "Musik",
+    "town": "Wesselburen",
+    "venue": "St. Bartholomäus-Kirche",
+    "description": "Lieder und Geschichten mit Wolfgang Niedecken, am Klavier begleitet von Mike Herting.",
+    "organizerUrl": "https://www.ma-cc.com/veranstaltung/1535/",
+    "dates": [
+      {
+        "id": "niedecken-2027-08-13",
+        "firstDate": "2027-08-13",
+        "startTime": "19:30"
+      }
+    ]
+  },
+  {
+    "title": "Archäologische Wanderung durch das Gieselautal",
+    "category": "Natur",
+    "town": "Albersdorf",
+    "venue": "Parkplatz Steinzeitpark",
+    "description": "Geführte Wanderung zur Landschaft und ihren Spuren aus der Vergangenheit. Anmeldung und Hinweise beim Steinzeitpark.",
+    "organizerUrl": "https://steinzeitpark-dithmarschen.de/veranstaltung/archaeologische-wanderung-durch-das-gieselautal/",
+    "dates": [
+      {
+        "id": "gieselautal-archaeologie-2027-08-14",
+        "firstDate": "2027-08-14",
+        "startTime": "13:00"
+      }
+    ]
+  },
+  {
+    "title": "Dithmarscher Kohltage",
+    "category": "Regional",
+    "town": "Dithmarschen",
+    "description": "Zehn Tage Kohlzeit in der Region. Einzelne Märkte und Aktionen finden an unterschiedlichen Tagen und Orten statt. Schau bitte ins jeweilige Ortsprogramm.",
+    "organizerUrl": "https://www.echt-dithmarschen.de/typisch/dithmarscher-kohltage",
+    "dates": [
+      {
+        "id": "kohltage-2027-09-17",
+        "firstDate": "2027-09-17",
+        "lastDate": "2027-09-26"
+      }
+    ]
+  }
+]

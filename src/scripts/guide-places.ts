@@ -20,11 +20,14 @@ function mount(section:HTMLElement){
   const limit=Number(section.dataset.limit)||entries.length;
   const compact=matchMedia('(max-width:760px)');
   let expanded=false;
+  let previousTop:number|undefined;
   let trigger:HTMLElement|undefined;
   const show=(opener:HTMLElement,id?:string)=>{
     const place=id && places.get(id);
     if(id&&!place)return;
     trigger=opener;
+    for(const entry of entries)entry.row.classList.toggle('chosen',entry.id===id);
+    for(const marker of [...pins,...all('#map-extra button')])marker.classList.toggle('chosen',marker.dataset.place===id);
     one('#visit-title').textContent=place?place.name:'Haus Aquamarin';
     body.replaceChildren(...(place?
       [...place.row.querySelector('.guide-copy')!.children].map(el=>el.cloneNode(true)):
@@ -43,11 +46,21 @@ function mount(section:HTMLElement){
     summary.setAttribute('aria-haspopup','dialog');
     summary.addEventListener('click',e=>{e.preventDefault();show(summary,entry.id);});
   }
-  for(const button of all<HTMLButtonElement>('button[data-place],[data-house]')){
+  for(const button of all('[data-place],[data-house]')){
     button.setAttribute('aria-haspopup','dialog');
-    button.addEventListener('click',()=>show(button,button.dataset.place));
+    button.addEventListener('click',e=>{
+      if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
+      e.preventDefault();
+      show(button,button.dataset.place);
+    });
   }
   const positionPins=setupMap(one('#guide-map'));
+  const picture=one<HTMLImageElement>('.map-image');
+  function withoutMap(){
+    layout.classList.remove('enhanced');
+    one('#guide-map').hidden=one('.guide-switch').hidden=true;
+    mode('list');
+  }
   function mode(view:string){
     layout.dataset.view=view;
     for(const b of controls)b.setAttribute('aria-pressed',String(b.dataset.view===view));
@@ -55,8 +68,8 @@ function mount(section:HTMLElement){
   }
   let matches=entries;
   function rows(){
-    matches.forEach(({row},i)=>row.hidden=!expanded&&i>=limit);
-    more.hidden=matches.length<=limit;
+    matches.forEach(({row},i)=>row.hidden=compact.matches&&!expanded&&i>=limit);
+    more.hidden=!compact.matches||matches.length<=limit;
     more.setAttribute('aria-expanded',String(expanded));
     more.textContent=expanded?'Weniger anzeigen':'Alle '+matches.length+' anzeigen';
   }
@@ -78,6 +91,7 @@ function mount(section:HTMLElement){
       if(!mapped){
         const button=document.createElement('button');
         button.type='button';button.className='guide-row';button.dataset.place=id;
+        button.classList.toggle('chosen',row.classList.contains('chosen'));
         button.setAttribute('aria-haspopup','dialog');
         button.append(row.querySelector('summary strong')!.cloneNode(true));
         button.addEventListener('click',()=>show(button,id));
@@ -92,7 +106,7 @@ function mount(section:HTMLElement){
     one('#no-tips').hidden=!!count;
     one('#mapnote').textContent=mapped+' Treffer auf dem Büsum-Ausschnitt.'+
       (rest?' '+rest+' weitere '+(rest===1?'steht':'stehen')+' nur in der Liste.':'')+
-      ' Die Kartenpunkte dienen der Orientierung.';
+      ' Die Karte ist schematisch und dient der Orientierung.';
     other.hidden=!rest;other.open=!mapped&&!!rest;
     positionPins();
   }
@@ -101,11 +115,43 @@ function mount(section:HTMLElement){
     expanded=false; draw();
   });
   more.addEventListener('click',()=>{
-    expanded=!expanded;rows();
-    const next=matches[expanded?limit:0]?.row.querySelector('summary');
-    next?.focus({preventScroll:true});next?.scrollIntoView({block:'center'});
+    if(!expanded){
+      // Remember the button's place in the viewport, including after a map visit.
+      previousTop=more.getBoundingClientRect().top;
+      expanded=true;rows();
+      const next=matches[limit]?.row.querySelector('summary');
+      next?.focus({preventScroll:true});
+      next?.scrollIntoView({block:'center',behavior:'instant'});
+    }else{
+      expanded=false;rows();
+      more.focus({preventScroll:true});
+      if(previousTop===undefined)more.scrollIntoView({block:'center',behavior:'instant'});
+      else window.scrollBy({top:more.getBoundingClientRect().top-previousTop,behavior:'instant'});
+    }
   });
-  controls.forEach(b=>b.addEventListener('click',()=>mode(b.dataset.view!)));
+  controls.forEach(b=>b.addEventListener('click',()=>{
+    mode(b.dataset.view!);
+    const chosen=matches.find(item=>item.row.classList.contains('chosen'));
+    if(!chosen)return;
+    if(b.dataset.view==='list'){
+      // A selected pin may be outside the first six. Reveal it in its sort position.
+      if(chosen.row.hidden){
+        previousTop=undefined;
+        expanded=true;rows();
+      }
+      const target=chosen.row.querySelector('summary')!;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'nearest',behavior:'instant'});
+    }else if(chosen.mapped){
+      const target=pins.find(pin=>pin.dataset.place===chosen.id)!;
+      target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+    }else{
+      other.open=true;
+      const target=extra.querySelector<HTMLElement>('[data-place="'+chosen.id+'"]')!;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'nearest',behavior:'instant'});
+    }
+  }));
   for(const b of all('[data-filter-jump]'))b.addEventListener('click',e=>{
     if(e.ctrlKey||e.altKey||e.shiftKey||e.metaKey)return;
     e.preventDefault();
@@ -134,7 +180,15 @@ function mount(section:HTMLElement){
   mode(previous?.mode==='map'?'map':'list');
   draw();
   if(previous?.other)other.open=true;
-  compact.addEventListener('change',()=>positionPins());
+  compact.addEventListener('change',()=>{rows();positionPins();});
+  picture.addEventListener('error',withoutMap);
+  if(picture.complete&&!picture.naturalWidth)withoutMap();
+  const linked=location.hash.slice(1).split('?')[0];
+  if(linked.startsWith('tipp-')){
+    const id=linked.slice(5);
+    const link=all('#praktisch a[data-place]').find(a=>a.dataset.place===id);
+    if(link){link.scrollIntoView({block:'center'});show(link,id);}
+  }
 }
 const section=document.getElementById('tipps');
 if(section?.querySelector('#guide-map'))mount(section);

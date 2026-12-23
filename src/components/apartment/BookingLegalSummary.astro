@@ -1,11 +1,14 @@
 ---
-import {payments, cancellation} from '../../data/booking-notices.mjs';
+import {publicOrigin} from '../../data/site.mjs';
+const preview = Astro.site?.origin !== publicOrigin;
+import {payments, cancellationDetails} from '../../data/booking-notices.mjs';
 interface Props {
   kind: 'terms' | 'privacy';
 
   fullUrl: string;
+  guest?: boolean;
 }
-const {kind,fullUrl}=Astro.props;
+const {kind,fullUrl,guest}=Astro.props;
 const title=kind==='terms'?'Klar Schiff vor der Buchung!':'Deine Daten bleiben auf Kurs.';
 const description=kind==='terms'?'Kurzfassung der Buchungs- und Stornierungsbedingungen.':'Kurzfassung der Datenschutzhinweise.';
 const id='booking-summary-'+kind;
@@ -16,10 +19,10 @@ const id='booking-summary-'+kind;
     <h2 id={id+'-title'}>{title}</h2><strong>{description}</strong><p>{kind==='terms'?'Wenig Seemannsgarn, dafür alles Wichtige auf einen Blick.':'Deine Urlaubspläne gehen nicht jeden etwas an.'}</p>
     {kind==='terms' ? <ul>
       {payments.map(text=><li>{text}</li>)}
-      <li>{cancellation} Der Entwurf nennt 90 %. Die genaue Berechnungsbasis ist noch offen. Hinweise zu Ersatzvermietung, ersparten Aufwendungen und geringerem Schaden findest du in Abschnitt 5.</li>
+      {cancellationDetails.map(text=><li>{text}</li>)}
       <li>Für einen vereinbarten Reisezeitraum besteht kein gesetzliches Widerrufsrecht.</li>
       <li>Anreise in der Regel ab 15 Uhr, Abreise bis 10 Uhr, sofern nichts anderes vereinbart ist.</li>
-    </ul> : <p>Wir verwenden Reise- und Kontaktangaben für Angebot und Buchung. Die digitale Zusendung der Gästekarte ist freiwillig. In der Formularsimulation verwende bitte ausschließlich erfundene Daten.</p>}
+    </ul> : <p>Wir verwenden Reise- und Kontaktangaben für Angebot und Buchung und übermitteln die dafür nötigen Daten an Smoobu. {guest && 'Beim direkten Online-Abschluss benötigen wir auch deine Telefonnummer für Rückfragen.'} Für die Gästekarten benötigen wir die Angaben aller Reisenden. Die digitale Zusendung ist freiwillig. Deine Einwilligung kannst du jederzeit für die Zukunft widerrufen. Bitte informiere auch deine Mitreisenden über den Datenschutz.{preview && ' Bitte verwende in der Vorschau ausschließlich erfundene Daten.'}</p>}
     <a href={fullUrl} target="_blank" rel="noopener">{kind==='terms'?'Vollständige Buchungsbedingungen':'Vollständige Datenschutzerklärung'} (neuer Tab) <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M9 2h5v5m0-5L7 9M6 4H2v10h10v-4"/></svg></a>
     <button type="button" class="dialog-close-legal dialog-close" autofocus>Schließen</button>
   </dialog>

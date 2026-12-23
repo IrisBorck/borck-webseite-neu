@@ -7,14 +7,15 @@ const { maxPeople = 100, travelLink='#saphir-price-entry' } = Astro.props;
 <header><h2 id="tax-calc-title">Kurabgabe</h2></header>
 <p data-tax-travel-note class="subtle">Die Reisegruppe wird aus der oberen Maske übernommen.</p>
 <p class="tax-amount" data-tax-amount aria-live="polite">Noch nicht berechnet</p>
+<p class="subtle">Schon Kurabgabe im selben Kalenderjahr gezahlt, ein 16. Geburtstag während der Reise oder ein anderer Sonderfall? Bitte melde dich vor der Buchung bei Iris.</p>
 <form autocomplete="off" novalidate>
 <p class="subtle"><a href={travelLink}>Reisedaten oben ändern</a></p>
 <label class="check-label"><input id="tax-special" type="checkbox" aria-controls="tax-people" aria-expanded="false" /> Ermäßigung oder Befreiung berücksichtigen</label>
 <div id="tax-people" hidden>
-<p class="subtle" id="tax-category-help">Wähle pro Person genau eine zutreffende Kategorie. Eine Begleitperson ist nur bei erfüllten Voraussetzungen ermäßigt oder befreit.</p>
+<p class="subtle" id="tax-category-help">Wähle pro Person die günstigste zutreffende Kategorie. Eine Begleitperson ist nur bei erfüllten Voraussetzungen ermäßigt oder befreit.</p>
 <div data-person-fields class="person-fields"></div>
-<details><summary>Welche Begleitpersonen sind berechtigt?</summary><p>Ermäßigt: eine Begleitperson einer ermäßigungsberechtigten Person mit Merkzeichen B. Befreit: jeweils eine Begleitperson einer Person mit BL oder H – auch ohne Eintrag im Ausweis.</p><p>Bei BL/H müssen die Kosten des Aufenthaltes und der Kur vollständig selbst getragen werden. Bei GdB mindestens 50 mit G/aG darf die Kurabgabe nicht vollständig durch einen anderen Träger übernommen werden. Bitte wähle eine Sonderkategorie nur, wenn die Voraussetzungen erfüllt sind.</p></details>
-<p class="subtle privacy">{guest ? 'Die Gründe für Ermäßigungen oder Befreiungen bleiben in diesem Browser. Für dein Angebot übernehmen wir nur die Tarifstufe je Person.' : 'Deine Angaben zu Ermäßigung und Befreiung werden nur hier im Browser berechnet, nicht gespeichert und nicht an das Buchungsformular übermittelt.'} Es werden keine Namen oder Nachweise benötigt.</p>
+<details><summary>Welche Begleitpersonen sind berechtigt?</summary><p>Ermäßigt: eine Begleitperson einer ermäßigungsberechtigten Person mit Merkzeichen B. Befreit: jeweils eine Begleitperson einer Person mit BL oder H – auch ohne Eintrag im Ausweis.</p><p>Bei BL/H müssen die Kosten des Aufenthaltes und der Kur vollständig selbst getragen werden. Bei GdB mindestens 50 mit G/aG sind Schäden an den Gliedmaßen Voraussetzung. Kein anderer Träger darf die Kurabgabe vollständig übernehmen. Bitte wähle eine Sonderkategorie nur, wenn die Voraussetzungen erfüllt sind.</p></details>
+<p class="subtle privacy">{guest ? 'Die Gründe für Ermäßigungen oder Befreiungen bleiben in diesem Browser. Für dein Angebot übernehmen wir nur die Tarifstufe je Person.' : 'Deine Angaben zu Ermäßigung und Befreiung werden nur hier im Browser berechnet, nicht gespeichert und nicht an das Buchungsformular übermittelt.'} Für die Berechnung brauchst du hier keine Namen oder Nachweise einzugeben. Bitte halte die erforderlichen Nachweise für die Abrechnung bereit.</p>
 <button type="reset" class="reset">Sonderangaben zurücksetzen</button>
 </div>
 <template id="tax-person-template"><label><span>Person <span data-person-number></span></span><select aria-describedby="tax-category-help">{taxCategories.map(c => <option value={c.id}>{c.label}</option>)}</select></label></template>

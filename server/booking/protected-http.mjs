@@ -1,3 +1,4 @@
+import {bankRoutes,isBankPath} from './bank-http.mjs';
 import {protectedApartment as unit} from '../../src/data/booking-policy.mjs';
 import {statistics} from '../statistics/service.mjs';
 import {wishes} from '../wishes/service.mjs';
@@ -23,6 +24,7 @@ function previewLinks(html){
 
 export function protectedRoutes(service,config){
  const env=service.env||{},admins=new Map();
+ const bank=service.bank&&bankRoutes(service.bank);
  const stats=service.store && service.provider.mode==='simulation' ? statistics(service.store.db,'test',service.clock):null;
  const alerts=service.store && service.provider.mode==='simulation' ? wishes({
   store:service.store,clock:service.clock,lookup:(id,journey)=>{
@@ -31,6 +33,7 @@ export function protectedRoutes(service,config){
   },bookingUrl:()=>new URL('/pilot/direct/',config.origin)
  }):null;
  function role(req,path){
+  if(bank&&!isBankPath(path))return false;
   const admin=path.startsWith('/pilot/manage/');
   const direct=path.startsWith('/pilot/direct/')||path.startsWith(prefix);
   if(!admin&&!direct)return null;
@@ -43,12 +46,17 @@ export function protectedRoutes(service,config){
  }
  async function handle({req,res,url,send,readBody,role}){
   const store=service.store,path=url.pathname,secure=config.origin.startsWith('https:')?'; Secure':'';
-  function issue(name,prefix){
+  function issue(name,prefix,maxAge=ttl){
    const token=randomBytes(32).toString('hex');
-   res.setHeader('Set-Cookie',name+'='+token+'; Path='+prefix+'; HttpOnly; SameSite=Strict; Max-Age='+ttl+secure);
+   res.setHeader('Set-Cookie',name+'='+token+'; Path='+prefix+'; HttpOnly; SameSite=Strict; Max-Age='+maxAge+secure);
    return hash(token);
   }
+  if(bank){
+   requireThat(role==='admin','authentication_required',403);
+   return bank({req,url,send,readBody,key:hash(cookie(req,'aq_bank')),issue});
+  }
   if(role==='admin'){
+   requireThat(!isBankPath(path),'bank_disabled',503);
    const base='/pilot/manage/',key=hash(cookie(req,'aq_admin'));
    if(path===base&&req.method==='GET'){
     for(const [k,end] of admins)if(end<Date.now())admins.delete(k);

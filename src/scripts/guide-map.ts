@@ -8,7 +8,7 @@ export function setupMap(root:HTMLElement){
   let level=0, width=0, height=0;
   function paint(reset=false){
     if(!frame.clientWidth || !frame.clientHeight)return;
-    const cx=reset||width===0 ? 0.53:(frame.scrollLeft+frame.clientWidth/2)/width;
+    const cx=reset||width===0 ? 0.55:(frame.scrollLeft+frame.clientWidth/2)/width;
     const cy=reset||!height?0.5:(frame.scrollTop+frame.clientHeight/2)/height;
     // The local map has a fixed aspect ratio. Scroll instead of stretching it.
     width=Math.round(Math.max(frame.clientWidth,frame.clientHeight*800/510)*(1+level*.3));

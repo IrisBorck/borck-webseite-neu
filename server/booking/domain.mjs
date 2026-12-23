@@ -53,7 +53,9 @@ export function priceSnapshot(selection,baseCents,now=new Date(),provider={}){
  }
  const totalCents=lines.reduce((sum,x)=>sum+x.cents,0);
  requireThat(Number.isSafeInteger(totalCents),'invalid_total');
- return {...(provider.priceElements?{priceElements:provider.priceElements}:{}),ruleVersion:priceRule(selection),currency:'EUR',baseCents,totalCents,lines,payments:paymentPlan(totalCents,selection.arrival,now),taxDays:tax.days,taxCollection:'included_in_transfer',calculatedAt:now.toISOString()};
+ return {...(provider.priceElements?{priceElements:provider.priceElements}:{}),ruleVersion:priceRule(selection),currency:'EUR',baseCents,totalCents,lines,payments:paymentPlan(totalCents,selection.arrival,now),taxDays:tax.days,
+  ...(selection.guestMode ? {taxTariffIds:[...new Set(tax.seasons.map(s=>s.tariffId))]} : {}),
+  taxCollection:'included_in_transfer',calculatedAt:now.toISOString()};
 }
 export function newQuote(selection,baseCents,now=new Date(),provider={}){
  return {id:randomUUID(),selection,price:priceSnapshot(selection,baseCents,now,provider),createdAt:now.toISOString(),expiresAt:new Date(now.getTime()+10*60000).toISOString()};

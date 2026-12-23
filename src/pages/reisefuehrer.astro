@@ -8,12 +8,10 @@ import GuideEvents from '../components/guide/GuideEvents.astro';
 import {localGuide} from '../data/guide-source';
 import {distances,formatDistance} from '../data/distances.mjs';
 const preview=Astro.site?.origin!==publicOrigin;
-const guide=preview ? localGuide() : null;
+const guide=localGuide(preview);
 const nearby=distances.filter(point=>['deich','lagune','hundestrand'].includes(point.id));
 const base=import.meta.env.BASE_URL.replace(/\/$/,'');
-const description=guide
-  ? 'Finde Ausflüge, Gastronomie und Termine für deinen Urlaub in Büsum sowie die kurzen Wege vom Haus Aquamarin zum Strand.'
-  : 'Entfernungen und Gehzeiten vom Haus Aquamarin in Büsum zum Deich, zur Familienlagune Perlebucht und zum Hundestrand.';
+const description='Finde Ausflüge, Gastronomie und Termine für deinen Urlaub in Büsum sowie die kurzen Wege vom Haus Aquamarin zum Strand.';
 ---
 <Layout title="Reiseführer für Büsum | Haus Aquamarin" {description}>
   <a class="skip-link" href="#inhalt">Zum Hauptinhalt springen</a>
@@ -27,16 +25,16 @@ const description=guide
         </svg>
         <p class="eyebrow">Reiseführer · Büsum</p>
         <h1>Büsum erleben</h1>
-        {guide && <p>{guide.edition.intro}</p>}
+        <p>{guide.edition.intro}</p>
       </div>
     </div>
     <div class="container guide-body">
-      {guide && <nav class="quick" aria-label="Reiseführer">
+      <nav class="quick" aria-label="Reiseführer">
         <a href="#tipps" data-filter-jump="alle">Ausflüge</a>
         <a href="#tipps" data-filter-jump="essen">Essen &amp; Trinken</a>
         <a href="#termine">Termine</a>
         <a href="#praktisch">Gut zu wissen</a>
-      </nav>}
+      </nav>
       <section aria-labelledby="short-title" class="short">
         <h2 id="short-title">Kurze Wege ab Haus Aquamarin</h2>
         <p>Einmal auf den Deich und schauen, ob das Wasser da ist. Oder gleich mit dem Hund zum Strand? Für deine erste Runde kannst du das Auto am Haus lassen.</p>
@@ -44,21 +42,21 @@ const description=guide
           {nearby.map(point=><li id={point.id} tabindex="-1"><strong>{point.label}</strong><span>ca. {formatDistance(point.walk.meters)} · {point.walk.minutes} Min. zu Fuß</span></li>)}
         </ul>
       </section>
-      {guide && <>
-        <GuidePlaces {guide} />
-        <div id="termine" tabindex="-1"><GuideEvents events={guide.events} initialLimit={guide.edition.eventLimit}/></div>
-        <section id="praktisch" aria-labelledby="practical-title" tabindex="-1">
-          <h2 id="practical-title">Gut zu wissen</h2>
-          <p>{guide.edition.practicalIntro}</p>
-          <div class="practical">
-            {guide.edition.practical.map(card=><article>
-              <p class="eyebrow">{card.label}</p><h3>{card.title}</h3>
-              <p>{card.copy}</p>
-              {card.action && <button type="button" class="text-link" data-filter-jump={card.theme} data-place={card.target} hidden>{card.action}</button>}
-            </article>)}
-          </div>
-        </section>
-      </>}
+      <GuidePlaces {guide} />
+      <div id="termine" tabindex="-1"><GuideEvents events={guide.events} initialLimit={6}/></div>
+      <section id="praktisch" aria-labelledby="practical-title" tabindex="-1">
+        <h2 id="practical-title">Gut zu wissen</h2>
+        <p>{guide.edition.practicalIntro}</p>
+        <div class="practical">
+          {guide.edition.practical.map(card=><article>
+            <p class="eyebrow">{card.label}</p><h3>{card.title}</h3>
+            <p>{card.copy}</p>
+            {card.target
+                ? <a href={'#tipp-'+card.target} class="text-link" data-place={card.target}>{card.action}</a>
+                : <button type="button" class="text-link" data-filter-jump={card.theme} hidden>{card.action}</button>}
+          </article>)}
+        </div>
+      </section>
       <div class="actions">
         <p>Du suchst einen Tipp für deinen Aufenthalt? Schreib mir gerne.</p>
         <a class="button" href={base+'/#lage'}>Lage &amp; Küstenkarte ansehen</a>
@@ -121,10 +119,10 @@ const description=guide
 .walks li:target,.walks li.selected{outline:2px solid #267971;background:#e2f5f2}
 .walks span,.short p{color:#41566d;font-size:.95rem}
 .guide-page h2{color:#176b69;margin-bottom:8px;font-size:clamp(1.38rem,2.4vw,1.9rem)}
-.practical{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.practical{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:14px;margin-top:18px}
 .practical article{background:#fff;border:1px solid var(--line);padding:clamp(16px,2vw,24px);border-radius:18px;display:flex;align-items:flex-start;flex-direction:column}
 .practical h3{margin-bottom:.55rem;font-size:1.16rem}
-.practical .text-link{padding-top:10px;margin-top:auto;text-align:left;min-height:44px;color:#116766}
+.practical .text-link{display:flex;align-items:center;padding-top:10px;margin-top:auto;text-align:left;min-height:44px;color:#116766}
 .actions{border-top:1px solid #ccdadc;padding-top:24px}
 .actions p{width:100%}.actions .text-link{margin-left:auto}
 @media(max-width:850px){.practical{grid-template-columns:repeat(2,minmax(0,1fr))}.waves{width:25%}.intro p{max-width:75%}}

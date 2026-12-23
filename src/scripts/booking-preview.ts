@@ -162,7 +162,7 @@ export function initBookingPreview(root:HTMLElement, applyParty:(counts:Counts)=
     get('[data-retry]').hidden=true;
     if(reviewing){
       setText(get('[data-review-status]'),server
-        ? 'Aktualisierte Reisegruppe: '+partyLabel(selection.travel)+'. Den Gesamtpreis bestätigst du im Serverangebot.'
+        ? 'Aktualisierte Reisegruppe: '+partyLabel(selection.travel)+'. Den Gesamtpreis bestätigst du unten im Angebot.'
         : 'Aktualisierte Reisegruppe: '+partyLabel(selection.travel)+
         '. Bisheriger Gesamtpreis: '+euro(previousTotal)+'. Neuer Gesamtpreis: '+euro(selection.totalCents)+'.');
     }

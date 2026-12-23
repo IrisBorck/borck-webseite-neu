@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Bankverbindung · Hafenmeisterei · Haus Aquamarin</title>
+  <link rel="stylesheet" href="bankverbindung/style.css">
+  <link rel="stylesheet" href="bankverbindung/manage.css">
+  <link rel="stylesheet" href="bankverbindung/bank.css">
+  <script type="module" src="bankverbindung/bank.js"></script>
+</head>
+<body>
+<main id="account">
+  <header class="mast">
+    <p><a href="./#settings">Hafenmeisterei</a> <span aria-hidden="true"> / </span> Einstellungen</p>
+    <h1>Bankverbindung</h1>
+  </header>
+  <div class="columns">
+    <aside>
+      <h2>Für alle sieben Apartments</h2>
+      <p>Die neue Bankverbindung gilt für künftige Buchungsangebote. Bereits zugeordnete Zahlungsangaben bleiben erhalten.</p>
+      <p>Gäste erhalten die Angaben in ihrer Buchungsbestätigung und im PDF. Die Rechnung bleibt separat.</p>
+    </aside>
+    <div>
+      <p id="status" role="status" tabindex="-1"></p>
+      <p id="error" role="alert" tabindex="-1"></p>
+      <noscript>Bitte aktiviere JavaScript, um die geschützte Eingabe zu öffnen.</noscript>
+      <form method="post" id="login" autocomplete="off">
+        <h2>Erneut anmelden</h2>
+        <p>Nur die Inhaberin kann die Bankverbindung ändern. Nach der Anmeldung hast du bis zu fünf Minuten Zeit.</p>
+        <label>Persönliches Passwort der Inhaberin
+          <input id="password" type="password" autocomplete="off" required maxlength="256" aria-describedby="hint">
+        </label>
+        <p class="small" id="hint">Verwende das separate Passwort für die Bankverwaltung. Dein Onlinebanking-Zugang bleibt privat.</p>
+        <button disabled>Anmelden</button>
+      </form>
+      <form method="post" id="edit" autocomplete="off" hidden>
+        <h2 tabindex="-1">Bankverbindung eingeben</h2>
+        <p id="current" hidden></p>
+        <p>Trage die Angaben vollständig ein, auch wenn du nur ein Feld ändern möchtest.</p>
+        <label>Kontoinhaber
+          <input id="holder" required maxlength="100" spellcheck="false" autocorrect="off">
+        </label>
+        <label>IBAN
+          <input id="iban" required maxlength="48" spellcheck="false" autocorrect="off" autocapitalize="characters">
+        </label>
+        <label>BIC (optional)
+          <input id="bic" maxlength="16" spellcheck="false" autocorrect="off" autocapitalize="characters">
+        </label>
+        <div class="actions"><button>Angaben prüfen</button><button type="button" class="secondary" data-cancel>Abbrechen</button></div>
+      </form>
+      <form method="post" id="review" autocomplete="off" hidden>
+        <h2 tabindex="-1">Kontrollansicht</h2>
+        <p>Aufbau und Prüfziffern der IBAN stimmen. Bitte gleiche die Angaben mit deinen Bankunterlagen ab. Ein Abgleich mit der Bank findet hier nicht statt.</p>
+        <dl>
+          <div><dt>Kontoinhaber</dt><dd id="check-holder"></dd></div>
+          <div><dt>IBAN</dt><dd id="check-iban"></dd></div>
+          <div><dt>BIC</dt><dd id="check-bic"></dd></div>
+        </dl>
+        <label class="check"><input type="checkbox" required id="confirmed">Ich habe die Angaben geprüft und möchte sie für alle sieben Apartments übernehmen.</label>
+        <div class="actions"><button>Bankverbindung speichern</button>
+          <button type="button" class="secondary" id="correct">Korrigieren</button>
+          <button type="button" class="secondary" data-cancel>Abbrechen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+</body>
+</html>

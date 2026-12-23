@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { checkGuestNotices } from './check-guest-notices.mjs';
 import { publicOrigin,previewOrigin,previewBase } from '../src/data/site.mjs';
 import { searchApartments } from '../src/data/apartment-search.mjs';
 import { smoobuApartmentURL } from '../src/lib/travel-search.mjs';
@@ -29,6 +30,7 @@ for(const file of findPages('')){
   const route='/'+file.replace(/index\.html$/,'');
   const canonical=origin+route;
   const doc=file==='index.html'?home:new JSDOM(read(file)).window.document;
+  checkGuestNotices(doc,route,production);
   for (const js of doc.querySelectorAll('script:not([src]):not([type="application/ld+json"])')) {
     assert.ok(!js.textContent.trim(),file+': Inline-Skript mit CSP unvereinbar');
   }
@@ -228,7 +230,8 @@ for(const file of findPages('')){
 }
 assert.equal(ids.size,7);
 const secondary=readdirSync(dir,{recursive:true}).filter(p=>p.endsWith('.html')&&!p.endsWith('index.html'));
-assert.deepEqual(secondary.sort(),['404.html','calendar/saphir.html','qa/apartments.html','qa/saphir.html']);
+assert.deepEqual(secondary.sort(),['404.html','calendar/saphir.html',...(production?[]:['qa/apartments.html','qa/saphir.html'])]);
+if(production)assert.equal(readdirSync(dir,{recursive:true}).some(path=>path.startsWith('qa/')),false);
 for(const file of secondary){
   const doc=new JSDOM(read(file)).window.document;
   assert.equal(doc.querySelector('[name=robots]').content.replace(/\s/g,''),'noindex,nofollow,noarchive',file);

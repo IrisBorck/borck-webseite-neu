@@ -1,3 +1,4 @@
+import {loadBank} from './bank.mjs';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {guestConfirmationPdf} from './confirmation.mjs';
@@ -8,13 +9,18 @@ import {assignedUnit,positiveId,requireThat} from './domain.mjs';
 
 // No material from a customer request can select the delivery route.
 // Register the server's policy before a booking can be submitted.
-export async function registerGuestMail(db,quoteId,{sample,mode}){
+export async function registerGuestMail(db,quoteId,{sample,mode,bankEnv}){
  requireThat(typeof sample==='boolean'&&['link','separate'].includes(mode),'invalid_mail_config',503);
- const r=await db.query(`INSERT INTO aq_guest_mail_quotes(quote_id,sample,mode)
+ const version=sample?null:(await loadBank(db,bankEnv)).version;
+ const r=await db.query(`WITH registered AS (INSERT INTO aq_guest_mail_quotes(quote_id,sample,mode)
     SELECT id,$2,$3 FROM aq_quotes
     WHERE id=$1 AND owner_hash IS NOT NULL AND document->'selection'->>'guestMode'=$4
     AND NOT EXISTS (SELECT 1 FROM aq_bookings WHERE quote_id=$1)
-    ON CONFLICT DO NOTHING RETURNING 1`,[quoteId,sample,mode,sample?'simulation':'live']);
+    ON CONFLICT DO NOTHING RETURNING quote_id), bound AS (
+      INSERT INTO aq_guest_bank_bindings(quote_id,bank_version)
+       SELECT quote_id,$5::integer FROM registered WHERE NOT $2 RETURNING quote_id
+    ) SELECT 1 FROM registered WHERE $2 OR EXISTS (SELECT FROM bound)`,
+    [quoteId,sample,mode,sample?'simulation':'live',version]);
  requireThat(r.rows.length===1,'invalid_mail_quote',409);
 }
 
@@ -38,18 +44,19 @@ export function germanCheckIn(raw,reservationId,apartmentId){
  const match=/^<a href="([^"<>]+)"(?: target="_blank")?>([^<>]+)<\/a>$/.exec(value);
  return match&&match[1]===match[2]&&validLink(match[1])?match[1]:null;
 }
-export async function guestMailContent(row,{sample=true,mode='link',link}={}){
+export async function guestMailContent(row,{sample=true,mode='link',link,bank}={}){
  requireThat(typeof sample==='boolean'&&['link','separate'].includes(mode),'invalid_mail_config');
  if(!sample&&mode==='link')requireThat(validLink(link),'check_in_unavailable');
- const body=renderGuestMail(row,{sample,mode,link:!sample&&mode==='link'?link:null});
- const content=await guestConfirmationPdf(row,{sample});
+ const body=renderGuestMail(row,{sample,mode,bank,link:!sample&&mode==='link'?link:null});
+ const content=await guestConfirmationPdf(row,{sample,bank});
  return {...body,attachments:[{filename:'Aquamarin-B-'+row.booking_no+'.pdf',contentType:'application/pdf',content}]};
 }
 
 const eligible=`SELECT b.id,b.booking_no,b.guest,b.reservation_id,q.document AS quote,
-   m.state,m.attempts,m.updated_at,m.link_reads
+   m.state,m.attempts,m.updated_at,m.link_reads,gb.bank_version
    FROM aq_bookings b JOIN aq_quotes q ON q.id=b.quote_id
    JOIN aq_guest_mail_quotes mq ON mq.quote_id=q.id JOIN aq_guest_mail m ON m.booking_id=b.id
+   LEFT JOIN aq_guest_bank_bindings gb ON gb.quote_id=q.id
    WHERE b.id=$1 AND b.state='confirmed' AND b.reason IS NULL AND b.pilot_marker IS NULL
    AND b.reservation_id>0 AND b.create_attempts=1 AND mq.sample=$2 AND mq.mode=$3
    AND q.owner_hash IS NOT NULL AND q.document->'selection'->>'guestMode'=$4`;
@@ -84,7 +91,7 @@ export async function verifyGuestDelivery({store,bookingId,from,lookup}){
 
 // One attempt per confirmed booking. A stopped process or a lost transport
 // acknowledgement is operator review only. No automatic resend, even on timeout.
-export async function deliverGuestMail({store,bookingId,sample,mode,approved=false,placeholders,send}){
+export async function deliverGuestMail({store,bookingId,sample,mode,approved=false,placeholders,send,bankEnv}){
  if(typeof sample!=='boolean'||(sample?send?.transport==='smtp':approved!==true)||
     !['link','separate'].includes(mode)||typeof send!=='function')return 'blocked';
  const args=[bookingId,sample,mode,sample?'simulation':'live'];
@@ -97,7 +104,11 @@ export async function deliverGuestMail({store,bookingId,sample,mode,approved=fal
  const {fingerprint}=messageReference(bookingId,from,to);
  const reservation=Number(row.reservation_id);
  if(!positiveId(reservation))return 'blocked';
- let link;
+ let link,bank;
+ if(!sample){
+  if(!positiveId(row.bank_version))return 'blocked';
+  try{bank=await loadBank(store.db,bankEnv,row.bank_version);}catch{return 'blocked';}
+ }
  if(!sample&&mode==='link'){
   if(typeof placeholders!=='function')return 'blocked';
   // A bounded, read-only observation. Only its counters persist. A delayed or
@@ -112,13 +123,13 @@ export async function deliverGuestMail({store,bookingId,sample,mode,approved=fal
   catch{return 'awaiting_link';}
   if(!link)return 'awaiting_link';
  }
- const body=await guestMailContent({quote:row.quote,booking_no:row.booking_no,payment,first_name,last_name},{sample,mode,link});
+ const body=await guestMailContent({quote:row.quote,booking_no:row.booking_no,payment,first_name,last_name},{sample,mode,link,bank});
  const claimed=await store.transaction(async db=>{
   // A cancellation, F.1 conflict or different reservation during link/PDF
   // preparation must prevent the handoff. No external I/O under the lock.
   const latest=(await db.query(eligible+' FOR UPDATE OF b,q,m',args)).rows[0];
   if(!latest||latest.attempts!==0||latest.reservation_id!==row.reservation_id||
-     latest.booking_no!==row.booking_no||!isDeepStrictEqual(latest.guest,row.guest)||
+     latest.bank_version!==row.bank_version||latest.booking_no!==row.booking_no||!isDeepStrictEqual(latest.guest,row.guest)||
      !isDeepStrictEqual(latest.quote,row.quote)||!await verifiedNightCount(db,bookingId,row.quote.selection))return false;
   const r=await db.query(`UPDATE aq_guest_mail SET state='dispatching',attempts=1,updated_at=now(),message_digest=$2
     WHERE booking_id=$1 AND attempts=0 RETURNING 1`,[bookingId,fingerprint]);

@@ -9,7 +9,7 @@ import {apartmentBooking} from '../src/data/booking-policy.mjs';
 import {legacyRedirect} from '../src/lib/legacy-routes.mjs';
 import {smoobuApartmentURL} from '../src/lib/travel-search.mjs';
 
-const [production,preview]=process.argv.slice(2);
+const [production,preview,old,first]=process.argv.slice(2);
 assert.ok(production && preview,'Specify local production and preview build directories');
 const bare='https://nordsee-buesum-fewo.de';
 assert.equal(publicOrigin,'https://www.nordsee-buesum-fewo.de');
@@ -94,3 +94,33 @@ for(const file of pages) {
   window.close();
 }
 console.log('Vorschau · '+pages.length+' HTML-Dateien mit Indexierungsschutz, ohne Sitemap.');
+
+// A real cutover passes through these two additional states. Verify the
+// actual anchors in the rendered document, including the Saphir iframe.
+for(const [dir,enabled] of [[old,[]],[first,['saphir','rubin']]]){
+ if(!dir)continue;
+ for(const [id,n] of Object.entries({saphir:133655,...forms})){
+  const path='/apartments/'+id+'/';
+  for(const origin of [bare,publicOrigin]){
+   assert.deepEqual(legacyRedirect(origin+'/'+id),{status:301,location:publicOrigin+path});
+  }
+  const dom=new JSDOM(readFileSync(join(dir,path,'index.html'),'utf8'),{url:publicOrigin+path});
+  const doc=dom.window.document;
+  assert.equal(doc.querySelector('[rel=canonical]').href,publicOrigin+path);
+  const oldLink=doc.querySelector(id==='saphir'?'[data-booking-window]':'[data-existing-booking]');
+  const frame=doc.querySelector('[data-booking-frame]');
+  const form=doc.querySelector('[data-guest-apartment]');
+  if(enabled.includes(id)){
+   assert.equal(form?.dataset.guestApartment,id);
+   assert.equal(oldLink,null);assert.equal(frame,null);
+  }else{
+   assert.equal(form,null);
+   const target='https://booking.smoobu.com/9A40536?apartmentId='+n;
+   assert.equal(oldLink?.href,target,id);
+   if(id==='saphir')assert.equal(frame?.dataset.src,target);
+   assert.equal(legacyRedirect(target),null);
+  }
+  dom.window.close();
+ }
+ console.log('Lokaler Wechsel geprüft · '+enabled.length+' eigene und '+(7-enabled.length)+' bisherige Wege.');
+}

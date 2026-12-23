@@ -1,25 +1,29 @@
-// Build-only: no catalogue, local paths or remote access in regular builds.
+// Build-only. Production always renders the public guest selection, without network access.
 // Provide the short list of guest fields explicitly to the markup, never a raw dataset to the browser.
 import {readFileSync, realpathSync} from 'node:fs';
 import {join} from 'node:path';
+import publicPlaces from './guide/places.json';
+import publicEvents from './guide/events.json';
+import publicEdition from './guide/edition.json';
 import {validDate} from '../lib/travel-search.mjs';
 declare const __LOCAL_GUIDE_SOURCE__:string;
 export type XY=[number,number];
 export type Place={
   id:string;name:string;area:string;tags:string[];tip:string;lines:string[];
-  target?:string;route?:boolean;links:[string,string][];mapXY:XY|null;airKm:number|null;
+  target?:string;route?:boolean;links:[string,string][];mapXY?:XY|null;airKm?:number|null;
   gastro?:{categories:string[]};
 };
 interface Catalogue {
   categories:Record<string,string>;gastroCategories:Record<string,string>;places:Place[];
-  mapCredit:string;mapCreditUrl:string;homeXY:XY;
+  homeXY:XY;
 }
 type Edition={
-  intro:string; practicalIntro:string; listLimit:number; eventLimit:number;
+  intro:string; practicalIntro:string;
   practical:{label:string;title:string;copy:string;action?:string;target?:string;theme?:string}[];
   suggestion?:{theme:string;apartment:string;copy:string};
 };
-export function localGuide(){
+// The optional external folder is restricted to the separate, private review build.
+function privateSelection(){
   if(typeof __LOCAL_GUIDE_SOURCE__==='undefined')return null;
   const read=(name:string)=>{
     const file=join(__LOCAL_GUIDE_SOURCE__,name);
@@ -27,9 +31,15 @@ export function localGuide(){
     return readFileSync(file);
   };
   const json=(name:string)=>JSON.parse(read(name+'.json').toString('utf8'));
-  const catalog:Catalogue=json('places');
-  const events=json('events');
-  const edition:Edition=json('edition');
+  return {catalog:json('places'),events:json('events'),edition:json('edition')};
+}
+type EventDate={id:string;firstDate:string;lastDate?:string;startTime?:string;endTime?:string};
+export function localGuide(preview:boolean){
+  const review=preview ? privateSelection() : null;
+  const catalog:Catalogue=review?.catalog ?? publicPlaces;
+  const events=review?.events ?? publicEvents.flatMap(({dates,...common})=>
+    dates.map((item:EventDate)=>({...common,...item,lastDate:item.lastDate??item.firstDate})));
+  const edition:Edition=review?.edition ?? publicEdition;
   const ids=new Set<string>();
   for(const item of [...catalog.places,...events]){
     if(typeof item.id!=='string'||!/^[a-z0-9][a-z0-9-]*$/.test(item.id)||ids.has(item.id))throw Error('Ungültige oder doppelte Kennung.');
@@ -46,8 +56,6 @@ export function localGuide(){
        (e.statusUrl&&!guestLink(e.statusUrl)?.startsWith('https:')))
       throw Error('Zeitraum oder Veranstalterangaben prüfen.');
   }
-  if(![edition.listLimit,edition.eventLimit].every(n=>Number.isSafeInteger(n)&&n>=0))
-    throw Error('Anzahl der sichtbaren Treffer prüfen.');
   for(const p of catalog.places){
     if(!p.name||!p.tip||!p.tags.length||p.links.some(([label,href])=>!label||!guestLink(href))||
        p.tags.some(t=>!Object.hasOwn(catalog.categories,t))||
@@ -56,9 +64,10 @@ export function localGuide(){
        (p.airKm!=null&&(!Number.isFinite(p.airKm)||p.airKm<0)))throw Error('Ortsangaben unvollständig.');
   }
   for(const card of edition.practical){
-    if(card.target&&!catalog.places.some(p=>p.id===card.target))throw Error('Tipp ohne Ziel.');
+    if((card.target&&!catalog.places.some(p=>p.id===card.target)) ||
+       (card.theme&&!Object.hasOwn(catalog.categories,card.theme)))throw Error('Tipp ohne Ziel.');
   }
-  return {catalog,events,edition,map:'data:image/png;base64,'+read('map.png').toString('base64')};
+  return {catalog,events,edition};
 }
 export function guestLink(raw:string){
   if(typeof raw!=='string')return null;

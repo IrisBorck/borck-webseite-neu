@@ -33,7 +33,10 @@ async function post(prefix:string,path:string,body:unknown){
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),15000);
  try{
-  const response=await fetch(prefix+path,{method:'POST',credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+  // WebKit can send Origin: null for a same-origin POST under no-referrer.
+  // Allow the origin only, never the apartment path or query. Keep the server check strict.
+  // Only release the old offer during navigation. A booking is never sent with keepalive.
+  const response=await fetch(prefix+path,{method:'POST',keepalive:path==='invalidate',credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'origin',
    headers:{'Content-Type':'application/json','X-Aquamarin-Request':'booking'},body:JSON.stringify(body),signal:controller.signal});
   const data=await response.json();
   if(!response.ok)throw Error(data.error||'temporarily_unavailable');
@@ -57,6 +60,8 @@ export function directCheckout(root:HTMLElement){
    personal_request_required:'Bitte frage diesen Aufenthalt bei Iris persönlich an.',
    request_origin:'Die Anfrage konnte nicht geprüft werden.',
    request_marker:'Die Anfrage konnte nicht geprüft werden.',
+   request_content_type:'Die Anfrage konnte nicht verarbeitet werden. Bitte lade die Seite neu.',
+   tax_unavailable:'Für diese Reisedaten kann ich die Kurabgabe noch nicht sicher berechnen. Bitte melde dich bei Iris.',
    direct_live_write_disabled:'Diese Wohnung kannst du zurzeit bei Iris persönlich anfragen.',
    price_elements_required:'Für dieses Angebot fehlen Preisdetails. Bitte frage bei Iris nach.'
  }:messages;
@@ -74,7 +79,7 @@ export function directCheckout(root:HTMLElement){
  const button=form.querySelector<HTMLButtonElement>('[type=submit]')!;
  const review=document.createElement('section'),message=document.createElement('p'),accept=document.createElement('input'),label=document.createElement('label');
  message.setAttribute('role','status');message.tabIndex=-1;
- accept.type='checkbox';accept.required=true;label.className='offer-accept';label.append(accept,' Ich bestätige das angezeigte Serverangebot, die Buchungs- und Stornierungsbedingungen und die Zahlungstermine für diese Simulation.');
+ accept.type='checkbox';accept.required=true;label.className='offer-accept';label.append(accept,guest?' Ich bestätige das angezeigte Angebot, die Buchungs- und Stornierungsbedingungen und die Zahlungstermine.':' Ich bestätige das angezeigte Serverangebot, die Buchungs- und Stornierungsbedingungen und die Zahlungstermine für diese Simulation.');
  const sums=document.createElement('dl'),retry=document.createElement('button');
  retry.type='button';retry.textContent='Angebot erneut prüfen';
  review.className='notice';review.append(message,sums,label,retry);finish.insertBefore(review,button);

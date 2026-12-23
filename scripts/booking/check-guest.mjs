@@ -18,10 +18,12 @@ try{
   run('scripts/check-seo.mjs',dir,production?'production':'preview');
  };
  await form(preview,all,false);
- await form(join(root,'first'),'saphir,rubin',true);
+ const first=join(root,'first'),old=join(root,'legacy');
+ await form(old,'',true);
+ await form(first,'saphir,rubin',true);
  const website=join(root,'all');
  await form(website,all,true);
- run('scripts/check-guest-redirects.mjs',website,preview);
+ run('scripts/check-guest-redirects.mjs',website,preview,old,first);
  run('scripts/booking/g2-browser.mjs',website);
 }finally{
  await rm(root,{force:true,recursive:true});

@@ -1,0 +1,631 @@
+{
+  "categories": {
+    "familie": "Mit Kindern",
+    "schiet": "Schietwetter",
+    "hund": "Mit Hund",
+    "natur": "Natur & Watt",
+    "draussen": "Draußen",
+    "radwasser": "Rad & Wassersport",
+    "kultur": "Sehenswert",
+    "essen": "Essen & Trinken",
+    "aktiv": "Sport & Freizeit",
+    "rad": "Rad & E-Bike",
+    "einkauf": "Einkaufen",
+    "mobil": "Tanken & Laden",
+    "gratis": "Ohne Eintritt",
+    "anreise": "Anreise & unterwegs"
+  },
+  "gastroCategories": {
+    "fisch": "Fischrestaurants",
+    "regional": "Norddeutsche & regionale Küche",
+    "gehoben": "Gehobene Gastronomie",
+    "international": "Internationale Küche",
+    "cafe": "Cafés & Konditoreien",
+    "fruehstueck": "Frühstück & Bäckereien",
+    "snack": "Fischbrötchen & kleine Snacks"
+  },
+  "homeXY": [39.66, 28.18],
+  "places": [
+    {
+      "id": "lagune",
+      "name": "Familienlagune Perlebucht",
+      "area": "Büsum",
+      "target": "Watt’n Insel, Büsum",
+      "tags": ["familie", "natur", "aktiv", "draussen"],
+      "tip": "Nach dem Spielplatz lohnt eine Runde über die Watt’n Insel. Wer aufs Wasser möchte, findet die Wassersportschule als eigenen Kartenpunkt.",
+      "lines": ["Hunde nicht auf die Watt’n Insel mitnehmen. Für eine Runde am Wasser mit Hund gibt es den Hundestrand-Tipp in Stinteck."],
+      "links": [],
+      "mapXY": [31.72, 36.47],
+      "airKm": 0.4,
+      "route": true
+    },
+    {
+      "id": "golf",
+      "name": "Adventure Golf Büsum",
+      "area": "Büsum",
+      "target": "Adventure Golf Büsum",
+      "tags": ["familie", "aktiv", "draussen"],
+      "tip": "Eine Runde draußen für alle, die zwischen zwei Strandtagen etwas anderes ausprobieren möchten.",
+      "lines": ["Für Saison und Öffnung vorab beim Betreiber schauen."],
+      "links": [
+        ["Infos beim Anbieter", "https://www.adventuregolf-buesum.de/"]
+      ],
+      "mapXY": [38.99, 12.93],
+      "airKm": 0.4,
+      "route": true
+    },
+    {
+      "id": "bad",
+      "name": "Meerzeit Wellenbad",
+      "area": "Büsum",
+      "target": "Meerzeit Wellenbad Büsum",
+      "tags": ["familie", "schiet", "aktiv"],
+      "tip": "Auch bei Schietwetter badest du im großen Wellenbecken in aufbereitetem Nordseewasser.",
+      "lines": [
+        "Nimm deine Büsumer Gästekarte mit. Die aktuellen Eintrittspreise und Badezeiten erfährst du bei der Meerzeit.",
+        "Für Gäste mit eingeschränkter Mobilität nennt der Betreiber einen Fahrstuhl und einen mobilen Beckenlift. Konkrete Anforderungen vorab mit der Meerzeit abstimmen."
+      ],
+      "links": [
+        ["Tickets beim Bad", "https://meerzeit.mafis-digital.de/"]
+      ],
+      "mapXY": [57.2, 65.13],
+      "airKm": 1.3,
+      "route": true
+    },
+    {
+      "id": "museum",
+      "name": "museum am meer",
+      "area": "Büsum",
+      "target": "Am Fischereihafen 19, Büsum",
+      "tags": ["kultur", "schiet"],
+      "tip": "Was passiert mit den Krabben, nachdem die Kutter anlegen? Hier geht’s um Fischerei und darum, wie Büsum zum Urlaubsort wurde.",
+      "lines": ["Für den Museumshafen mit den historischen Booten findest du hier einen eigenen Tipp."],
+      "links": [],
+      "mapXY": [67.02, 67.28],
+      "airKm": 1.7,
+      "route": true
+    },
+    {
+      "id": "phaeno",
+      "name": "Phänomania Büsum",
+      "area": "Büsum",
+      "target": "Phänomania Büsum",
+      "tags": ["familie", "schiet"],
+      "tip": "Neugierig? Hier können Kinder und Erwachsene die Stationen selbst ausprobieren.",
+      "lines": [],
+      "links": [
+        ["Infos beim Anbieter", "https://www.phaenomania-buesum.de/dein-besuch"]
+      ],
+      "mapXY": [76.04, 63.64],
+      "airKm": 1.9,
+      "route": true
+    },
+    {
+      "id": "surf",
+      "name": "Wassersport Büsum",
+      "area": "Büsum",
+      "target": "Watt’n Insel, Büsum",
+      "tags": ["natur", "aktiv", "draussen", "radwasser"],
+      "tip": "Lust auf Windsurfen, Kiten oder SUP? An der Lagune kannst du je nach Bedingungen einen Kurs machen oder Material ausleihen.",
+      "lines": ["Die Station ist saisonabhängig. Kurs und Bedingungen vorher beim Anbieter klären."],
+      "links": [
+        ["Infos beim Anbieter", "https://www.wassersport-buesum.de/"]
+      ],
+      "mapXY": [30.68, 41.66],
+      "airKm": 0.6,
+      "route": true
+    },
+    {
+      "id": "rad",
+      "name": "Cruiser King · Radverleih",
+      "area": "Büsum",
+      "target": "Dithmarscher Straße 29, Büsum",
+      "tags": ["rad", "aktiv", "radwasser"],
+      "tip": "In der Bretterbude gibt’s Mieträder und E-Bikes. Praktisch, wenn du das eigene Rad zu Hause lässt.",
+      "lines": ["Eine Anfrage ist keine Sofortbuchung. Der Verleih bestätigt erst die Verfügbarkeit."],
+      "links": [
+        ["Fahrrad oder E-Bike anfragen", "https://www.cruiserking.bike/reservierung"]
+      ],
+      "mapXY": [40.53, 35.92],
+      "airKm": 0.2,
+      "route": true
+    },
+    {
+      "id": "hafen",
+      "name": "Museumshafen Büsum",
+      "area": "Büsum",
+      "target": "Museumshafen Büsum, Ankerplatz",
+      "tags": ["kultur", "familie", "gratis", "draussen"],
+      "tip": "Historische Kutter und den alten Seenotretter kannst du vom Hafenrand aus ansehen. Beim Verein findest du die Schiffsporträts.",
+      "lines": ["Der Blick vom Hafenrand kostet keinen Eintritt. Führungen, Anfahrt und Parken sind davon unabhängig."],
+      "links": [
+        ["Schiffe beim Museumshafen-Verein", "https://museumshafen-buesum.de/schiffe"]
+      ],
+      "mapXY": [60.14, 69.69],
+      "airKm": 1.5,
+      "route": true
+    },
+    {
+      "id": "stinteck",
+      "name": "Hundestrände in Stinteck",
+      "area": "Nah dran",
+      "target": "Hauptstrandaufgang Stinteck, Westerdeichstrich",
+      "tags": ["hund", "natur", "draussen"],
+      "tip": "Eine Alternative zur Lagune, wenn der Hund mit ans Wasser soll. In Stinteck gibt es beschilderte Hundeabschnitte auf der Textil- und der FKK-Seite.",
+      "lines": ["Am Deich und im Nationalpark bleibt der Hund an der Leine. Der Routenlink führt zum Hauptaufgang. Die Schilder vor Ort zeigen dir, wo der Hundestrand beginnt."],
+      "links": [
+        ["Hundestrände und Hinweise vor Ort", "https://www.westerdeichstrich.de/freizeitangebote.php?DOC_INST=4"]
+      ],
+      "airKm": 2.2,
+      "route": true
+    },
+    {
+      "id": "markt",
+      "name": "Büsumer Wochenmarkt",
+      "area": "Büsum",
+      "target": "Parkplatz P7, Vereinsallee, Büsum",
+      "tags": ["einkauf"],
+      "tip": "Auf dem Wochenmarkt am P7 an der Vereinsallee kannst du regional einkaufen.",
+      "lines": [
+        "Freitags, in der Saison zusätzlich dienstags. An Feiertagen sind Verschiebungen möglich.",
+        "Laut Marktsatzung müssen Hunde beim Marktbesuch grundsätzlich zu Hause bleiben. Blindenhunde dürfen mit."
+      ],
+      "links": [
+        ["Marktsatzung der Gemeinde", "https://www.amt-buesum-wesselburen.de/medien/dokumente/marktssatzung_v2026.pdf?20251222115600=#page=1"]
+      ],
+      "route": true
+    },
+    {
+      "id": "alpakamar",
+      "name": "Alpakamar · Lüttjes Frühstück",
+      "area": "Büsum",
+      "target": "Alpakamar, Büsum",
+      "tags": ["essen", "familie"],
+      "tip": "Erst die Alpakas füttern, dann frühstücken – das geht mit größeren Kindern oder auch allein.",
+      "lines": ["Ab 8 Jahren, rund zwei Stunden. Einen Platz vorher beim Hof buchen."],
+      "links": [
+        ["Frühstück beim Hof ansehen", "https://alpakamar.de/portfolio-items/luettes-frohstueck/"]
+      ],
+      "gastro": {
+        "categories": ["fruehstueck"]
+      },
+      "route": true
+    },
+    {
+      "id": "multimar",
+      "name": "Multimar Wattforum",
+      "area": "Region",
+      "target": "Multimar Wattforum, Tönning",
+      "tags": ["familie", "schiet", "natur"],
+      "tip": "Im Aquarium siehst du die Nordsee von unten. Gut für Regentage mit Kindern, wenn der Strand warten kann.",
+      "lines": ["Schau vor deinem Ausflug nach den aktuellen Preisen und Öffnungszeiten. Für die Fischotter-Ausstellung können andere Zeiten gelten."],
+      "links": [
+        ["Aktuelle Besuchszeiten und Preise", "https://multimar-wattforum.de/oeffnungszeiten-preise.html"],
+        ["Anfahrt und Parken", "https://multimar-wattforum.de/informationen-ausstellung/anfahrt-parken.html"]
+      ],
+      "airKm": 21.1,
+      "route": true
+    },
+    {
+      "id": "eider",
+      "name": "Eidersperrwerk",
+      "area": "Region",
+      "target": "Eidersperrwerk, Wesselburenerkoog",
+      "tags": ["natur", "kultur", "draussen"],
+      "tip": "An der Eidermündung lässt sich anschaulich sehen, wie der Küstenschutz Nordsee und Fluss trennt. Ein kurzer Stopp, der sich mit dem Koog Café verbinden lässt.",
+      "lines": [],
+      "links": [
+        ["Infos bei der Stadt Wesselburen", "https://www.wesselburen.de/unsere-stadt/kennenlernen/umland"]
+      ],
+      "airKm": 14.1,
+      "route": true
+    },
+    {
+      "id": "koog",
+      "name": "Koog Café",
+      "area": "Region",
+      "target": "Dammstraße 20, Wesselburenerkoog",
+      "tags": ["essen"],
+      "tip": "Kaffee und Kuchen in einer ehemaligen Schmiede. Lässt sich gut als Pause auf dem Weg zum Eidersperrwerk einplanen.",
+      "lines": ["Vorher Öffnung und Zahlungsarten beim Café prüfen."],
+      "links": [
+        ["Zum Koog Café", "https://www.koog-cafe.de/"]
+      ],
+      "gastro": {
+        "categories": ["cafe"]
+      },
+      "route": true
+    },
+    {
+      "id": "pelotero",
+      "name": "Pelotero",
+      "area": "Region",
+      "target": "Pelotero, Wesselburen",
+      "tags": ["familie", "schiet", "aktiv"],
+      "tip": "Wenn der Wind den Strandtag verdirbt, können sich Kinder drinnen austoben.",
+      "lines": ["Ferien- und Saisonzeiten können vom normalen Plan abweichen."],
+      "links": [
+        ["Spielpark und aktuelle Öffnungszeiten", "https://www.pelotero.de/"]
+      ],
+      "route": true
+    },
+    {
+      "id": "kohl",
+      "name": "KOHLosseum",
+      "area": "Region",
+      "target": "KOHLosseum, Wesselburen",
+      "tags": ["kultur", "einkauf"],
+      "tip": "In der Krautwerkstatt geht’s darum, wie aus Kohl Sauerkraut wird. Für eine Vorführung lohnt ein Blick in den Terminplan.",
+      "lines": [],
+      "links": [
+        ["Krautwerkstatt und Vorführungen", "https://www.kohlosseum.de/krautwerkstatt"]
+      ],
+      "route": true
+    },
+    {
+      "id": "draisine",
+      "name": "Marschenbahn-Draisine",
+      "area": "Region",
+      "target": "Draisinenbahnhof Marne",
+      "tags": ["familie", "aktiv", "draussen"],
+      "tip": "Auf alten Schienen strampeln statt auf dem Radweg. Ein Ausflug für einen trockenen Tag, kein Schietwetter-Tipp.",
+      "lines": ["Route und Rückfahrt bei der Buchung mitplanen."],
+      "links": [
+        ["Strecke und Reservierung", "https://www.marschenbahn-draisine.de/"]
+      ],
+      "route": true
+    },
+    {
+      "id": "seehund",
+      "name": "Seehundstation Friedrichskoog",
+      "area": "Region",
+      "target": "An der Seeschleuse 4, Friedrichskoog",
+      "tags": ["familie", "natur"],
+      "tip": "Hier werden verwaiste oder krank aufgefundene Robben versorgt. In der Ausstellung erfährst du, wie Seehunde und Kegelrobben im Wattenmeer leben.",
+      "lines": [],
+      "links": [
+        ["Besuch bei der Seehundstation planen", "https://www.seehundstation-friedrichskoog.de/"]
+      ],
+      "airKm": 15.3,
+      "route": true
+    },
+    {
+      "id": "steinzeit",
+      "name": "Steinzeitpark Dithmarschen",
+      "area": "Region",
+      "target": "Steinzeitpark Dithmarschen, Albersdorf",
+      "tags": ["familie", "hund", "kultur", "draussen"],
+      "tip": "Lust auf einen Ausflug in die Vorgeschichte? Das Freilichtmuseum und das Steinzeithaus haben unterschiedliche Saisonangebote.",
+      "lines": ["Hunde dürfen laut Betreiber angeleint in den Park und ins Steinzeitdorf. Für Innenräume gelten ggf. andere Regeln."],
+      "links": [
+        ["Saison und Besuch beim Steinzeitpark", "https://steinzeitpark-dithmarschen.de/"]
+      ],
+      "airKm": 29.2,
+      "route": true
+    },
+    {
+      "id": "express",
+      "name": "Krabben-Express",
+      "area": "Büsum",
+      "target": "Ankerplatz, Büsum",
+      "tags": ["anreise"],
+      "tip": "Sind die Füße müde? Zwischen Ortszentrum, Strand und Umgebung fährt die kleine Bahn. Linie und Rundfahrt sind unterschiedliche Angebote.",
+      "lines": [
+        "Mit gültiger Büsumer Gästekarte ist die Linie 1 während ihrer Betriebszeiten kostenlos. Schau für die Haltestelle Große Tiefe in den aktuellen Fahrplan oder auf den Aushang.",
+        "Linie 2 über Büsumer Deichhausen und die Rundfahrt sind nicht kostenlos. Für die spätere Saison jeweils den aktuellen Fahrplan nutzen."
+      ],
+      "links": [
+        ["Linie 1", "https://www.krabben-express.de/page1.html"],
+        ["Linie 2", "https://www.krabben-express.de/page2.html"],
+        ["Saisonverstärker", "https://www.krabben-express.de/page4.html"],
+        ["Rundfahrt", "https://www.krabben-express.de/page5.html"]
+      ],
+      "route": true
+    },
+    {
+      "id": "laden-p1",
+      "name": "Ladepunkt an der Familienlagune",
+      "area": "Büsum",
+      "target": "P1 Familienlagune Perlebucht, Neuenkoog, Büsum",
+      "tags": ["mobil"],
+      "tip": "Ein Ladepunkt nahe der Lagune, wenn du dort ohnehin Zeit am Wasser einplanst.",
+      "lines": ["Die Übersicht dient der Anreiseplanung. Preise und freie Plätze bei Bedarf in deiner Lade-App prüfen."],
+      "links": [
+        ["Öffentliche Ladepunkte im Register", "https://www.bundesnetzagentur.de/Ladesaeulenkarte"]
+      ],
+      "route": true
+    },
+    {
+      "id": "laden-bauhof",
+      "name": "Ladepunkt Am Bauhof",
+      "area": "Büsum",
+      "target": "Am Bauhof 13, Büsum",
+      "tags": ["mobil"],
+      "tip": "Ein weiterer öffentlicher Ladepunkt für die An- und Abreise.",
+      "lines": [],
+      "links": [
+        ["Öffentliche Ladepunkte im Register", "https://www.bundesnetzagentur.de/Ladesaeulenkarte"]
+      ],
+      "route": true
+    },
+    {
+      "id": "oil",
+      "name": "OIL! Tankstelle Büsum",
+      "area": "Büsum",
+      "target": "Heider Straße 16 A, Büsum",
+      "tags": ["mobil"],
+      "tip": "Tankmöglichkeit an der Heider Straße.",
+      "lines": [],
+      "links": [
+        [
+          "Standort beim Betreiber",
+          "https://www.oil-tankstellen.de/tankstellen-tankstationen/tankstellenfinder-kraftstoffpreise-benzinpreise/tankstelle/HEIDER-STRASSE-16-A-25761-BUESUM/"
+        ]
+      ],
+      "route": true
+    },
+    {
+      "id": "rad-stinteck",
+      "name": "Radidee: Büsum–Stinteck",
+      "area": "Nah dran",
+      "target": "Hauptstrandaufgang Stinteck, Westerdeichstrich",
+      "tags": ["rad", "draussen", "radwasser"],
+      "tip": "Für den Anfang lieber eine kurze Hin-und-zurück-Runde Richtung Stinteck als eine lange Tour. In Stinteck ist der Hauptstrandaufgang ein guter Orientierungspunkt.",
+      "lines": [
+        "Orientiere dich an der Beschilderung vor Ort und denke bei der Streckenwahl auch an den Wind auf dem Rückweg.",
+        "Planst du die Rückfahrt mit der Bahn? Ab dem 1. Januar 2027 entfällt die bisherige einmalige kostenlose Fahrradmitnahme Büsum–Heide mit Gästekarte. Fahrradkarte und Platz im Zug vorher prüfen."
+      ],
+      "links": [
+        ["Fahrradmitnahme bei der nordbahn", "https://www.nordbahn.de/service/fahrradmitnahme/"]
+      ],
+      "route": true
+    },
+    {
+      "id": "friedrichstadt",
+      "name": "Friedrichstadt · Marktplatz und Grachten",
+      "area": "Region",
+      "target": "Marktplatz, Friedrichstadt",
+      "tags": ["kultur", "gratis", "draussen"],
+      "tip": "Vom Marktplatz mit seinen Giebelhäusern kannst du einen Bummel an den Grachten starten. Eine Bootsfahrt ist optional und separat zu planen.",
+      "lines": ["Der Spaziergang im öffentlichen Raum kostet keinen Eintritt. Parken und Bootsfahrten können kosten."],
+      "links": [],
+      "airKm": 30.9,
+      "route": true
+    },
+    {
+      "id": "g-ralf",
+      "name": "Ralf’s Restaurant",
+      "area": "Büsum",
+      "target": "Hummergrund 4–6, Büsum",
+      "tags": ["essen"],
+      "tip": "Nach einem Tag an der Familienlagune passt ein Abendessen mit Büsumer Krabbensuppe. Die Karte hat auch Steak und Lamm, wenn nicht alle am Tisch Fisch möchten.",
+      "lines": [],
+      "links": [
+        ["Speisekarte bei Ralf’s", "https://ralfs-restaurant.de/speisekarte/"],
+        ["Tisch telefonisch anfragen", "tel:+4948348500"]
+      ],
+      "gastro": {
+        "categories": ["fisch"]
+      },
+      "mapXY": [38.73, 47.27],
+      "airKm": 0.5,
+      "route": true
+    },
+    {
+      "id": "g-stuuv",
+      "name": "Stintecker Stuuv",
+      "area": "Nah dran",
+      "target": "Stinteck 14, Westerdeichstrich",
+      "tags": ["essen"],
+      "tip": "Beim Ausflug nach Stinteck kannst du hier abseits vom Büsumer Trubel einkehren. Auf der Karte stehen Matjes, Krabben und Fischgerichte.",
+      "lines": ["Eigene Kinderteller und eine vegetarische Rubrik. Schau vor deinem Besuch nach den Betriebsferien im Winter."],
+      "links": [
+        ["Speisekarte und Aktuelles", "https://restaurant-stintecker-stuuv.de/"],
+        ["Tisch telefonisch anfragen", "tel:+494834965144"]
+      ],
+      "gastro": {
+        "categories": ["regional"]
+      },
+      "route": true
+    },
+    {
+      "id": "g-schnuesch",
+      "name": "Schnüsch",
+      "area": "Büsum",
+      "target": "Am Museumshafen 11, Büsum",
+      "tags": ["essen"],
+      "tip": "Wenn das Essen der eigentliche Ausflug sein soll, gibt es im Lighthouse ein mehrgängiges Menü mit nordischem Schwerpunkt.",
+      "lines": ["Auch das vegetarische Menü findest du auf der Restaurantseite."],
+      "links": [
+        ["Restaurant und Menü", "https://www.hotel-lighthouse.de/gastro/schnuesch"]
+      ],
+      "gastro": {
+        "categories": ["gehoben"]
+      },
+      "route": true
+    },
+    {
+      "id": "g-ella",
+      "name": "Ella Taverne/Bistro",
+      "area": "Büsum",
+      "target": "Heider Straße 22, Büsum",
+      "tags": ["essen"],
+      "tip": "Griechisches Bistro direkt am Büsumer Bahnhof. Praktisch für einen Mittagstisch oder etwas zum Mitnehmen fürs Apartment.",
+      "lines": ["Der Betrieb unterscheidet Sommer- und Winterzeiten. Tischwünsche kannst du per Formular anfragen."],
+      "links": [
+        ["Speisekarte und Öffnungszeiten", "https://www.ella-buesum.de/"],
+        ["Tisch anfragen", "https://www.ella-buesum.de/kontakt/"]
+      ],
+      "gastro": {
+        "categories": ["international"]
+      },
+      "route": true
+    },
+    {
+      "id": "g-tapas",
+      "name": "Tapas by Flo & Kim",
+      "area": "Büsum",
+      "target": "Strandstraße 6, Büsum",
+      "tags": ["essen"],
+      "tip": "Spanische und portugiesische Kleinigkeiten zum Teilen. Eine Alternative, wenn am Tisch nicht alle das Gleiche bestellen möchten.",
+      "lines": ["Die Online-Anfrage ist noch keine Tischbestätigung."],
+      "links": [
+        ["Restaurant und Speisekarte", "https://tapas-buesum.de/"],
+        ["Tisch anfragen", "https://tapas-buesum.de/reservierung/"]
+      ],
+      "gastro": {
+        "categories": ["international"]
+      },
+      "route": true
+    },
+    {
+      "id": "g-bohne",
+      "name": "Café Bohne",
+      "area": "Büsum",
+      "target": "Moltkestraße 2, Büsum",
+      "tags": ["essen"],
+      "tip": "Windbeutel, Waffeln und Torten aus der hauseigenen Konditorei. Eine Kaffeepause in einer Seitenstraße der Einkaufsmeile.",
+      "lines": ["Bitte schau vor deinem Besuch nach den Öffnungszeiten und der Winterpause des Cafés."],
+      "links": [
+        ["Website des Betriebs", "https://cafebohne-buesum.de/"]
+      ],
+      "gastro": {
+        "categories": ["cafe"]
+      },
+      "route": true
+    },
+    {
+      "id": "g-gretchen",
+      "name": "Café Gretchen",
+      "area": "Büsum",
+      "target": "Westerstraße 44, Büsum",
+      "tags": ["essen"],
+      "tip": "Süßes oder herzhaftes Frühstück und mehrere Rührei-Varianten. Eine Option, wenn heute niemand im Apartment Frühstück machen möchte.",
+      "lines": ["Die aktuellen Preise stehen auf der Frühstückskarte."],
+      "links": [
+        ["Frühstückskarte beim Café", "https://gretchen-buesum.de/fruehstueck/"]
+      ],
+      "gastro": {
+        "categories": ["fruehstueck"]
+      },
+      "route": true
+    },
+    {
+      "id": "g-dallmeyer",
+      "name": "Dallmeyers Backhus · Heider Straße",
+      "area": "Büsum",
+      "target": "Heider Straße 2a, Büsum",
+      "tags": ["essen"],
+      "tip": "Brötchen fürs Apartment? Die Filiale im Vorkassenbereich ist praktisch, wenn du den Frühstückseinkauf mit dem Supermarktbesuch verbinden willst.",
+      "lines": [],
+      "links": [
+        ["Website des Betriebs", "https://dallmeyers.de/unsere-filialen/"]
+      ],
+      "gastro": {
+        "categories": ["fruehstueck"]
+      },
+      "route": true
+    },
+    {
+      "id": "g-raeucherkate",
+      "name": "Räucherkate „Zur Perle“",
+      "area": "Büsum",
+      "target": "Nordseestraße 98, Büsum",
+      "tags": ["essen"],
+      "tip": "An der Nordseestraße bekommst du Fischbrötchen mit Fisch aus der eigenen Räucherei. Auf der Karte steht auch eine vegane Backfisch-Alternative.",
+      "lines": ["Es gibt auch eine Kinderportion. Schau vor deinem Besuch nach den aktuellen Saisonzeiten."],
+      "links": [
+        ["Angebot und Saison beim Imbiss", "https://raeucherkate-buesum.de/"]
+      ],
+      "gastro": {
+        "categories": ["snack"]
+      },
+      "mapXY": [33.09, 27.82],
+      "airKm": 0.3,
+      "route": true
+    },
+    {
+      "id": "g-hafeninsel",
+      "name": "Hafeninsel Büsum",
+      "area": "Büsum",
+      "target": "Dr.-Martin-Bahr-Straße 5, Büsum",
+      "tags": ["essen"],
+      "tip": "Fischbrötchen und Krabben am Hafen, gut mit der Phänomania zu verbinden. Gemeint ist der Imbiss am Wohnmobilstellplatz, nicht der fangabhängige Verkaufsstand am Fischerkai.",
+      "lines": [],
+      "links": [
+        ["Infos beim Fischereibetrieb", "https://www.krabbenkutter-andrea.de/hafeninsel/"]
+      ],
+      "gastro": {
+        "categories": ["snack"]
+      },
+      "mapXY": [74.55, 62.17],
+      "airKm": 1.8,
+      "route": true
+    },
+    {
+      "id": "g-dario",
+      "name": "Trattoria di Dario",
+      "area": "Büsum",
+      "target": "Westerstraße 49, 25761 Büsum",
+      "tags": ["essen"],
+      "tip": "Pizza, Pasta und italienische Küche in Büsum. Auch zum Mitnehmen ins Apartment, wenn ihr lieber gemütlich zu Hause esst.",
+      "lines": ["Unter 04834 7494492 kannst du einen Tisch anfragen oder bestellen. Die Öffnungszeiten stehen auf der Website des Restaurants."],
+      "links": [
+        ["Speisekarte", "https://www.trattoria-buesum.de/speisekarte.php"],
+        ["Restaurant und Kontakt", "https://www.trattoria-buesum.de/"]
+      ],
+      "gastro": {
+        "categories": ["international"]
+      },
+      "route": true
+    },
+    {
+      "id": "edeka-nordseestrasse",
+      "name": "EDEKA Jensen · Nordseestraße",
+      "area": "Büsum",
+      "target": "Nordseestraße 16, 25761 Büsum",
+      "tags": ["einkauf", "anreise"],
+      "tip": "Der Kühlschrank ist noch leer? Hier bekommst du Lebensmittel für den ersten Urlaubstag. Bei später Ankunft oder an Feiertagen vorab etwas Proviant einpacken.",
+      "lines": ["Gerade sonntags und an Feiertagen lohnt sich ein Blick auf die aktuellen Marktöffnungszeiten."],
+      "links": [
+        ["Aktuelle Marktöffnungszeiten", "https://www.edeka-jensen.de/maerkte/buesum-nordseestrasse/"]
+      ],
+      "route": true
+    },
+    {
+      "id": "parken-p1",
+      "name": "Parkplatz P1 · Familienlagune",
+      "area": "Büsum",
+      "target": "Neuenkoog 1, 25761 Büsum",
+      "tags": ["anreise"],
+      "tip": "Zu jeder Wohnung gehört ein Stellplatz. Reist ihr mit einem zweiten Auto an? Den Parkplatz P1 an der Familienlagune findet ihr neben Adventure-Golf.",
+      "lines": ["Bitte beachtet die Beschilderung vor Ort. Wir können weder einen freien Platz noch gebührenfreies oder längeres Parken zusichern."],
+      "links": []
+    },
+    {
+      "id": "bibliothek-am-meer",
+      "name": "Bibliothek am Meer",
+      "area": "Büsum",
+      "target": "An der Mühle 7, 25761 Büsum",
+      "tags": ["schiet", "familie", "kultur"],
+      "tip": "Noch keine Strandlektüre? In der Bücherei gibt es Bücher, Hörbücher und Kinderangebote. Ein schöner Schietwetter-Abstecher und Lesestoff für den Urlaub.",
+      "lines": [
+        "Mit gültiger Büsumer Gästekarte ist die Nutzung kostenlos. Melde dich während der betreuten Öffnungszeiten persönlich mit Ausweis und Gästekarte an. Zugang zur offenen Bücherei erst mit Lesekarte."
+      ],
+      "links": [
+        ["Bibliothek und aktuelle Öffnungszeiten", "https://www.gemeindebuecherei-buesum.de/"]
+      ],
+      "route": true
+    },
+    {
+      "id": "wohlfuehlgarten",
+      "name": "Wohlfühlgarten am Kurpark",
+      "area": "Büsum",
+      "target": "Wohlfühlgarten, Zugang Möwenweg, Büsum",
+      "tags": ["natur", "draussen", "hund", "familie"],
+      "tip": "Hinter dem Deich kannst du zwischen Beeten, Kräutern und Bänken in Ruhe eine Runde drehen. Mit Hund ist der landseitige Zugang über den Möwenweg die passende Wahl.",
+      "lines": ["Mit gültiger Gäste- oder Einwohnerkarte kostenfrei. Führe deinen Hund an der Leine und beachte die Schilder vor Ort. Die Watt’n Insel ist für Hunde gesperrt."],
+      "links": []
+    }
+  ]
+}

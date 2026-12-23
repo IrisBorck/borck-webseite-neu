@@ -11,7 +11,7 @@ interface GuideEvent {
   startTime?: string | null;
   endTime?: string | null;
   town: string;
-  venue: string | null;
+  venue?: string | null;
   description: string;
   organizerUrl?: string | null;
   statusUrl?: string | null;
@@ -62,11 +62,13 @@ function links(e:GuideEvent) {
     <button type="reset" class="outline aq-reset">Zurücksetzen</button>
   </form>
   <p id="aq-help" class="note">Beide Daten zählen mit. Bei mehrtägigen Angeboten gilt das Tagesprogramm des Veranstalters.</p>
+  <noscript><p>Terminübersicht ab {date(today)}. Bitte beachte die jeweiligen Daten. Mit JavaScript kannst du nach deinem Reisezeitraum suchen.</p></noscript>
   <p id="aq-status" data-status role="status" aria-atomic="true"></p>
   <ol id="termine-liste" data-results aria-label="Passende Veranstaltungen">
     {ordered.map(e=>(
-      <li data-event-id={e.id} data-start={e.firstDate} data-end={e.lastDate} data-topic={e.category} hidden={e.lastDate<today} tabindex="-1">
-        <p class="meta">{when(e)}</p>
+      <li data-event-id={e.id} data-start={e.firstDate} data-end={e.lastDate}
+        data-cutoff={e.endTime || (e.firstDate===e.lastDate ? e.startTime : undefined)} data-topic={e.category} hidden={e.lastDate<today} tabindex="-1">
+        <p class="meta">{when(e)}<span class="earlier" hidden> · Bereits begonnen oder vorbei</span></p>
         <h3>{e.title}</h3>
         <p class="meta">{[e.category,e.town,e.venue].filter(Boolean).join(' · ')}</p>
         <p>{e.description}</p>

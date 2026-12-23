@@ -1,0 +1,30 @@
+#account{max-width:62rem}
+.mast{border-bottom:5px solid #43b5ae}
+.mast h1{font-size:clamp(1.48rem,5vw,2.4rem);margin-bottom:0}
+.mast a{color:inherit;text-underline-offset:.18em}
+.mast a:focus-visible{outline-color:white}
+.columns{display:grid;grid-template-columns:2fr 3fr;gap:clamp(1rem,3vw,2rem);align-items:start;margin-top:1.5rem}
+.columns>*{min-width:0}
+h2{font-size:1.16rem;margin-top:0}
+p{line-height:1.5}
+aside,form,#status:not(:empty),#error:not(:empty){border-radius:1rem;padding:clamp(1rem,3vw,1.6rem)}
+aside,#status:not(:empty){background:#eef8f7}
+aside p:last-child{margin-bottom:0}
+#current{background:#eef8f7;border-radius:.5rem;padding:.7rem 1rem;font-weight:700}
+form{margin:0;border:1px solid #d5e4e3}
+#status,#error{margin:0 0 1rem}
+#status:empty,#error:empty{display:none}
+#error{background:#fff0eb}
+input{font-size:1rem}
+dl{background:#eef8f7;padding:.3rem 1rem;border-radius:.65rem}
+dl div{display:block}
+dl div:last-child{border-bottom:0}
+dt{font-size:.92rem}
+dd{white-space:normal;font-weight:700;margin-top:.25rem}
+#check-iban{font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.5rem}
+button{font-weight:600}
+button:hover{background:#64c8c0}
+.secondary{background:white;border:1px solid #82aaa9}
+.secondary:hover{background:#eef8f7}
+@media(max-width:44rem){.columns{display:flex;flex-direction:column-reverse}.columns>*{width:100%}.columns{margin-top:1rem}aside{font-size:.95rem}}
