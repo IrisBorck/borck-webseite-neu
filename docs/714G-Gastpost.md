@@ -2,11 +2,17 @@
 
 **Ergänzung G.4** · Vor dem echten Gastbetrieb sind auch [Migrationen 007 und 008 sowie die geschützte Bankverbindung](714G4-Bank.md) erforderlich. Die Buchungsnummer dient als Verwendungszweck. Mail und PDF verwenden dieselbe zum Angebot gehörende Kontofassung. Bei einem Wechsel vor Abschluss ist ein neues Angebot erforderlich. Die Rechnung bleibt getrennt.
 
-**Entwicklungsstand vom 23. Dezember 2026.** Der Gastabschluss und der Versand bleiben für alle Wohnungen gesperrt. Die Muster enthalten erfundene Reisedaten. Alle Versandtests liefen lokal mit künstlichen Antworten. Der frühere Saphir-Versuch hat die damalige Smoobu-Mail belegt. Ein Zustellnachweis für Aquamarin und eine verwertbare Antwort des persönlichen Platzhalter-Endpunkts stehen noch aus.
+**Stand vom 24. Dezember 2026.** Gastabschluss und regulärer Versand bleiben für alle Wohnungen gesperrt. C2 ist abgenommen. Genau eine Musterbestätigung kam an und der Anhang ließ sich öffnen. Die einmalige Freigabe ist verbraucht. Die angepasste Vorlage wird nur mit erfundenen Daten und simuliertem Versand geprüft. Der Zustellnachweis aus C2 deckt die getrennte Check-in-Nachricht nicht ab.
 
 ## Eine Bestätigung pro Buchung
 
-Der Gast sieht die bestätigten Angaben im geschützten Buchungsvorgang. Die Bestätigung aus Aquamarin besteht aus einer Nachricht mit Text, HTML und einer PDF. Sie verwendet denselben gespeicherten Preisstand wie die Bestätigungsseite und die Druckfassung. Der persönliche Check-in-Link bleibt der Mail vorbehalten. Die PDF enthält weder Link noch Zugangsdaten. Das Papier- und Digitalverfahren für die Gästekarte, AVS, Rechnungen, Überweisung und die manuelle Stornierung bleiben eigenständig. Der Dienst erzeugt weder einen zweiten Buchungsvorgang noch Zahlungs-, Storno- oder Erinnerungsmails.
+Der Gast sieht die bestätigten Angaben im geschützten Buchungsvorgang. Die Bestätigung aus Aquamarin besteht aus einer Nachricht mit Text, HTML und einer PDF. Sie verwendet denselben gespeicherten Preisstand wie die Bestätigungsseite und die Druckfassung. Im vorgesehenen getrennten Verfahren enthält allein die spätere Smoobu-Nachricht den persönlichen Link. Das Papier- und Digitalverfahren für die Gästekarte, AVS, Rechnungen, Überweisung und die manuelle Stornierung bleiben eigenständig. Der Dienst erzeugt weder einen zweiten Buchungsvorgang noch Zahlungs-, Storno- oder Erinnerungsmails.
+
+## Nächste Zahlung
+
+Mail und PDF heben die nächste offene Zahlung mit Betrag und Termin hervor. Die vereinbarten Raten bleiben gespeichert. Verbuchte Eingänge und Korrekturen bis zum heutigen Berliner Datum werden der jeweiligen Buchung zugeordnet und in Fälligkeitsreihenfolge verrechnet. Bei gleichem Termin zeigt die Hervorhebung die offene Summe beider Raten. Nach vollständiger Zahlung erscheint keine weitere Forderung. Eine Anbieter-Markierung genügt nicht als Zahlungsbeleg. Der Dienst fragt kein Bankkonto ab.
+
+Vor dem Start die Rechte der Gastrolle prüfen. Für `aq_receipts` werden nur die Leserechte auf `booking_id`, `paid_on` und `amount_cents` benötigt. Die Begründung bleibt geschützt. Der Dienst benötigt keine Schreibrechte für Zahlungseingänge. Ändert sich der Stand während der Erstellung, wird die veraltete Fassung vor dem Versand verworfen. Bei späteren Änderungen zeigt eine neu heruntergeladene PDF den dann verbuchten Stand. Es wird keine neue Bestätigung versendet.
 
 Die [Migration 006](../server/booking/migrations/006.sql) ist ausschließlich für die getrennte Gästedatenbank vorgesehen. Der Gastdienst kennzeichnet jedes eigene Angebot vor der Einreichung mit Betriebsart und Check-in-Verfahren. Ein Datenbanktrigger erfasst bei eindeutiger Bestätigung nach genau einem Anlageversuch den Auftrag in derselben Transaktion. Dies gilt auch für eine spätere erfolgreiche Nachprüfung. Historische Datensätze, Pilotbuchungen und offene Fälle erzeugen keinen Auftrag.
 
@@ -14,12 +20,18 @@ Der [Versand](../server/booking/guest-mail.mjs) kontrolliert vor der Übergabe e
 
 ## Persönlicher Check-in
 
-Pro Wohnung gilt genau eines der beiden zuvor nachgewiesenen Verfahren. Ein automatischer Wechsel im Fehlerfall wäre riskant und ist ausgeschlossen.
+Für alle sieben Wohnungen ist `separate` vorgesehen. Vor dem ersten echten Versand pro Wohnung den Nachweis für dieses Verfahren erbringen. Ein automatischer Wechsel ist ausgeschlossen. Die beiden technisch vorhandenen Wege bleiben getrennt.
 
 - **`link`** nutzt lesend [Get Placeholders](https://docs.smoobu.com/#get-placeholders) für die zugeordnete Reservierung. Die Antwort muss `bookingID`, `apartmentID` und `onlineCheckInLinkDE` jeweils eindeutig enthalten. Die beiden Nummern müssen exakt passen. Zugelassen sind ein direkter Link oder die dokumentierte Ankerform mit übereinstimmendem Linktext. Erlaubt ist nur der deutsche HTTPS-Pfad von login.smoobu.com mit 40 hexadezimalen Zeichen wie im deutschen Beispiel. Sonst bleibt der Fall offen. Der allgemeine und der deutsche Platzhalter können unterschiedliche Kennungen haben. Fremdes HTML gelangt nie in die Mail. Höchstens drei Leseversuche im gemeinsamen D.1-Kontingent, mindestens 15 Sekunden Abstand und höchstens drei Minuten ab Einreihung. Bei Fristablauf oder unklarer Zuordnung ist eine persönliche Klärung erforderlich.
 - **`separate`** setzt eine nachgewiesene, eigenständige Smoobu-Nachricht ausschließlich für den Online-Check-in voraus. Die Aquamarin-Mail weist auf diese Nachricht hin. Sie enthält dann keinen persönlichen Link. Ein zweiter Bestätigungstext aus Smoobu ist ausgeschlossen. Die Einstellung selbst wurde weder eingerichtet noch verändert.
 
-Vor einer Umstellung den Link in einer berechtigten Referenz mit der richtigen deutschen Smoobu-Vorlage lokal vergleichen. Zeit bis zur Bereitstellung und Identität prüfen. Bei Unklarheit keine Freigabe. Kein Ausfüllen des Links. Keine Links, Antworten, Gastdaten, Kennungen oder Bilder privater Vorgänge in öffentlichen Protokollen.
+Für `separate` darf `checkInProven` erst nach folgenden Nachweisen gesetzt werden.
+
+1. Sieben Tage vor Anreise erhält nur ein Gast mit offenem Online-Check-in die separate Nachricht mit seinem gültigen persönlichen Link.
+2. Auch eine Buchung am oder nach dem regulären Versandzeitpunkt erhält bei offenem Check-in zeitnah genau eine Nachricht. Bei bereits abgeschlossenem Check-in oder stornierter Buchung entfällt die Aufforderung. Den Zustand zum Versandzeitpunkt prüfen.
+3. Bestehende und geplante Nachrichten sowie gemeinsam genutzte Website-Vorlagen wurden abgeglichen. Der Gast bekommt keine zweite Buchungsbestätigung. Vor dem Nachweis ist der zeitliche Hinweis nur im Muster erlaubt.
+
+Nur für die alternative Betriebsart `link` die abrufbare deutsche Kennung am selben berechtigten Vorgang mit der Nachricht vergleichen und die Verfügbarkeit unmittelbar nach Buchung belegen. Bei Unklarheit keine Freigabe dieses Verfahrens. Kein Ausfüllen des Links. Keine Links, Antworten, Gastdaten, Kennungen oder Bilder privater Vorgänge in öffentlichen Protokollen.
 
 ## Sichere Umstellung durch Iris
 
@@ -36,7 +48,7 @@ Die Freigabedaten gehören in eine geschützte Betriebsablage. Für jede Zeile d
 | 2 | Smaragd | Nummer und Geltung offen | einzeln prüfen | aus |
 
 1. Vor dem Wechsel aktive Wohnungen, Kanäle, Empfänger, zeitversetzte Aufträge und bestehende Website-Formulare je Vorlage prüfen. Eine gemeinsam verwendete Vorlage kann auch weitere Wohnungen oder noch benötigte alte Buchungswege betreffen. In diesem Fall den Wechsel zurückstellen, bis alle betroffenen Wege gemeinsam umgestellt werden können oder eine getrennte Lösung freigegeben ist.
-2. Nach gesonderter Freigabe Absenderkonto und Ausgabe an ein kontrolliertes Testpostfach einschließlich Anhang und Check-in nachweisen. Versandbereitschaft, erreichbare Antworten, eventuelle Rückläufer und verfügbare Zustellbelege klären. Der [Adapter](../server/booking/send-confirmation.py) ist für SMTP über TLS bei IONOS vorbereitet. Die konkrete Eignung des Postfachs und die Erreichbarkeit sind noch ungeprüft.
+2. Den C2-Nachweis für die einmalige Musterzustellung einschließlich PDF übernehmen. Die getrennte Check-in-Nachricht, Versandbereitschaft des regulären Dienstes, erreichbare Antworten, eventuelle Rückläufer und verfügbare Zustellbelege gesondert klären. Der [Adapter](../server/booking/send-confirmation.py) ist für SMTP über TLS bei IONOS vorbereitet. Kein weiterer Testversand ohne eigene Freigabe.
 3. Alte Website-Abschlüsse für die betroffene Wohnung kontrolliert auslaufen lassen und offene Vorgänge einzeln zuordnen. Erst dann entfernt **Iris** ausschließlich das Häkchen „Webseite“ in der passenden Bestätigung. „Direktbuchung“, Portale, interne Hinweise und sonstige Automatisierungen bleiben unverändert. Kontrollieren, dass kein ausstehender Auftrag einen zweiten Versand auslöst.
 4. Erst nach Freigabe die passende Gaststrecke aktivieren. Der [Gastdienst](../server/booking/guest-runtime.mjs) prüft seine eigene Wohnungsliste, freigegebene Bedingungen, Tarifzeitraum, Betriebsabnahme, Datenbankstand, Versandfreigabe und je Wohnung Vorlage, Kanal, Pflichtfelder, Altweg, abgeschaltete Smoobu-Bestätigung und Nachweise für Mail und Check-in. Diese Einstellungen dokumentieren die zuvor bestätigten Tatsachen. Eine unabhängige Prüfung der Häkchen durch die Software findet nicht statt.
 5. Beim Rückweg neue Abschlüsse anhalten. Laufende Buchungen, Warteschlange und bereits beanspruchte Nachrichten zuerst klären. Erledigte Aufträge und Sperren unverändert erhalten. Nach Ausschluss von Doppelversand stellt Iris die alte Vorlage für zukünftige Website-Buchungen wieder her. Erst danach den ursprünglichen Buchungsweg wieder öffnen. Kein automatischer Wechsel zu einem Ersatzformular nach unklarer Übermittlung.

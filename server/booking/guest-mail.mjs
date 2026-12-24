@@ -2,7 +2,7 @@ import {loadBank} from './bank.mjs';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {guestConfirmationPdf} from './confirmation.mjs';
-import {renderGuestMail} from './guest-mail-template.mjs';
+import {renderGuestMail,showSeparate} from './guest-mail-template.mjs';
 import {validMailbox} from './direct.mjs';
 import {verifiedNightCount} from './store.mjs';
 import {assignedUnit,positiveId,requireThat} from './domain.mjs';
@@ -44,14 +44,21 @@ export function germanCheckIn(raw,reservationId,apartmentId){
  const match=/^<a href="([^"<>]+)"(?: target="_blank")?>([^<>]+)<\/a>$/.exec(value);
  return match&&match[1]===match[2]&&validLink(match[1])?match[1]:null;
 }
-export async function guestMailContent(row,{sample=true,mode='link',link,bank}={}){
+export async function guestMailContent(row,{sample=true,mode='link',link,bank,checkInProven=false}={}){
  requireThat(typeof sample==='boolean'&&['link','separate'].includes(mode),'invalid_mail_config');
  if(!sample&&mode==='link')requireThat(validLink(link),'check_in_unavailable');
- const body=renderGuestMail(row,{sample,mode,bank,link:!sample&&mode==='link'?link:null});
- const content=await guestConfirmationPdf(row,{sample,bank});
+ const options={sample,mode,bank,checkInProven};
+ if(mode==='separate')requireThat(showSeparate(options),'check_in_unavailable');
+ const body=renderGuestMail(row,{...options,link:!sample&&mode==='link'?link:null});
+ const content=await guestConfirmationPdf(row,options);
  return {...body,attachments:[{filename:'Aquamarin-B-'+row.booking_no+'.pdf',contentType:'application/pdf',content}]};
 }
 
+// Trusted posted receipts only. Include corrections, never notes, guest input,
+// provider status flags or future-dated transfers. The outer booking is b.
+export const postedCentsSql=`(SELECT COALESCE(sum(r.amount_cents),0)::int
+ FROM aq_receipts r WHERE r.booking_id=b.id
+ AND r.paid_on<=(CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Berlin')::date)`;
 const eligible=`SELECT b.id,b.booking_no,b.guest,b.reservation_id,q.document AS quote,
    m.state,m.attempts,m.updated_at,m.link_reads,gb.bank_version
    FROM aq_bookings b JOIN aq_quotes q ON q.id=b.quote_id
@@ -91,9 +98,10 @@ export async function verifyGuestDelivery({store,bookingId,from,lookup}){
 
 // One attempt per confirmed booking. A stopped process or a lost transport
 // acknowledgement is operator review only. No automatic resend, even on timeout.
-export async function deliverGuestMail({store,bookingId,sample,mode,approved=false,placeholders,send,bankEnv}){
+export async function deliverGuestMail({store,bookingId,sample,mode,approved=false,checkInProven=false,placeholders,send,bankEnv}){
  if(typeof sample!=='boolean'||(sample?send?.transport==='smtp':approved!==true)||
     !['link','separate'].includes(mode)||typeof send!=='function')return 'blocked';
+ if(mode==='separate'&&!showSeparate({sample,mode,checkInProven}))return 'blocked';
  const args=[bookingId,sample,mode,sample?'simulation':'live'];
  const row=(await store.db.query(eligible,args)).rows[0];
  if(!row)return 'blocked';
@@ -123,7 +131,11 @@ export async function deliverGuestMail({store,bookingId,sample,mode,approved=fal
   catch{return 'awaiting_link';}
   if(!link)return 'awaiting_link';
  }
- const body=await guestMailContent({quote:row.quote,booking_no:row.booking_no,payment,first_name,last_name},{sample,mode,link,bank});
+ const posted=async db=>(await db.query(`SELECT ${postedCentsSql} AS paid
+    FROM aq_bookings b WHERE b.id=$1`,[bookingId])).rows[0].paid;
+ const paid_cents=await posted(store.db);
+ const body=await guestMailContent({quote:row.quote,booking_no:row.booking_no,payment,first_name,last_name,paid_cents},
+  {sample,mode,link,bank,checkInProven});
  const claimed=await store.transaction(async db=>{
   // A cancellation, F.1 conflict or different reservation during link/PDF
   // preparation must prevent the handoff. No external I/O under the lock.
@@ -131,6 +143,9 @@ export async function deliverGuestMail({store,bookingId,sample,mode,approved=fal
   if(!latest||latest.attempts!==0||latest.reservation_id!==row.reservation_id||
      latest.bank_version!==row.bank_version||latest.booking_no!==row.booking_no||!isDeepStrictEqual(latest.guest,row.guest)||
      !isDeepStrictEqual(latest.quote,row.quote)||!await verifiedNightCount(db,bookingId,row.quote.selection))return false;
+  // Receipt writers lock this booking too. Get a fresh snapshot after locking
+  // it. If the amount changed, discard the stale document before any handoff.
+  if(await posted(db)!==paid_cents)return false;
   const r=await db.query(`UPDATE aq_guest_mail SET state='dispatching',attempts=1,updated_at=now(),message_digest=$2
     WHERE booking_id=$1 AND attempts=0 RETURNING 1`,[bookingId,fingerprint]);
   return r.rows.length===1;

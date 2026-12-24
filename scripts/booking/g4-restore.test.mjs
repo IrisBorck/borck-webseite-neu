@@ -107,6 +107,12 @@ test('G.4 · encrypted offline recovery into a different isolated DB. No dispatc
   GRANT SELECT ON aq_bank_revisions TO aq_guest_fixture;
   GRANT SELECT, INSERT ON aq_guest_bank_bindings TO aq_guest_fixture;
   SET ROLE aq_guest_fixture;`);
+ assert.equal((await guestDatabaseStatus(restored)).rows.length,0);
+ await restored.exec('RESET ROLE; GRANT SELECT(booking_id,amount_cents,paid_on) ON aq_receipts TO aq_guest_fixture; SET ROLE aq_guest_fixture');
+ assert.equal((await guestDatabaseStatus(restored)).rows.length,1);
+ await restored.exec('RESET ROLE; GRANT SELECT(reason) ON aq_receipts TO aq_guest_fixture; SET ROLE aq_guest_fixture');
+ assert.equal((await guestDatabaseStatus(restored)).rows.length,0);
+ await restored.exec('RESET ROLE; REVOKE SELECT(reason) ON aq_receipts FROM aq_guest_fixture; SET ROLE aq_guest_fixture');
  assert.equal((await guestDatabaseStatus(restored)).rows.length,1);
  await restored.exec('RESET ROLE; GRANT UPDATE(bank_version) ON aq_guest_bank_bindings TO aq_guest_fixture; SET ROLE aq_guest_fixture');
  assert.equal((await guestDatabaseStatus(restored)).rows.length,0);

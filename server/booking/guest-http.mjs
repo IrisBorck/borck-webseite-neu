@@ -5,7 +5,7 @@ import {publicOrigin} from '../../src/data/site.mjs';
 import {PostgresStore} from './store.mjs';
 import {BookingError,exactKeys,requireThat} from './domain.mjs';
 import {guestConfirmationHtml,guestConfirmationPdf} from './confirmation.mjs';
-import {registerGuestMail} from './guest-mail.mjs';
+import {registerGuestMail,postedCentsSql} from './guest-mail.mjs';
 
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const hash=v=>createHash('sha256').update(v).digest('hex');
@@ -93,7 +93,9 @@ export function createGuestServer({service,origin,policies,bankEnv}){
     const ref=/^confirmed\/B-([1-9]\d{0,17})(\.pdf|-druck\.pdf)?$/.exec(route);
     requireThat(ref,'not_found',404);
     const row=(await db.query(`SELECT b.booking_no,b.guest->>'firstName' AS first_name,b.guest->>'lastName' AS last_name,
-     b.guest->>'payment' AS payment,q.document AS quote,gb.bank_version FROM aq_bookings b
+     b.guest->>'payment' AS payment,q.document AS quote,gb.bank_version,m.mode
+     ${ref[2]?', '+postedCentsSql+' AS paid_cents':''}
+     FROM aq_bookings b
      JOIN aq_quotes q ON q.id=b.quote_id JOIN aq_guest_mail_quotes m ON m.quote_id=q.id
      LEFT JOIN aq_guest_bank_bindings gb ON gb.quote_id=q.id
      WHERE b.booking_no=$1 AND q.owner_hash=$2 AND m.sample=$3 AND b.state='confirmed'
@@ -102,7 +104,9 @@ export function createGuestServer({service,origin,policies,bankEnv}){
     if(ref[2]){
      requireThat(sample||Number.isSafeInteger(row.bank_version),'bank_required',503);
      const bank=sample?undefined:await loadBank(db,bankEnv,row.bank_version);
-     return send(200,await guestConfirmationPdf(row,{sample,bank,print:ref[2]==='-druck.pdf'}),'application/pdf',
+     const unit=row.quote.selection.apartment;
+     const checkInProven=Object.hasOwn(policies,unit)&&policies[unit]==='separate';
+     return send(200,await guestConfirmationPdf(row,{sample,bank,mode:row.mode,checkInProven,print:ref[2]==='-druck.pdf'}),'application/pdf',
      {'Content-Disposition':'attachment; filename="Aquamarin-B-'+ref[1]+ref[2]+'"'});
     }
     return send(200,await guestConfirmationHtml(row,{sample}),'text/html; charset=utf-8');

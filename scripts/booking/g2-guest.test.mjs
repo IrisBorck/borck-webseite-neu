@@ -93,6 +93,7 @@ test('Guest HTTP with PGlite: ownership, invalidated offers, idempotency, confir
   assert.equal(r.provider.calls,0);
   await post('invalidate',{quoteId:q.id});
   assert.equal((await post('bookings',book(q),409)).error,'quote_expired');
+  r.policies.opal='separate';
   const current=await post('quotes',trip('opal'));
   assert.ok(!JSON.stringify(current).includes('providerId'));
   const b=book(current);
@@ -106,6 +107,8 @@ test('Guest HTTP with PGlite: ownership, invalidated offers, idempotency, confir
   assert.deepEqual(await r.flush(),['accepted']);
   assert.deepEqual(await r.flush(),[]);
   assert.equal(sent.length,1);assert.equal(sent[0].to,b.guest.lead.email);
+  assert.match(sent[0].html,/Dein Online-Check-in/);
+  assert.doesNotMatch(sent[0].html,/href=|login\.smoobu/);
   const ref=path+'confirmed/'+confirmed.reference;
   for(const suffix of ['','.pdf','-druck.pdf']){
    assert.equal((await call(ref+suffix,null,other)).status,404);
@@ -113,7 +116,11 @@ test('Guest HTTP with PGlite: ownership, invalidated offers, idempotency, confir
    assert.equal(result.status,200);
    assert.match(result.headers.get('cache-control'),/no-store/);
    if(suffix)assert.equal(Buffer.from(await result.arrayBuffer()).subarray(0,5).toString(),'%PDF-');
-   else assert.match(await result.text(),/Apartment Opal/);
+   else {
+    const page=await result.text();
+    assert.match(page,/Apartment Opal/);
+    assert.doesNotMatch(page,/Etwa eine Woche vor|Nächste Zahlung|Bereits bezahlt/);
+   }
   }
   assert.equal((await call(ref+'?a=2',null,own)).status,404);
   await r.db.exec("UPDATE aq_guest_sessions SET expires_at=now()-interval '1 second'");

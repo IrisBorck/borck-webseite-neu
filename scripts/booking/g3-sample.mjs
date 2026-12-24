@@ -19,7 +19,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const dir=resolve(process.argv[2]);
  if(dir===process.cwd()||dir.startsWith(process.cwd()+'/'))throw Error('Privaten Ordner außerhalb des Projekts verwenden');
  await mkdir(dir,{recursive:true,mode:0o700});
- const {html,attachments}=await guestMailContent(sampleRow(),{sample:true});
+ const {html,attachments}=await guestMailContent(sampleRow(),{sample:true,mode:'separate'});
  const name='Aquamarin-7.14-G4-Musterbestaetigung';
  const pdf=attachments[0].content;
  const button='<p><a style="display:inline-block;background:#1e375a;color:white;padding:13px 20px;text-decoration:none;border-radius:26px" download="'+name+'.pdf" href="data:application/pdf;base64,'+pdf.toString('base64')+'">Muster-PDF herunterladen</a></p>';

@@ -27,6 +27,8 @@ export function cutover(env){
    !env.BOOKING_SIMULATION_DIRECTORY&&guestTariffThrough(env),'release_required',503);
  return Object.freeze(Object.fromEntries(ids.map(id=>{
   const r=releases[id];
+  // For separate, checkInProven covers day -7, short-notice bookings and the exclusion
+  // of completed check-ins for this apartment. C2 alone cannot provide it.
   requireThat(r&&positiveId(r.template)&&r.channel===websiteChannelId(env)&&r.formVerified===true&&
    r.websiteMailOff===true&&r.legacyRouteChecked===true&&r.mailProven===true&&r.checkInProven===true&&
    ['link','separate'].includes(r.mode),'cutover_incomplete',503);
@@ -73,6 +75,12 @@ export function guestDatabaseStatus(db){
    AND NOT has_any_column_privilege('aq_booking_schema','INSERT,UPDATE')
    AND NOT has_table_privilege('aq_booking_schema','TRUNCATE,DELETE,TRIGGER')
    AND (SELECT count(*) FROM aq_booking_schema WHERE version BETWEEN 1 AND 8)=8
+   AND has_column_privilege('aq_receipts','booking_id','SELECT')
+   AND has_column_privilege('aq_receipts','amount_cents','SELECT')
+   AND has_column_privilege('aq_receipts','paid_on','SELECT')
+   AND NOT has_column_privilege('aq_receipts','reason','SELECT')
+   AND NOT has_any_column_privilege('aq_receipts','INSERT,UPDATE')
+   AND NOT has_table_privilege('aq_receipts','TRUNCATE,DELETE,TRIGGER')
    AND has_table_privilege('aq_bank_revisions','SELECT')
    AND NOT has_table_privilege('aq_bank_revisions','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
    AND NOT has_any_column_privilege('aq_bank_revisions','INSERT,UPDATE')

@@ -50,7 +50,9 @@ export async function processMail({store,provider,policies,send,approved=false,b
    requireThat(!sample&&approved&&positiveId(id),'invalid_reference',403);
    return provider.call('GET','/api/reservations/'+id+'/placeholders');
   };
-  try{states.push(await deliverGuestMail({store,bookingId:job.id,sample,mode:job.mode,approved,placeholders,send,bankEnv}));}
+  // Live policies come exclusively from cutover() after the per-unit proof.
+  const checkInProven=approved===true&&policies[job.apartment]==='separate';
+  try{states.push(await deliverGuestMail({store,bookingId:job.id,sample,mode:job.mode,approved,checkInProven,placeholders,send,bankEnv}));}
   catch{states.push('review');}
  }
  return states;
