@@ -1,6 +1,8 @@
 # 7.14-G.4 · Bankverbindung in der Hafenmeisterei
 
-**Stand 23. Dezember 2026.** Die Eingabe und der Abruf sind lokal mit Musterdaten geprüft. Der Dienst ist nicht auf dem VPS eingerichtet. Es gibt noch keinen nutzbaren externen Link, kein eingerichtetes Inhaberpasswort und keine hinterlegte Bankverbindung.
+**Abgleich 24. Dezember 2026** · A3 ist abgeschlossen. Eine verschlüsselte Fassung für alle sieben Wohnungen wurde technisch geprüft. Keine erneute Eingabe. Die Anleitung bleibt für spätere bewusste Änderungen erhalten. Vor der Gastfreigabe die aktuelle Sicherung samt Kontofassungen und Zuordnungen isoliert wiederherstellen. Die [Gastrolle](../server/booking/guest-runtime.mjs) muss an `aq_receipts` ausschließlich `booking_id`, `paid_on` und `amount_cents` lesen können. Zugriff auf die Begründung und Schreibrechte ausschließen. Die Bindung einer Fassung an das Angebot sowie verbuchte Zahlungen und Korrekturen mit Musterdaten abgleichen.
+
+**Historischer Entwicklungsstand vor A3, 23. Dezember 2026.** Eingabe und Abruf waren lokal mit Musterdaten geprüft. Damals standen Einrichtung und persönliche Eingabe noch aus.
 
 ## Weg für Iris
 
@@ -12,7 +14,7 @@ Nach der Freigabe und Betriebsprüfung führt **Hafenmeisterei → Einstellungen
 
 Die Angaben gelten für alle sieben Apartments. Die echte Bestätigungsmail und das zugehörige PDF verwenden die beim Angebot festgelegte Version und die Buchungsnummer als Verwendungszweck. Die Zahlungsfristen bleiben bestehen. Die Rechnung folgt separat. Neue Angebote nutzen die geänderte Verbindung. Bestehende Buchungen behalten ihre bisherige Zuordnung. Vor einem Kontowechsel offene Überweisungen zum alten Konto klären.
 
-## Technische Einrichtung nach Freigabe
+## Technische Referenz für die Einrichtung und spätere Änderungen
 
 - Vor Änderungen Programmstand, Konfiguration und Datenbank konsistent verschlüsselt außerhalb des Servers sichern. Wiederherstellung und Schlüsselzugriff isoliert proben. Alle folgenden Schritte betreffen nur den genehmigten Verwaltungszugang und die gesonderte Datenbank `aquamarin_guest`.
 - Nach 001 bis 006 die [Migration 007](../server/booking/migrations/007.sql) für verschlüsselte Fassungen und [008](../server/booking/migrations/008.sql) für die Zuordnung zum Angebot als Schemaeigentümer ausführen. Der Pilot bleibt bei 005. Kein automatischer Umbau beim Dienststart.
@@ -29,6 +31,6 @@ Die Inhaberfreigabe gilt höchstens fünf Minuten für eine Sitzung und einen Sp
 
 Die IBAN-Prüfung umfasst Land, Länge, nationale Zeichenstruktur und Modulo 97 gemäß [Swift IBAN Registry, Ausgabe 103](https://www.swift.com/sites/default/files/files/iban-registry_4.pdf). Der optionale [BIC](https://www.swift.com/standards/data-standards/bic-business-identifier-code) wird auf sein Format geprüft. Die Eingabe des Kontoinhabers verwendet lateinische Schrift und gebräuchliche Satzzeichen für die eingebettete PDF-Schrift. Kontoexistenz, Kontoinhaberschaft und tatsächliche Zuordnung einer Bank lassen sich so nicht prüfen.
 
-`node --test scripts/booking/g4-bank.test.mjs` prüft lokal mit PGlite und zufällig erzeugten Zugangsdaten die Rollen, Verschlüsselung, Wiederherstellung, Sitzungsbindung, Fehlerfälle und die Bedienung in Chromium bei 1280, 390 und 320 Pixeln. Versand, Anbieterzugriff, echte Konten und Produktivdaten bleiben ausgeschlossen. Die Nachweise für das reale System, insbesondere die sichere persönliche Einrichtung und die externe Sicherung, sind offen.
+`node --test scripts/booking/g4-bank.test.mjs` prüft lokal mit PGlite und zufällig erzeugten Zugangsdaten die Rollen, Verschlüsselung, Wiederherstellung, Sitzungsbindung, Fehlerfälle und die Bedienung in Chromium bei 1280, 390 und 320 Pixeln. Versand, Anbieterzugriff, echte Konten und Produktivdaten bleiben ausgeschlossen. Der Einrichtungsnachweis A3 bleibt gültig. Für den Wechsel ist die Wiederherstellung des aktuellen gemeinsamen Bestands noch offen.
 
 Bei Rückkehr zum vorherigen Programmstand die private Bankroute sperren und den neuen Dienst anhalten. Die Datenbank, sämtliche zugeordneten Fassungen, den Schlüssel und neuere Buchungen erhalten. Keine ältere Sicherung über den aktuellen Bestand schreiben und keinen Versand neu auslösen.

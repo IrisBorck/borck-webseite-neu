@@ -13,6 +13,11 @@ Stand 23. Dezember 2026. Entwicklung auf `work/7.14-g-direktbuchung`, gesicherte
 
 ## Lokale Abnahme
 
+**Zielprofil für D bis F, 24. Dezember.** Für jede Probe des Wechselstands `AQUAMARIN_GUEST_APARTMENTS=saphir,rubin,opal,tuerkis,topas,bernstein,smaragd` ausschließlich im lokalen Website-Build setzen. Im lokalen Test ausschließlich `PUBLIC_AVAILABILITY_URL=https://rates.example.invalid/availability` ohne Statistik verwenden. Die Testumgebung fängt die Anfragen ab. Die leere und die statische Zweierkonfiguration sind lediglich Gegenproben. Bei nur zwei im Build gesetzten Wohnungen führen fünf Tasten zu alten Formularen. Solche Builds dürfen nicht ausgeliefert werden.
+
+Nach dem privaten Produktionsbuild `node scripts/check-guest-redirects.mjs dist-production dist` und `node scripts/booking/g2-browser.mjs dist-production` ausführen. Der Browserlauf begrenzt zuerst nur den künstlichen Dienst auf zwei Wohnungen und prüft die Ablehnung der übrigen fünf ohne Ersatzformular. Danach alle sieben mit eigener Buchung prüfen. Kein Zugriff auf produktive Schlüssel oder Aufträge. Siehe [Wechsel und Rücknahme](714G4-Abnahme.md).
+
+
 `npm run build` und `npm run build:production:check` prüfen die Standardeinstellung mit den bisherigen Wegen. `npm run test:guest` prüft die neuen Funktionen mit Testdatenbanken, anschließend eine nicht indexierbare Vorschau, die gestaffelte Auswahl Saphir und Rubin sowie die lokale Produktionsfassung aller sieben Wohnungen. Der Browser kommuniziert nur mit der Testinstanz auf der lokalen Schleife. `node --test --test-concurrency=2 scripts/booking/*.test.mjs` schließt frühere Buchungstests ein. Die externe Prüfdokumentation und die private Gesamtvorschau gehören nicht ins öffentliche Repository.
 
 | Wohnung | Reguläre Plätze | Preisprobe mit künstlichen Antworten |

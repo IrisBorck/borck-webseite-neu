@@ -33,24 +33,39 @@ Für `separate` darf `checkInProven` erst nach folgenden Nachweisen gesetzt werd
 
 Nur für die alternative Betriebsart `link` die abrufbare deutsche Kennung am selben berechtigten Vorgang mit der Nachricht vergleichen und die Verfügbarkeit unmittelbar nach Buchung belegen. Bei Unklarheit keine Freigabe dieses Verfahrens. Kein Ausfüllen des Links. Keine Links, Antworten, Gastdaten, Kennungen oder Bilder privater Vorgänge in öffentlichen Protokollen.
 
+### Prüfmatrix für die gesondert zu genehmigende Einrichtung
+
+[Smoobu beschreibt](https://support.smoobu.com/hc/de/articles/360003170840) die Bedingungen für nachträglich eingehende Buchungen, offene Check-ins und bereits vorhandene Reservierungen. Das belegt allein keine Ausführung im eigenen Konto. Vor dem Speichern die Wirkung auf den gesamten Bestand prüfen. Speichern kann bereits Nachrichten einplanen.
+
+| Fall | Zu prüfen |
+|---|---|
+| Neue Website-Buchung vor dem Termin | Nur eine Aquamarin-Bestätigung mit PDF, ohne persönlichen Link. Genau eine Smoobu-Nachricht allein für den Check-in, Auslöser Ankunft minus sieben Tage, nur bei offenem Check-in. Zeitzone, richtigen Empfänger und deutschen Link kontrollieren. |
+| Neue Buchung genau am oder nach dem Termin | Option für bereits verstrichenen Auslöser prüfen. Am Grenzzeitpunkt und kurzfristig genau eine zeitnahe Aufforderung. Keine zweite Vorlage für denselben Zweck. |
+| Früher erledigt, zwischenzeitlich storniert oder verschoben | Kein Versand für erledigte oder stornierte Fälle. Vor und nach Änderungen Plan und Verlauf abgleichen. Nur der richtige neue Termin darf verbleiben. |
+| Altbestand und vorgemerkte Aufträge | Bereits zugestellten Link und anstehende Aufgaben pro Fall zuordnen. Neue Regeln können für Bestandsbuchungen mit künftigem Termin greifen. Bereits verstrichene Alttermine werden beim Speichern nicht automatisch nachgeholt. Keine pauschale Nachsendung. Wenn bereits versorgte Gäste nicht sicher auszunehmen sind, Wechsel zurückstellen. |
+
+Bevorzugt lesende Belege oder eine vom Anbieter bestätigte, isolierte Probe verwenden. Keine echten Nachrichten oder Testsperren. Ist eine aktive Einrichtung nötig, vorab Auswirkung, Rückweg und gesonderte Zustimmung klären. Der reguläre Gastdienst startet auch Versandabholung und Nachprüfung. Niemals für diese Probe mit echten Aufträgen verbinden.
+
 ## Sichere Umstellung durch Iris
+
+Die Spalte „Prüfgruppe“ dient nur der geschützten Prüfung in D. Die gemeinsame Umstellung aller sieben erfolgt erst in F gemäß [Abnahmeplan](714G4-Abnahme.md).
 
 Die Freigabedaten gehören in eine geschützte Betriebsablage. Für jede Zeile dort Vorlagennummer, tatsächlich zurückgelesenen Website-Kanal, betroffene Altwege, Ersatzversand, Check-in-Verfahren, Entscheidung und Rückweg nachvollziehbar vermerken. Keine Kennungen im öffentlichen Projekt hinterlegen. Der Sendewert für den Website-Kanal genügt als Nachweis der Rücklese-ID nicht.
 
-| Reihenfolge | Wohnung | Vorlage „Buchungsbestätigung“ | Kanal und bisherige Wege | Gastpost |
+| Prüfgruppe | Wohnung | Vorlage „Buchungsbestätigung“ | Kanal und bisherige Wege | Gastpost |
 |---|---|---|---|---|
 | 1 | Saphir | Nummer aus privatem Pilotbeleg übernehmen und aktuell zuordnen | Website im Pilot belegt, gemeinsame Nutzung vor Wechsel prüfen | aus |
-| 1 | Rubin | Nummer und Geltung offen | einzeln prüfen | aus |
-| 2 | Opal | Nummer und Geltung offen | einzeln prüfen | aus |
-| 2 | Türkis | Nummer und Geltung offen | einzeln prüfen | aus |
-| 2 | Topas | Nummer und Geltung offen | einzeln prüfen | aus |
-| 2 | Bernstein | Nummer und Geltung offen | einzeln prüfen | aus |
-| 2 | Smaragd | Nummer und Geltung offen | einzeln prüfen | aus |
+| 1 | Rubin | Private Zuordnung übernehmen | B3 historisch belegt, gemeinsame Nutzung vor Wechsel prüfen | aus |
+| 2 | Opal | Private Zuordnung übernehmen | B3 historisch belegt, gemeinsame Nutzung vor Wechsel prüfen | aus |
+| 2 | Türkis | Private Zuordnung übernehmen | B3 historisch belegt, gemeinsame Nutzung vor Wechsel prüfen | aus |
+| 2 | Topas | Private Zuordnung übernehmen | B3 historisch belegt, gemeinsame Nutzung vor Wechsel prüfen | aus |
+| 2 | Bernstein | Private Zuordnung übernehmen | B3 historisch belegt, gemeinsame Nutzung vor Wechsel prüfen | aus |
+| 2 | Smaragd | Private Zuordnung übernehmen | B3 historisch belegt, gemeinsame Nutzung vor Wechsel prüfen | aus |
 
 1. Vor dem Wechsel aktive Wohnungen, Kanäle, Empfänger, zeitversetzte Aufträge und bestehende Website-Formulare je Vorlage prüfen. Eine gemeinsam verwendete Vorlage kann auch weitere Wohnungen oder noch benötigte alte Buchungswege betreffen. In diesem Fall den Wechsel zurückstellen, bis alle betroffenen Wege gemeinsam umgestellt werden können oder eine getrennte Lösung freigegeben ist.
 2. Den C2-Nachweis für die einmalige Musterzustellung einschließlich PDF übernehmen. Die getrennte Check-in-Nachricht, Versandbereitschaft des regulären Dienstes, erreichbare Antworten, eventuelle Rückläufer und verfügbare Zustellbelege gesondert klären. Der [Adapter](../server/booking/send-confirmation.py) ist für SMTP über TLS bei IONOS vorbereitet. Kein weiterer Testversand ohne eigene Freigabe.
-3. Alte Website-Abschlüsse für die betroffene Wohnung kontrolliert auslaufen lassen und offene Vorgänge einzeln zuordnen. Erst dann entfernt **Iris** ausschließlich das Häkchen „Webseite“ in der passenden Bestätigung. „Direktbuchung“, Portale, interne Hinweise und sonstige Automatisierungen bleiben unverändert. Kontrollieren, dass kein ausstehender Auftrag einen zweiten Versand auslöst.
-4. Erst nach Freigabe die passende Gaststrecke aktivieren. Der [Gastdienst](../server/booking/guest-runtime.mjs) prüft seine eigene Wohnungsliste, freigegebene Bedingungen, Tarifzeitraum, Betriebsabnahme, Datenbankstand, Versandfreigabe und je Wohnung Vorlage, Kanal, Pflichtfelder, Altweg, abgeschaltete Smoobu-Bestätigung und Nachweise für Mail und Check-in. Diese Einstellungen dokumentieren die zuvor bestätigten Tatsachen. Eine unabhängige Prüfung der Häkchen durch die Software findet nicht statt.
+3. Gemeinsam für alle sieben die alten Website-Abschlüsse auch über Direktadressen und offene Formulare kontrolliert auslaufen lassen. Offene Vorgänge einzeln zuordnen. Erst dann entfernt **Iris** ausschließlich das Häkchen „Webseite“ in der passenden Bestätigung. „Direktbuchung“, Portale, interne Hinweise und sonstige Automatisierungen bleiben unverändert. Kontrollieren, dass kein ausstehender Auftrag einen zweiten Versand auslöst.
+4. Erst nach Freigabe und abgeglichener Auswahl alle sieben eigenen Abschlüsse zusammen aktivieren. Der [Gastdienst](../server/booking/guest-runtime.mjs) prüft seine eigene Wohnungsliste, freigegebene Bedingungen, Tarifzeitraum, Betriebsabnahme, Datenbankstand, Versandfreigabe und je Wohnung Vorlage, Kanal, Pflichtfelder, Altweg, abgeschaltete Smoobu-Bestätigung und Nachweise für Mail und Check-in. Diese Einstellungen dokumentieren die zuvor bestätigten Tatsachen. Eine unabhängige Prüfung der Häkchen durch die Software findet nicht statt.
 5. Beim Rückweg neue Abschlüsse anhalten. Laufende Buchungen, Warteschlange und bereits beanspruchte Nachrichten zuerst klären. Erledigte Aufträge und Sperren unverändert erhalten. Nach Ausschluss von Doppelversand stellt Iris die alte Vorlage für zukünftige Website-Buchungen wieder her. Erst danach den ursprünglichen Buchungsweg wieder öffnen. Kein automatischer Wechsel zu einem Ersatzformular nach unklarer Übermittlung.
 
 ## Wenn eine Bestätigung fehlt

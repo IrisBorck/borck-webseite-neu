@@ -78,6 +78,16 @@ tbody :global(td.past){background:transparent}tbody :global(td.past) :global(tim
 tbody :global(time){display:block;font-weight:700}tbody :global(small){display:block;font-size:.81rem}
 .sr,.price-link:not(:focus-within),tbody :global(.sr){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [data-calendar-message]:not(.sr){font-size:.875rem;margin:6px 0}
+/* Reserve the weekday header plus the expected four, five or six week rows.
+   The final table always keeps its natural height, including enlarged text. */
+.rate-calendar{--week:max(46px,calc(2.2625rem + 8px));--head:calc(1.4rem + 16px)}
+[data-calendar-message][data-loading-weeks]{display:grid;place-items:center;min-height:calc(var(--head) + var(--weeks,5)*var(--week));margin:0}
+@media (scripting:enabled){
+  .rate-calendar:not([data-endpoint=""]):not([data-calendar-month]) .legend{margin-top:calc(8px + var(--head) + 5*var(--week))}
+  .rate-calendar:not([data-endpoint=""]):not([data-calendar-month]) [data-month-controls][hidden] ~ .legend{margin-top:calc(64px + var(--head) + 5*var(--week))}
+}
+[data-loading-weeks="4"]{--weeks:4}
+[data-loading-weeks="6"]{--weeks:6}
 iframe{width:100%;border:0}a{text-decoration:underline}
 
 tbody :global(td.day),.legend .free{padding:0;background:#eef8f7}

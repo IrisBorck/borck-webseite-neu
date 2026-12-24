@@ -59,6 +59,17 @@ try{
       await page.waitForLoadState('load');
     };
     await page.goto(home);
+    const arrival=page.locator('#arrival');
+    assert.equal(await arrival.inputValue(),'2026-12-18');
+    await arrival.fill('');
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await page.locator('button[form=availability-form]').press('Enter');
+    assert.equal(await arrival.inputValue(),'');
+    assert(await arrival.evaluate(input=>input===document.activeElement));
+    assert.equal(searches,0);
+    await arrival.fill('2026-12-18');
+    await page.locator('button[form=availability-form]').press('Enter');
+    assert(await page.locator('#departure').evaluate(input=>input===document.activeElement));
     for(const [key,value] of Object.entries(party))await page.locator('#availability-form [name='+key+']').fill(value);
     await click('[data-home-compare]');
     await check('#directory-search',party);

@@ -8,12 +8,24 @@ import {resolve,sep} from 'node:path';
 import {chromium,webkit} from 'playwright';
 import executable from '@sparticuz/chromium';
 import {guestSimulation} from '../../server/booking/guest-runtime.mjs';
-import {apartmentBooking} from '../../src/data/booking-policy.mjs';
+import {PDFDocument} from 'pdf-lib';
+import {apartmentBooking,euro} from '../../src/data/booking-policy.mjs';
 import {monthDates} from '../../src/lib/calendar-month.mjs';
 
 const root=resolve(process.argv[2]||'dist-guest');
 const apartments=Object.keys(apartmentBooking);
-assert.equal(apartments.length,7);
+const expected={
+ saphir:{accommodation:84000,linen:2400,towels:1800,visitorTax:4480},
+ rubin:{accommodation:46000,dogs:6900,visitorTax:1680},
+ opal:{accommodation:46000,shortStay:8500,visitorTax:1400},
+ tuerkis:{accommodation:46000,visitorTax:1200},
+ topas:{accommodation:47250,visitorTax:1680},
+ bernstein:{accommodation:46000,coupon:-4600,visitorTax:1680},
+ smaragd:{accommodation:46000,visitorTax:1680}
+};
+assert.deepEqual(apartments,Object.keys(expected));
+const sum=items=>items.reduce((a,b)=>a+b,0);
+const heldNights=async(db,id)=>(await db.query('SELECT count(*)::int AS n FROM aq_stay_nights WHERE apartment=$1',[id])).rows[0].n;
 const clock=()=>new Date('2026-12-23T12:00:00Z');
 const browser=process.env.AQ_TEST_WEBKIT==='1'
   ?await webkit.launch({headless:true,executablePath:webkit.executablePath()})
@@ -31,13 +43,17 @@ async function exercise(width,height){
  const origin='http://127.0.0.1:'+listener.address().port;
  const runtime=await guestSimulation({origin,apartments,clock,
   send:async msg=>{sent.push(msg);return {accepted:true};}});
- const {server,provider}=runtime;
+ const {server,provider,db}=runtime;
+ for(const id of apartments)runtime.policies[id]='separate';
+ // Both service configurations use the SAME seven-unit static build.
+ const restricted=await guestSimulation({origin,apartments:['saphir','rubin'],clock});
+ let testingTwo=true,unavailable='';
  listener.on('request',(req,res)=>{
   if(req.method==='POST'){
    assert.equal(req.headers.origin,origin);
    assert.ok(!req.headers.referer||req.headers.referer===origin+'/','Never forward journey or contact parameters.');
   }
-  server.emit('request',req,res);
+  (testingTwo?restricted.server:server).emit('request',req,res);
  });
  const context=await browser.newContext({locale:'de-DE',timezoneId:'Europe/Berlin',
   reducedMotion:'reduce',viewport:{width,height},hasTouch:width<600});
@@ -85,7 +101,7 @@ async function exercise(width,height){
     assert.deepEqual([...url.searchParams.keys()].sort(),['arrival','departure','guests']);
     const {arrival,departure,guests}=Object.fromEntries(url.searchParams);
     return await route.fulfill({headers,json:{travel:{arrival,departure,guests:Number(guests)},
-     apartments:apartments.map(id=>({id,status:'available',baseCents:provider.baseCents,currency:'EUR'}))}});
+     apartments:apartments.map(id=>id===unavailable?{id,status:'unavailable'}:{id,status:'available',baseCents:provider.baseCents,currency:'EUR'})}});
    }catch(error){errors.push(error);await route.abort();}
   });
   const page=await context.newPage();
@@ -93,12 +109,73 @@ async function exercise(width,height){
   await page.clock.setFixedTime(clock());
   page.on('pageerror',error=>errors.push(error));
   page.on('response',resp=>{
+   if(testingTwo&&resp.url()===origin+'/buchung/quotes'&&resp.status()===403)return;
    if(resp.url().startsWith(origin+'/buchung/')&&resp.status()!==200)errors.push(Error(new URL(resp.url()).pathname+' '+resp.status()));
   });
   const el=sel=>page.locator(sel);
   const fitting=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');
   const cents=async sel=>Number((await el(sel).textContent()).replace(/\D/g,''));
   const consent=el('.offer-accept input'),submit=el('.finish [type=submit]');
+  // Validate travel fields at every public handoff to an apartment.
+  const choice='arrival=2027-03-08&departure=2027-03-13&guests=2&adults16=2&children3to15=0&infants2=1';
+  async function checkLinks(selector,ids=apartments){
+   const urls=await el(selector).evaluateAll(links=>links.map(a=>a.href));
+   const targets=new Set();
+   for(const href of urls){
+    const url=new URL(href);
+    assert.equal(url.origin,origin);
+    assert.deepEqual([...url.searchParams].sort(),[...new URLSearchParams(choice)].sort(),selector);
+    targets.add(url.pathname);
+   }
+   assert.deepEqual(targets,new Set(ids.map(id=>'/apartments/'+id+'/')),selector);
+  }
+  await page.goto(origin+'/?'+choice);
+  await el('[data-calendar-id] [data-offer] a').nth(6).waitFor({state:'attached'});
+  await checkLinks('a.view-unit');
+  await checkLinks('[data-calendar-id] [data-offer] a');
+  await page.goto(origin+'/apartments/?'+choice);
+  await el('[data-card-price]').last().waitFor();
+  await checkLinks('a[data-info-link]');
+  await checkLinks('a[data-travel-link]');
+  await el('[data-pick=opal]').check();await el('[data-pick=topas]').check();
+  await el('#topas [data-open-picked]').click();
+  await checkLinks('#comparison-panel thead a');
+  await el('#comparison-panel thead [data-column=topas] a').first().click();
+  await el('[data-guest-start]').waitFor();
+  const guide=await el('a[href*="/reisefuehrer/"]').first().getAttribute('href');
+  assert.equal(new URL(guide,origin).origin,origin);
+  await page.goto(new URL(guide,origin).href);
+  await el('[data-origin-return]').first().waitFor({state:'attached'});
+  await checkLinks('[data-origin-return]',['topas']);
+  await checkLinks('a[href*="/apartments/bernstein/"]',['bernstein']);
+  unavailable='topas';
+  await el('[data-origin-return]').first().click();
+  await el('[data-other-offers] a').first().waitFor();
+  await checkLinks('[data-other-offers] a',['saphir','rubin','opal']);
+  assert(await el('[data-guest-start]').isHidden());
+  unavailable='';
+  console.log(width+' px · Reisegruppe und Daten auf Karten, Kalendern, im Vergleich, im Reiseführer und bei Alternativen erhalten.');
+  for(const id of apartments){
+   await page.goto(origin+'/apartments/'+id+'/?arrival=2027-03-08&departure=2027-03-13&guests=2&adults16=2&children3to15=0&infants2=0');
+   const response=page.waitForResponse(origin+'/buchung/quotes');
+   await el('[data-guest-start]').click();
+   const offer=await response;
+   if(['saphir','rubin'].includes(id)){
+    assert.equal(offer.status(),200);
+    await consent.waitFor();
+   }else{
+    assert.equal(offer.status(),403);
+    assert.deepEqual(await offer.json(),{error:'invalid_apartment'});
+    await page.getByText('Diese Wohnung kannst du zurzeit bei Iris persönlich anfragen.',{exact:true}).waitFor();
+    assert(await submit.isDisabled()&&await consent.isHidden());
+   }
+   assert.equal(await el('[data-existing-booking],[data-booking-frame],[href*="booking.smoobu.com"]').count(),0);
+  }
+  assert.equal(restricted.provider.calls,0);assert.equal(posts,0);
+  assert.equal((await restricted.db.query('SELECT id FROM aq_quotes')).rows.length,2);
+  assert.deepEqual(errors,[]);
+  testingTwo=false;
+  await context.clearCookies();
   for(const [index,id] of apartments.entries()){
    const unit=apartmentBooking[id],adults=id==='saphir'?2:1,children=id==='saphir'?0:id==='topas'?4:1;
    const infants=id==='saphir'?0:1;
@@ -210,8 +287,18 @@ async function exercise(width,height){
     assert(!(await consent.isChecked()));
     assert.equal(provider.calls,index);
     assert.equal(await cents('.finish [data-total]'),47250+1680);
+    assert.match(await el('.finish .notice').textContent(),/Bisheriger Gesamtpreis 476,80/);
     await consent.check();
    }
+   const amounts=Object.values(expected[id]),total=sum(amounts);
+   const toCents=s=>Number(s.replace(/[^\d-]/g,''));
+   const due=[...amounts,total,5000,total-5000];
+   assert.deepEqual((await el('.finish .notice dl dd').allTextContents()).map(toCents),due,id);
+   assert.equal(await cents('[data-price-sum]'),total);
+   assert.equal(await cents('.finish [data-total]'),total);
+   const extras=Object.entries(expected[id]).filter(([k])=>['dogs','linen','towels'].includes(k));
+   assert.equal(await cents('[data-extras-price]'),sum(extras.map(([,v])=>v)));
+   assert.equal(await cents('[data-tax-price]'),expected[id].visitorTax);
    const privateState=()=>page.evaluate(()=>JSON.stringify([location.href,history.state,sessionStorage,localStorage]));
    assert.doesNotMatch(await privateState(),/Beispielname|Musterweg|example\.invalid|gdb80|00000000/);
    const before=posts;
@@ -222,6 +309,10 @@ async function exercise(width,height){
     const check=page.getByText('Vorhandenen Buchungsstatus prüfen',{exact:true});
     await check.waitFor();
     assert(await submit.isHidden());
+    assert.equal(await heldNights(db,id),5);
+    assert.equal(provider.calls,index+1);
+    assert.deepEqual(await runtime.flush(),[]);
+    assert.equal(await el('[href*="booking.smoobu.com"]').count(),0);
     await fitting();
     assert.doesNotMatch(await privateState(),/Beispielname|Musterweg|example\.invalid/);
     provider.fault=null;
@@ -234,11 +325,43 @@ async function exercise(width,height){
    assert.match(await el('main').textContent(),new RegExp('Apartment '+unit.name));
    assert.match(await el('title').textContent(),/Muster/);
    assert.equal(await el('a[download]').count(),2);
+   const result=(await db.query(`SELECT b.reservation_id,b.create_attempts,q.document
+     FROM aq_bookings b JOIN aq_quotes q ON b.quote_id=q.id
+     WHERE b.state='confirmed' AND q.document->'selection'->>'apartment'=$1`,[id])).rows;
+   assert.equal(result.length,1);
+   const {reservation_id,create_attempts,document:{price,selection}}=result[0];
+   assert.equal(create_attempts,1);
+   assert.equal(selection.apartment,id);
+   assert.equal(selection.arrival,'2027-03-08');
+   assert.equal(selection.departure,id==='saphir'?'2027-03-15':id==='opal'?'2027-03-12':'2027-03-13');
+   assert.equal(await heldNights(db,id),id==='saphir'?7:id==='opal'?4:5);
+   assert.deepEqual(Object.fromEntries(price.lines.filter(l=>l.cents).map(l=>[l.key,l.cents])),expected[id]);
+   assert.equal(price.totalCents,total);
+   assert.deepEqual(price.payments.map(p=>p.cents),[5000,total-5000]);
+   const raw=provider.records.get(Number(reservation_id));
+   assert.equal(raw.apartment.id,unit.providerId);
+   assert.equal(raw.arrival,selection.arrival);assert.equal(raw.departure,selection.departure);
+   assert.equal(raw.adults,adults);assert.equal(raw.children,children+infants);
+   assert.equal(raw.price,total/100);assert.equal(raw.prepayment,50);
+   assert.equal(raw['price-paid'],'No');assert.equal(raw['prepayment-paid'],'No');
+   assert.deepEqual(raw.priceElements.map(l=>Math.round(l.amount*100)).sort(),amounts.slice().sort());
+   assert.ok(raw.priceElements.every(l=>l.currencyCode==='EUR'));
+   const rendered=await el('main table tr').evaluateAll(rows=>rows.filter(r=>r.cells.length===2).map(r=>[r.cells[0].textContent,r.cells[1].textContent]));
+   const monetary=rendered.filter(([,v])=>v.includes('€'));
+   assert.deepEqual(monetary.map(([,v])=>toCents(v)),due);
    await fitting();
    assert.deepEqual(await runtime.flush(),['accepted']);
    assert.equal(sent.length,index+1);
    assert.equal(sent[index].to,mail);
    assert.equal(sent[index].attachments.length,1);
+   assert.equal((await PDFDocument.load(sent[index].attachments[0].content)).getPageCount(),1);
+   for(const [label,value] of monetary){
+    assert.ok(sent[index].text.includes(label+' · '+value));
+    assert.ok(sent[index].html.includes(label)&&sent[index].html.includes(value));
+   }
+   assert.ok(sent[index].text.includes('Gesamtpreis · '+euro(total)));
+   assert.match(sent[index].text,/Dein Online-Check-in/);
+   assert.doesNotMatch(sent[index].html,/login\.smoobu|href=/);
    assert.deepEqual(errors,[]);
   }
   assert.deepEqual(await runtime.flush(),[]);
@@ -263,7 +386,7 @@ async function exercise(width,height){
   assert.deepEqual(errors,[]);
   console.log(width+' × '+height+' · 7 Gastabschlüsse, 7 eindeutige Testreservierungen, 7 simulierte Bestätigungen mit PDF.');
  }catch(error){throw errors[0]??error;}
- finally{await context.close();listener.close();await runtime.db.close();}
+ finally{await context.close();listener.close();await restricted.db.close();await runtime.db.close();}
 }
 try{await exercise(390,844);await exercise(1440,960);}
 finally{await browser.close();}

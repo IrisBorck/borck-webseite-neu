@@ -38,3 +38,11 @@ dialog{padding:0;width:min(650px,calc(100% - 32px));max-height:85dvh;border:1px 
 
 .check-longer-stay{display:block;max-width:100%;margin-top:.6rem;min-height:44px;background:var(--aqua,#eef8f7);color:#125d59;border:1px solid #347973;border-radius:12px;padding:8px 13px;font-size:15px;line-height:1.35;font-weight:650;text-align:left;cursor:pointer}
 .check-longer-stay:hover,.check-longer-stay:focus-visible{background:var(--navy);color:white}
+/* Large text needs a darker teal than the decorative accent on light sections. */
+:is(#welcome-title,#reviews-title,#guide-title,#host-title,#ocean-title){color:#349893}
+@media(max-width:700px){
+  :where(h1,h2,h3,h4,summary,.party-fields label,.arrival,.button,.brand,.benefits,.review-grid,.faq-layout,.date-hint,.aq-option button){overflow-wrap:anywhere}
+  .header-inner{height:auto;min-height:68px}
+  .brand{min-width:0;flex-shrink:1}
+  .menu-toggle,.brand img{flex-shrink:0}
+}

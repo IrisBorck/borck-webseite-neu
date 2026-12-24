@@ -39,10 +39,20 @@ try {
   };
   const script = await build({entryPoints:['src/scripts/rate-calendar.ts'],bundle:true,format:'iife',write:false});
   w.eval(script.outputFiles[0].text);
+  // Check the reserved row count before the synthetic fetch resolves.
+  const loadingRows=roots.map(root=>{
+    assert(root.querySelector('table').hidden);
+    assert.equal(root.querySelectorAll('[data-day]').length,0);
+    const count=Number(root.querySelector('[data-calendar-message]').dataset.loadingWeeks);
+    assert([4,5,6].includes(count));
+    return count;
+  });
   const tick = ()=>new Promise(resolve=>setTimeout(resolve,0));
   await tick();
   for (const [index,root] of roots.entries()) {
     assert.equal(root.querySelector('table').hidden,false);
+    assert.equal(root.querySelectorAll('tbody tr').length,loadingRows[index]);
+    assert(!root.querySelector('[data-loading-weeks]'));
     assert.equal(root.querySelector('[data-fallback]').hidden,true);
     const cell = root.querySelector('td.day:not(.past)');
     assert(cell);
@@ -57,6 +67,7 @@ try {
   rubin.querySelector('[data-next]').click();
   await tick();
   assert(rubin.querySelector('table').hidden);
+  assert(!rubin.querySelector('[data-loading-weeks]'));
   assert(!rubin.querySelector('[data-fallback]').hidden);
   assert.match(rubin.querySelector('[data-calendar-message]').textContent,/persönlich/);
   broken = false;

@@ -13,6 +13,7 @@ const contactPage=contact.href;
 const actions=[dialog.querySelector<HTMLAnchorElement>('[data-wa]')!,dialog.querySelector<HTMLAnchorElement>('[data-mail]')!,contact];
 let opener:HTMLElement|null=null;
 let suggested='';
+let initialSuggestion=true;
 let previousArrival=arrival.value;
 let timer:ReturnType<typeof setTimeout>;
 function field(key:string){return fields.find(f=>f.dataset.value===key)!;}
@@ -102,7 +103,10 @@ function refresh(){
   arrival.min=windowNow.today;
   if(departure && form.id==='detail-travel')departure.min=addDays(arrival.value||windowNow.first,1);
   const untouched=suggested && arrival.value===suggested && !departure.value && !new URLSearchParams(location.search).has('arrival');
-  if(!arrival.value || (untouched && suggested!==windowNow.first)){
+  // An explicitly cleared date must stay empty, even on focus or tab return.
+  const offerFirst=initialSuggestion&&!arrival.value&&!departure.value;
+  initialSuggestion=false;
+  if(offerFirst || (untouched && suggested!==windowNow.first)){
     suggested=windowNow.first;setDay(suggested);
   }
   const state=arrivalStatus(arrival.value);

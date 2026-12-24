@@ -160,6 +160,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
       if(!keepMonth && target && target!==month && target>=firstMonth() && target<shiftMonth(firstMonth(),calendarMonths)){
         generation++;
         loadingMonth='';
+        delete message.dataset.loadingWeeks;
         retry.hidden=true;
         month=target;
         table.hidden=true;
@@ -233,7 +234,11 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
     next.setAttribute('aria-disabled',String(month === shiftMonth(first,calendarMonths-1)));
     if(rendered!==month)table.hidden=true;
     maskExpired();
-    message.classList.add('sr');
+    // Keep the legend and subsequent cards in place while awaiting a new
+    // month. No dummy prices or clickable placeholder days are rendered.
+    const offset = (new Date(dates[0]+'T12:00Z').getUTCDay()+6)%7;
+    if(table.hidden)message.dataset.loadingWeeks=String(Math.ceil((dates.length+offset)/7));
+    message.classList.toggle('sr',!table.hidden);
     message.textContent = name+' wird geladen …';
     try {
       if (!root.dataset.endpoint) throw Error();
@@ -247,7 +252,6 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
       const body = document.createElement('tbody');
       const today = bookingWindow().today;
       let row = body.insertRow();
-      const offset = (new Date(dates[0]+'T12:00Z').getUTCDay()+6)%7;
       for(let i=0;i<offset;i++) row.insertCell();
       let incomplete=false;
       for (const [i,date] of dates.entries()) {
@@ -301,7 +305,12 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rate-calendar]'
       message.classList.remove('sr');
       message.textContent='Wir konnten den Kalender gerade nicht aktualisieren.'+
         (calendar?' Du kannst auch den alternativen Kalender nutzen.':' Du kannst die Verfügbarkeit auch persönlich erfragen.');
-    } finally {if(run===generation)loadingMonth='';}
+    } finally {
+      if(run===generation){
+        loadingMonth='';
+        delete message.dataset.loadingWeeks;
+      }
+    }
   }
   get('[data-month-controls]').hidden=!root.dataset.endpoint;
   if(home)views.set(id,{

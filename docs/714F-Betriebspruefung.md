@@ -1,5 +1,7 @@
 # 7.14-F und F.1 · Betriebsprüfung mit 7.14-D.1
 
+**Fortschreibung vom 24.12.2026** · [G.4 ordnet die sechs Nachweise zu](714G4-Abnahme.md). Bereits belegte Einzelfälle beibehalten. Die folgenden Angaben dokumentieren den damaligen Stand.
+
 **Status am 22.12.2026** · Die gemeinsame Prüfung auf dem VPS steht aus. Installation, Änderungen an Rechten und Schlüsseln sowie echte Anbieterabrufe erfordern eine gesonderte Entscheidung. Die Schreibsperre bleibt bestehen. Für die Abnahme sind weder eine neue Buchung noch eine Stornierung erforderlich.
 
 ## Nachprüfung ohne neue Buchung
@@ -40,7 +42,7 @@ Die Testdateien `scripts/booking/lookup-714f.test.mjs`, `scripts/booking/recover
 
 ## Gemeinsamer Termin nach Freigabe
 
-Alle sechs Betriebsnachweise stehen aus. Die örtliche Prüfung erfolgt zusammen mit [D.1](714D-Steuerung.md). Ausfälle und Grenzfälle ausschließlich in der abgetrennten Testumgebung mit künstlichen Antworten simulieren. Weder eine neue Buchung noch eine Stornierung ist erforderlich.
+Im Ausgangsstand vom 22. Dezember standen alle sechs Betriebsnachweise aus. Der Abgleich vom 24. Dezember in G.4 ersetzt diesen Status. Die örtliche Prüfung erfolgt zusammen mit [D.1](714D-Steuerung.md). Ausfälle und Grenzfälle ausschließlich in der abgetrennten Testumgebung mit künstlichen Antworten simulieren. Weder eine neue Buchung noch eine Stornierung ist erforderlich.
 
 ### Auf dem VPS und in der getrennten Testumgebung
 
@@ -60,4 +62,4 @@ Ausschließlich eine bereits vorhandene, zulässige Referenz verwenden. Keine Na
 | 05 · Listensuche | Die gewählten [Listenfilter und Seitenangaben](https://docs.smoobu.com/#get-bookings-api) mit `from` und `to`, Apartment, Stornos, Vollständigkeit und beide exakten Reisetage am Konto belegen. Den Sammelabruf für D.1 getrennt vergleichen. |
 | 06 · Detail und Website-Kanal | [Vorhandene Leserechte](https://support.smoobu.com/hc/de/articles/360003170740) für E-Mail, vollständige erste Notizzeile samt Kennung, Buchungstyp, Belegung, Zahlungsstatus, Gesamtpreis, Anzahlung, Preispositionen und Kalender belegen. Den tatsächlichen Kontowert von `channel.id` prüfen. Der Sendewert 70 reicht für das Rücklesen nicht aus. Fehlende Felder bleiben offen. |
 
-**Protokoll** · Stand, Zeitpunkt, Prüfschritt, Ergebnis und aggregierte Zähler genügen. Keine Kennungen, Gastdaten, URLs, Antworttexte oder Schlüssel aufnehmen. Bei fehlendem Nachweis bleibt der Punkt offen und die Freigabe ausgesetzt.
+**Protokoll** · Stand, Zeitpunkt, Prüfschritt, Ergebnis und aggregierte Zähler genügen. Keine Kennungen, Gastdaten, URLs, Antworttexte oder Schlüssel aufnehmen. Ungeklärte sicherheitsrelevante Übergänge sperren die Freigabe. Alte Zeitstempel allein sind dafür nicht ausschlaggebend.

@@ -62,6 +62,7 @@ export function directCheckout(root:HTMLElement){
    request_marker:'Die Anfrage konnte nicht geprüft werden.',
    request_content_type:'Die Anfrage konnte nicht verarbeitet werden. Bitte lade die Seite neu.',
    tax_unavailable:'Für diese Reisedaten kann ich die Kurabgabe noch nicht sicher berechnen. Bitte melde dich bei Iris.',
+   invalid_apartment:'Diese Wohnung kannst du zurzeit bei Iris persönlich anfragen.',
    direct_live_write_disabled:'Diese Wohnung kannst du zurzeit bei Iris persönlich anfragen.',
    price_elements_required:'Für dieses Angebot fehlen Preisdetails. Bitte frage bei Iris nach.'
  }:messages;
